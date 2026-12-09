@@ -33,6 +33,11 @@ Tutto si personalizza dal pulsante **Personalizza**: riquadri visibili, ordine, 
 
 Variabili facoltative (vedi `.env.example`): `DEEPL_API_KEY` per la traduzione, `YOUTUBE_API_KEY` per un caricamento dei video più affidabile.
 
+## Borsa e analisi tecnica (passo 3, prima parte)
+
+- **Borsa** (`/borsa`): grafico avanzato TradingView in italiano con 10 tipi di grafico, intervalli da 1 minuto a 1 mese, gruppi di indicatori pronti, strumenti di disegno, ricerca titoli, watchlist personale e confronto fino a 3 titoli.
+- Riquadro **Mercati** in home: prezzi in scorrimento della watchlist.
+
 ## Aggiungere un riquadro
 
 1. Crea un componente in `src/modules/` (es. `Meteo.tsx`).

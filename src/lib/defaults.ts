@@ -42,6 +42,7 @@ export const DEFAULT_STATE: HubState = {
   version: 1,
   layout: [
     { id: "orologio", visible: true, size: "grande" },
+    { id: "mercati", visible: true, size: "grande" },
     { id: "ricerca", visible: true, size: "grande" },
     { id: "link", visible: true, size: "grande" },
     { id: "notizie", visible: true, size: "grande" },
@@ -58,6 +59,7 @@ export const DEFAULT_STATE: HubState = {
   news: { sources: [], saved: [], hidden: [] },
   media: { channels: [], podcasts: [], spotify: [], lastVisit: 0, notifiedUntil: 0 },
   interests: { sources: {}, words: {} },
+  markets: { watchlist: [], lastSymbol: "FTSEMIB", interval: "D", style: "1", studies: [] },
   settings: {
     theme: "chiaro",
     fontScale: "grande",

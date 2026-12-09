@@ -103,6 +103,20 @@ export interface Interests {
   words: Record<string, number>;
 }
 
+export interface WatchSymbol {
+  id: string;
+  symbol: string; // formato TradingView, es. MIL:ENI, NASDAQ:AAPL
+  label: string;
+}
+
+export interface MarketsData {
+  watchlist: WatchSymbol[];
+  lastSymbol: string;
+  interval: string;
+  style: string; // tipo di grafico TradingView
+  studies: string[];
+}
+
 export type FontScale = "normale" | "grande" | "molto-grande";
 export type Theme = "chiaro" | "scuro";
 export type SearchEngine = "google" | "duckduckgo" | "bing";
@@ -117,6 +131,7 @@ export interface HubState {
   news: NewsData;
   media: MediaData;
   interests: Interests;
+  markets: MarketsData;
   settings: {
     theme: Theme;
     fontScale: FontScale;

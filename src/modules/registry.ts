@@ -9,6 +9,7 @@ import Note from "./Note";
 import BudgetMese from "./BudgetMese";
 import UltimeNotizie from "./UltimeNotizie";
 import Novita from "./Novita";
+import Mercati from "./Mercati";
 
 export interface ModuleDef {
   title: string;
@@ -44,6 +45,13 @@ export const MODULES: Record<string, ModuleDef> = {
     icon: "⭐",
     defaultSize: "grande",
     Component: LinkRapidi,
+  },
+  mercati: {
+    title: "Mercati",
+    description: "Prezzi in scorrimento dei titoli che segui",
+    icon: "📈",
+    defaultSize: "grande",
+    Component: Mercati,
   },
   notizie: {
     title: "Notizie per te",
