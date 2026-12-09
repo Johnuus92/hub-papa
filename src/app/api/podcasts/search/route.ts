@@ -1,9 +1,11 @@
 import type { PodcastResult } from "@/lib/feed-types";
+import { requireUser } from "@/lib/server/auth";
 import { fail, param } from "@/lib/server/respond";
 
 /** Ricerca podcast nell'archivio pubblico di Apple Podcasts (gratuito, senza chiave). */
 export async function GET(req: Request) {
   try {
+    await requireUser(req);
     const q = param(req, "q", 200);
     const qs = new URLSearchParams({ media: "podcast", entity: "podcast", term: q, country: "IT", limit: "12" });
     const res = await fetch(`https://itunes.apple.com/search?${qs}`, { signal: AbortSignal.timeout(10_000) });

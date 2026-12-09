@@ -47,111 +47,155 @@ function normalize(saved: Partial<HubState> | null): HubState {
   return { ...base, layout };
 }
 
+type AuthStatus = "verifica" | "ospite" | "connesso" | "locale";
+
 interface HubContextValue {
   state: HubState;
   ready: boolean;
   update: (fn: (s: HubState) => HubState) => void;
   session: Session | null;
+  authStatus: AuthStatus;
   cloudEnabled: boolean;
   syncStatus: "locale" | "sincronizzato" | "salvataggio" | "errore";
+  signInWithGoogle: () => Promise<string | null>;
+  signOut: () => Promise<void>;
 }
 
 const HubContext = createContext<HubContextValue | null>(null);
 
+const userKey = (uid: string) => `${STORAGE_KEY}:${uid}`;
+
+function readLocal(key: string): Partial<HubState> | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as Partial<HubState>) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function HubProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<HubState>(DEFAULT_STATE);
-  const [ready, setReady] = useState(false);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null); // "locale" oppure id utente
   const [session, setSession] = useState<Session | null>(null);
-  const [syncStatus, setSyncStatus] =
-    useState<HubContextValue["syncStatus"]>("locale");
+  const [authChecked, setAuthChecked] = useState(!supabase);
+  const [syncStatus, setSyncStatus] = useState<HubContextValue["syncStatus"]>("locale");
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const uid = session?.user.id ?? null;
 
-  // Caricamento iniziale dal browser
+  // Senza Supabase: modalità locale, un solo utente nel browser
   useEffect(() => {
-    let saved: Partial<HubState> | null = null;
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) saved = JSON.parse(raw);
-    } catch {
-      saved = null;
-    }
+    if (supabase) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- lettura una tantum da localStorage
-    setState(normalize(saved));
-    setReady(true);
+    setState(normalize(readLocal(STORAGE_KEY)));
+    setLoadedFor("locale");
   }, []);
 
-  // Sessione Supabase (facoltativa)
+  // Sessione Supabase
   useEffect(() => {
     if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setAuthChecked(true);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => {
+      setSession(s);
+      setAuthChecked(true);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
-  // Al login: scarica lo stato remoto se più recente
+  // Cambio utente: carica i suoi dati (copia locale subito, poi quella sul server)
   useEffect(() => {
-    if (!supabase || !session || !ready) return;
+    if (!supabase) return;
+    if (!uid) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reazione al cambio di utente (sistema esterno)
+      setLoadedFor(null);
+      setState(DEFAULT_STATE);
+      return;
+    }
     let cancelled = false;
+    const cached = readLocal(userKey(uid));
+    if (cached) {
+      setState(normalize(cached));
+      setLoadedFor(uid);
+    }
     (async () => {
-      const { data, error } = await supabase
-        .from("hub_state")
-        .select("state, updated_at")
-        .eq("user_id", session.user.id)
-        .maybeSingle();
+      const { data, error } = await supabase!.from("hub_state").select("state").eq("user_id", uid).maybeSingle();
       if (cancelled) return;
       if (error) {
         setSyncStatus("errore");
+        if (!cached) {
+          setState(normalize(null));
+          setLoadedFor(uid);
+        }
         return;
       }
       if (data?.state) {
         const remote = normalize(data.state as HubState);
-        setState((local) =>
-          (remote.updatedAt ?? 0) > (local.updatedAt ?? 0) ? remote : local,
-        );
+        setState((local) => (cached && (local.updatedAt ?? 0) > (remote.updatedAt ?? 0) ? local : remote));
+      } else if (!cached) {
+        // Primo accesso: se in questo browser c'erano dati usati senza account, li porta nel nuovo account
+        const anon = readLocal(STORAGE_KEY);
+        const start = normalize(anon);
+        setState({ ...start, updatedAt: Date.now() });
+        if (anon) localStorage.removeItem(STORAGE_KEY);
       }
+      setLoadedFor(uid);
       setSyncStatus("sincronizzato");
     })();
     return () => {
       cancelled = true;
     };
-  }, [session, ready]);
+  }, [uid]);
 
-  // Salvataggio: sempre nel browser, e su Supabase se c'è una sessione
+  const ready = supabase ? !!uid && loadedFor === uid : loadedFor === "locale";
+
+  // Salvataggio: copia nel browser + Supabase per l'utente connesso
   useEffect(() => {
     if (!ready || state.updatedAt === 0) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(uid ? userKey(uid) : STORAGE_KEY, JSON.stringify(state));
     } catch {
       /* spazio esaurito o modalità privata */
     }
     const client = supabase;
-    if (!client || !session) return;
+    if (!client || !uid) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(async () => {
       setSyncStatus("salvataggio");
       const { error } = await client.from("hub_state").upsert({
-        user_id: session.user.id,
+        user_id: uid,
         state,
         updated_at: new Date(state.updatedAt).toISOString(),
       });
       setSyncStatus(error ? "errore" : "sincronizzato");
     }, 1200);
-  }, [state, ready, session]);
+  }, [state, ready, uid]);
 
   const update = useCallback((fn: (s: HubState) => HubState) => {
     setState((prev) => ({ ...fn(prev), updatedAt: Date.now() }));
   }, []);
 
+  const signInWithGoogle = useCallback(async () => {
+    if (!supabase) return "Accesso non configurato";
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + window.location.pathname },
+    });
+    return error ? error.message : null;
+  }, []);
+
+  const signOut = useCallback(async () => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    await supabase?.auth.signOut();
+  }, []);
+
+  const authStatus: AuthStatus = !supabase ? "locale" : !authChecked ? "verifica" : uid ? "connesso" : "ospite";
+
   return (
     <HubContext.Provider
-      value={{
-        state,
-        ready,
-        update,
-        session,
-        cloudEnabled: !!supabase,
-        syncStatus,
-      }}
+      value={{ state, ready, update, session, authStatus, cloudEnabled: !!supabase, syncStatus, signInWithGoogle, signOut }}
     >
       {children}
     </HubContext.Provider>

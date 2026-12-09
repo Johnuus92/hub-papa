@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { apiFetch } from "./apiFetch";
+
 const KEY = "hub-papa:traduzioni";
 const MAX = 1500;
 let memory: Map<string, string> | null = null;
@@ -30,7 +32,7 @@ function save() {
 async function isAvailable() {
   if (available !== null) return available;
   try {
-    const r = await fetch("/api/translate");
+    const r = await apiFetch("/api/translate");
     available = ((await r.json()) as { available: boolean }).available;
   } catch {
     available = false;
@@ -56,7 +58,7 @@ export function useTranslations(texts: string[]): { map: Map<string, string>; av
       for (let i = 0; i < todo.length; i += 50) {
         const batch = todo.slice(i, i + 50);
         try {
-          const r = await fetch("/api/translate", {
+          const r = await apiFetch("/api/translate", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ texts: batch }),

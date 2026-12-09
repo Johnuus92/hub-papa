@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { apiFetch } from "./apiFetch";
+
 const TTL = 10 * 60 * 1000;
 const cache = new Map<string, { at: number; data: unknown }>();
 const inflight = new Map<string, Promise<unknown>>();
@@ -10,7 +12,7 @@ export async function getJson<T>(url: string, force = false): Promise<T> {
   const hit = cache.get(url);
   if (!force && hit && Date.now() - hit.at < TTL) return hit.data as T;
   if (inflight.has(url)) return inflight.get(url) as Promise<T>;
-  const p = fetch(url)
+  const p = apiFetch(url)
     .then(async (r) => {
       const data = await r.json();
       if (!r.ok) throw new Error((data as { error?: string }).error ?? `Errore ${r.status}`);

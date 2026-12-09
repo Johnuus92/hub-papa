@@ -1,6 +1,9 @@
 import "server-only";
 
+import { Unauthorized } from "./auth";
+
 export function fail(err: unknown, status = 400) {
+  if (err instanceof Unauthorized) return Response.json({ error: err.message }, { status: 401 });
   const msg = err instanceof Error ? err.message : "Errore imprevisto";
   return Response.json({ error: msg }, { status });
 }

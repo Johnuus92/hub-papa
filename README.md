@@ -52,13 +52,11 @@ Variabili facoltative (vedi `.env.example`): `DEEPL_API_KEY` per la traduzione, 
 
 Comparirà in **Personalizza**, nascosto finché non lo attivi.
 
-## Salvataggio e Supabase (facoltativo)
+## Accesso con Google e più utenti
 
-Senza configurazione tutto resta salvato nel browser. Per sincronizzare tra dispositivi:
+Con Supabase configurato il sito chiede l'accesso con Google e ogni utente ha i propri dati, salvati nel suo account. Senza configurazione tutto resta nel browser, senza accesso.
 
-1. Crea un progetto su Supabase ed esegui `supabase/schema.sql` nell'editor SQL.
-2. In Authentication, abilita l'accesso via email e aggiungi l'indirizzo del sito tra gli URL di redirect.
-3. Imposta `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (vedi `.env.example`) in locale e su Vercel.
+Guida passo passo: [docs/accesso-google.md](docs/accesso-google.md).
 
 ## Pubblicazione su Vercel
 

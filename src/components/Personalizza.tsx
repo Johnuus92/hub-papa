@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useHub } from "@/lib/store";
 import { MODULES } from "@/modules/registry";
-import { supabase } from "@/lib/supabase";
 import type { FontScale, HubState, SearchEngine, Theme } from "@/lib/types";
 
 export default function Personalizza({ onClose }: { onClose: () => void }) {
@@ -118,44 +117,13 @@ export default function Personalizza({ onClose }: { onClose: () => void }) {
 
 function Account() {
   const { session, cloudEnabled, syncStatus } = useHub();
-  const [email, setEmail] = useState("");
-  const [msg, setMsg] = useState("");
-
-  if (!cloudEnabled || !supabase) {
-    return (
-      <section className="mb-8">
-        <h3 className="mb-2 font-semibold">Salvataggio</h3>
-        <p className="text-muted">Le impostazioni sono salvate in questo browser.</p>
-      </section>
-    );
-  }
-
-  async function login(e: FormEvent) {
-    e.preventDefault();
-    const { error } = await supabase!.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: window.location.origin },
-    });
-    setMsg(error ? `Errore: ${error.message}` : "Controlla la mail: ti abbiamo inviato un link per entrare.");
-  }
-
   return (
     <section className="mb-8">
-      <h3 className="mb-2 font-semibold">Account e sincronizzazione</h3>
-      {session ? (
-        <div className="flex flex-col gap-2">
-          <p>Accesso come <strong>{session.user.email}</strong>. Stato: {syncStatus}.</p>
-          <button className="btn self-start" onClick={() => supabase!.auth.signOut()}>Esci</button>
-        </div>
+      <h3 className="mb-2 font-semibold">Salvataggio</h3>
+      {cloudEnabled && session ? (
+        <p>Accesso come <strong>{session.user.email}</strong>. I dati sono salvati nel tuo account ({syncStatus}).</p>
       ) : (
-        <form onSubmit={login} className="flex flex-col gap-2">
-          <p className="text-muted">Entra con la mail per ritrovare le impostazioni su ogni dispositivo.</p>
-          <div className="flex gap-2">
-            <input type="email" required className="input flex-1" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@esempio.it" aria-label="Email" />
-            <button className="btn btn-primary" type="submit">Invia link</button>
-          </div>
-          {msg && <p>{msg}</p>}
-        </form>
+        <p className="text-muted">Le impostazioni sono salvate in questo browser.</p>
       )}
     </section>
   );
