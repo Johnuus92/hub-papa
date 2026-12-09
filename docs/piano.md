@@ -1,0 +1,44 @@
+# Hub personale per papà: piano di lavoro
+
+Ultimo aggiornamento: 9 dicembre 2026
+
+## Obiettivo
+Un unico sito, da usare come pagina iniziale sul PC, che raccoglie finanza, notizie, media e strumenti quotidiani, tradotto in italiano dove serve, modulare (riquadri aggiungibili) e pronto per tablet e telefono in futuro.
+
+## Stack
+- **Next.js** (React, TypeScript) con hosting su **Vercel**
+- **Supabase** per login, impostazioni, promemoria, preferenze e storico letture
+- Repository GitHub privato di Pierluigi
+
+## Passo 1: base dell'hub e moduli
+- Dashboard a riquadri: aggiungere, nascondere e riordinare i moduli
+- Registro dei moduli: ogni modulo è un componente indipendente, così se ne aggiungono altri facilmente
+- Strumenti iniziali: orologio e data, calcolatrice, ricerca web, link rapidi (Fineco, Investing, ecc.), promemoria
+- Impostazioni salvate nel browser e, una volta configurato, su Supabase
+- Interfaccia in italiano, caratteri leggibili, tema chiaro e scuro
+
+## Passo 2: notizie e media
+- Aggregatore RSS dai siti preferiti, con traduzione automatica in italiano
+- YouTube: canali scelti, nuovi video evidenziati (feed RSS dei canali)
+- Podcast Spotify: player incorporato fisso che continua mentre si naviga
+- Personalizzazione: punteggio per argomento e fonte in base a ciò che apre e salva
+
+## Passo 3: analisi tecnica di borsa
+- Grafici candele, barre, linee, Heikin-Ashi, area
+- Indicatori: medie mobili, RSI, MACD, Bollinger, volumi e altri
+- Strumenti di disegno, watchlist, confronto titoli, obbligazioni
+- **Da decidere:** fornitore dati di mercato (le fonti gratuite hanno limiti e ritardi)
+
+## Passo 4: mail, calendario e rifiniture
+- Gmail e Google Calendar (se li usa)
+- Notifiche: nuovi video, prezzi oltre soglia
+- Prova d'uso insieme a lui e ritocchi
+
+## Limiti noti
+- Fineco non offre un'API pubblica: solo link rapidi e watchlist, l'operatività resta su Fineco
+- Alcuni siti (es. Investing) non permettono di riprendere gli articoli: titoli e link o fonti alternative con feed aperti
+
+## Informazioni ancora da raccogliere
+- Elenco siti di notizie, canali YouTube e podcast Spotify preferiti
+- Quale servizio di posta usa
+- Titoli e obbligazioni da mettere in watchlist

@@ -1,0 +1,66 @@
+import type { ComponentType } from "react";
+import type { ModuleSize } from "@/lib/types";
+import Orologio from "./Orologio";
+import Ricerca from "./Ricerca";
+import LinkRapidi from "./LinkRapidi";
+import Promemoria from "./Promemoria";
+import Calcolatrice from "./Calcolatrice";
+import Note from "./Note";
+
+export interface ModuleDef {
+  title: string;
+  description: string;
+  icon: string;
+  defaultSize: ModuleSize;
+  Component: ComponentType;
+}
+
+/**
+ * Registro dei moduli dell'hub.
+ * Per aggiungere un modulo: crea il componente in src/modules e aggiungilo qui.
+ * Comparirà automaticamente (nascosto) in "Personalizza".
+ */
+export const MODULES: Record<string, ModuleDef> = {
+  orologio: {
+    title: "Oggi e mercati",
+    description: "Data, ora e apertura delle borse principali",
+    icon: "🕒",
+    defaultSize: "grande",
+    Component: Orologio,
+  },
+  ricerca: {
+    title: "Ricerca",
+    description: "Cerca sul web o direttamente su siti finanziari",
+    icon: "🔎",
+    defaultSize: "grande",
+    Component: Ricerca,
+  },
+  link: {
+    title: "Siti preferiti",
+    description: "Link rapidi modificabili",
+    icon: "⭐",
+    defaultSize: "grande",
+    Component: LinkRapidi,
+  },
+  promemoria: {
+    title: "Promemoria",
+    description: "Cose da fare con data, ora e avviso",
+    icon: "⏰",
+    defaultSize: "piccolo",
+    Component: Promemoria,
+  },
+  calcolatrice: {
+    title: "Calcolatrice",
+    description: "Calcoli veloci e percentuali",
+    icon: "🧮",
+    defaultSize: "piccolo",
+    Component: Calcolatrice,
+  },
+  note: {
+    title: "Appunti",
+    description: "Note veloci salvate automaticamente",
+    icon: "📝",
+    defaultSize: "piccolo",
+    Component: Note,
+  },
+};

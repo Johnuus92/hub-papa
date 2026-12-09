@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hub personale
 
-## Getting Started
+Pagina iniziale unica per finanza, notizie, media e strumenti quotidiani, in italiano e a riquadri modulari.
 
-First, run the development server:
+Il piano completo è in [docs/piano.md](docs/piano.md).
+
+## Avvio in locale
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Apri http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Riquadri disponibili (passo 1)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Oggi e mercati**: data, ora e stato aperto/chiuso di Milano, Francoforte, Londra, New York, Tokyo
+- **Ricerca**: web, notizie, Investing, Yahoo Finance, YouTube
+- **Siti preferiti**: link rapidi modificabili e riordinabili
+- **Promemoria**: con data, ora e notifica del browser
+- **Calcolatrice**: espressioni, percentuali, potenze, cronologia
+- **Appunti**: note salvate in automatico
 
-## Learn More
+Tutto si personalizza dal pulsante **Personalizza**: riquadri visibili, ordine, larghezza, dimensione del testo, tema chiaro o scuro, motore di ricerca, backup.
 
-To learn more about Next.js, take a look at the following resources:
+## Aggiungere un riquadro
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Crea un componente in `src/modules/` (es. `Meteo.tsx`).
+2. Registralo in `src/modules/registry.ts`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Comparirà in **Personalizza**, nascosto finché non lo attivi.
 
-## Deploy on Vercel
+## Salvataggio e Supabase (facoltativo)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Senza configurazione tutto resta salvato nel browser. Per sincronizzare tra dispositivi:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Crea un progetto su Supabase ed esegui `supabase/schema.sql` nell'editor SQL.
+2. In Authentication, abilita l'accesso via email e aggiungi l'indirizzo del sito tra gli URL di redirect.
+3. Imposta `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (vedi `.env.example`) in locale e su Vercel.
+
+## Pubblicazione su Vercel
+
+Importa il repository da vercel.com/new: Next.js viene riconosciuto in automatico.
