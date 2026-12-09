@@ -10,6 +10,7 @@ import BudgetMese from "./BudgetMese";
 import UltimeNotizie from "./UltimeNotizie";
 import Novita from "./Novita";
 import Mercati from "./Mercati";
+import Portafogli from "./Portafogli";
 
 export interface ModuleDef {
   title: string;
@@ -80,6 +81,13 @@ export const MODULES: Record<string, ModuleDef> = {
     icon: "🧮",
     defaultSize: "piccolo",
     Component: Calcolatrice,
+  },
+  portafogli: {
+    title: "I miei portafogli",
+    description: "Valore, guadagno e variazione di oggi",
+    icon: "💼",
+    defaultSize: "piccolo",
+    Component: Portafogli,
   },
   budget: {
     title: "Budget del mese",

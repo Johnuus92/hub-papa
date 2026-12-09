@@ -5,6 +5,9 @@ Ultimo aggiornamento: 9 dicembre 2026 (aggiunti portafogli e budget)
 ## Obiettivo
 Un unico sito, da usare come pagina iniziale sul PC, che raccoglie finanza, notizie, media e strumenti quotidiani, tradotto in italiano dove serve, modulare (riquadri aggiungibili) e pronto per tablet e telefono in futuro.
 
+## Vincolo
+Tutto gratuito: piani free di Vercel, Supabase e DeepL; dati di borsa da TradingView (grafici) e Yahoo Finance (prezzi); dove non esiste un servizio gratuito lo costruiamo noi.
+
 ## Stack
 - **Next.js** (React, TypeScript) con hosting su **Vercel**
 - **Supabase** per login, impostazioni, promemoria, preferenze e storico letture
@@ -27,14 +30,14 @@ Un unico sito, da usare come pagina iniziale sul PC, che raccoglie finanza, noti
 - Grafici candele, barre, linee, Heikin-Ashi, area
 - Indicatori: medie mobili, RSI, MACD, Bollinger, volumi e altri
 - Strumenti di disegno, watchlist, confronto titoli, obbligazioni
-- **Da decidere:** fornitore dati di mercato (le fonti gratuite hanno limiti e ritardi)
+- Fatto: grafico TradingView gratuito incorporato, watchlist e confronto
 
 ## Passo 4: portafogli personali
 - Più portafogli (es. Fineco, conto titoli, obbligazioni), inserimento manuale di acquisti e vendite
 - Valore attuale, guadagno o perdita, allocazione per tipo di titolo, settore e valuta
 - Obbligazioni: cedole, scadenze, rendimento a scadenza
 - Stime: proiezione con rendimento atteso, versamenti periodici e scenari prudente, medio, ottimista
-- Usa la stessa fonte dati del passo 3 per i prezzi
+- Fatto: prezzi gratuiti da Yahoo Finance con prezzo manuale di riserva
 
 ## Passo 5: budget familiare
 - Entrate e spese per categoria, spese ricorrenti, conti

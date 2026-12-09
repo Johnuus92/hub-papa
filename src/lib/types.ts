@@ -117,6 +117,54 @@ export interface MarketsData {
   studies: string[];
 }
 
+export type AssetKind = "azione" | "etf" | "obbligazione" | "fondo" | "altro";
+
+export interface BondInfo {
+  coupon: number; // cedola annua lorda in % del nominale
+  frequency: 1 | 2 | 4; // pagamenti all'anno
+  maturity: string; // YYYY-MM-DD
+}
+
+export interface Asset {
+  id: string;
+  kind: AssetKind;
+  name: string;
+  symbol: string; // simbolo Yahoo (es. ENI.MI); vuoto = prezzo manuale
+  isin: string;
+  currency: string; // EUR, USD, GBP…
+  manualPrice: number | null; // per obbligazioni: % del nominale
+  manualPriceDate: string | null;
+  bond: BondInfo | null;
+}
+
+export interface Trade {
+  id: string;
+  portfolioId: string;
+  assetId: string;
+  date: string;
+  side: "acquisto" | "vendita";
+  qty: number; // per obbligazioni: valore nominale
+  price: number; // per obbligazioni: % del nominale
+  fees: number; // in valuta del titolo
+}
+
+export interface Portfolio {
+  id: string;
+  name: string;
+}
+
+export interface Scenario {
+  label: string;
+  rate: number; // rendimento annuo atteso in %
+}
+
+export interface PortfoliosData {
+  portfolios: Portfolio[];
+  assets: Asset[];
+  trades: Trade[];
+  projection: { monthly: number; years: number; inflation: number; scenarios: Scenario[] };
+}
+
 export type FontScale = "normale" | "grande" | "molto-grande";
 export type Theme = "chiaro" | "scuro";
 export type SearchEngine = "google" | "duckduckgo" | "bing";
@@ -132,6 +180,7 @@ export interface HubState {
   media: MediaData;
   interests: Interests;
   markets: MarketsData;
+  portfolios: PortfoliosData;
   settings: {
     theme: Theme;
     fontScale: FontScale;

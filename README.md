@@ -38,6 +38,13 @@ Variabili facoltative (vedi `.env.example`): `DEEPL_API_KEY` per la traduzione, 
 - **Borsa** (`/borsa`): grafico avanzato TradingView in italiano con 10 tipi di grafico, intervalli da 1 minuto a 1 mese, gruppi di indicatori pronti, strumenti di disegno, ricerca titoli, watchlist personale e confronto fino a 3 titoli.
 - Riquadro **Mercati** in home: prezzi in scorrimento della watchlist.
 
+## Portafogli (passo 4)
+
+- **Portafogli** (`/portafogli`): più portafogli, acquisti e vendite con commissioni, costo medio ponderato, guadagno realizzato e latente, variazione del giorno, ripartizione per tipo e valuta.
+- Prezzi automatici gratuiti da Yahoo Finance (azioni ed ETF di Milano con suffisso `.MI`, USA, cambi). Quando un prezzo non è disponibile, per esempio per un BTP, si inserisce a mano nella tabella.
+- Obbligazioni: rendimento a scadenza calcolato dal prezzo, calendario cedole dei prossimi 12 mesi.
+- Stime: proiezione con versamento mensile, inflazione e tre scenari modificabili.
+
 ## Aggiungere un riquadro
 
 1. Crea un componente in `src/modules/` (es. `Meteo.tsx`).

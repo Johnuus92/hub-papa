@@ -31,6 +31,11 @@ function normalize(saved: Partial<HubState> | null): HubState {
     media: { ...DEFAULT_STATE.media, ...(saved?.media ?? {}) },
     interests: { ...DEFAULT_STATE.interests, ...(saved?.interests ?? {}) },
     markets: { ...DEFAULT_STATE.markets, ...(saved?.markets ?? {}) },
+    portfolios: {
+      ...DEFAULT_STATE.portfolios,
+      ...(saved?.portfolios ?? {}),
+      projection: { ...DEFAULT_STATE.portfolios.projection, ...(saved?.portfolios?.projection ?? {}) },
+    },
   } as HubState;
   const known = new Set(Object.keys(MODULES));
   const layout = (base.layout ?? []).filter((s) => known.has(s.id));

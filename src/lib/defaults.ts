@@ -49,6 +49,7 @@ export const DEFAULT_STATE: HubState = {
     { id: "novita", visible: true, size: "grande" },
     { id: "promemoria", visible: true, size: "piccolo" },
     { id: "calcolatrice", visible: true, size: "piccolo" },
+    { id: "portafogli", visible: true, size: "piccolo" },
     { id: "budget", visible: true, size: "piccolo" },
     { id: "note", visible: true, size: "piccolo" },
   ],
@@ -59,6 +60,21 @@ export const DEFAULT_STATE: HubState = {
   news: { sources: [], saved: [], hidden: [] },
   media: { channels: [], podcasts: [], spotify: [], lastVisit: 0, notifiedUntil: 0 },
   interests: { sources: {}, words: {} },
+  portfolios: {
+    portfolios: [],
+    assets: [],
+    trades: [],
+    projection: {
+      monthly: 0,
+      years: 10,
+      inflation: 2,
+      scenarios: [
+        { label: "Prudente", rate: 2 },
+        { label: "Medio", rate: 4.5 },
+        { label: "Ottimista", rate: 7 },
+      ],
+    },
+  },
   markets: { watchlist: [], lastSymbol: "FTSEMIB", interval: "D", style: "1", studies: [] },
   settings: {
     theme: "chiaro",

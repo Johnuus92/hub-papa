@@ -13,6 +13,7 @@ const FONT_SIZES = { normale: "16px", grande: "18px", "molto-grande": "21px" } a
 const NAV = [
   { href: "/", label: "Home" },
   { href: "/borsa", label: "Borsa" },
+  { href: "/portafogli", label: "Portafogli" },
   { href: "/notizie", label: "Notizie" },
   { href: "/media", label: "Video e podcast" },
   { href: "/budget", label: "Budget familiare" },
