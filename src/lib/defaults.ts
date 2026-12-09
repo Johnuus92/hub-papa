@@ -1,4 +1,4 @@
-import type { HubState, QuickLink } from "./types";
+import type { BudgetCategory, HubState, QuickLink } from "./types";
 
 export const DEFAULT_LINKS: QuickLink[] = [
   { id: "fineco", label: "Fineco", url: "https://www.finecobank.com/it/online/" },
@@ -13,6 +13,31 @@ export const DEFAULT_LINKS: QuickLink[] = [
   { id: "spotify", label: "Spotify", url: "https://open.spotify.com/" },
 ];
 
+const cat = (id: string, name: string, kind: BudgetCategory["kind"]): BudgetCategory => ({
+  id,
+  name,
+  kind,
+  monthlyLimit: null,
+});
+
+export const DEFAULT_CATEGORIES: BudgetCategory[] = [
+  cat("pensione", "Stipendio o pensione", "entrata"),
+  cat("cedole", "Cedole e dividendi", "entrata"),
+  cat("affitti", "Affitti", "entrata"),
+  cat("altre-entrate", "Altre entrate", "entrata"),
+  cat("casa", "Casa e mutuo", "spesa"),
+  cat("bollette", "Bollette", "spesa"),
+  cat("alimentari", "Spesa alimentare", "spesa"),
+  cat("trasporti", "Auto e trasporti", "spesa"),
+  cat("salute", "Salute", "spesa"),
+  cat("assicurazioni", "Assicurazioni", "spesa"),
+  cat("tasse", "Tasse e imposte", "spesa"),
+  cat("svago", "Tempo libero e viaggi", "spesa"),
+  cat("abbigliamento", "Abbigliamento", "spesa"),
+  cat("regali", "Regali", "spesa"),
+  cat("altre-spese", "Altre spese", "spesa"),
+];
+
 export const DEFAULT_STATE: HubState = {
   version: 1,
   layout: [
@@ -21,11 +46,13 @@ export const DEFAULT_STATE: HubState = {
     { id: "link", visible: true, size: "grande" },
     { id: "promemoria", visible: true, size: "piccolo" },
     { id: "calcolatrice", visible: true, size: "piccolo" },
+    { id: "budget", visible: true, size: "piccolo" },
     { id: "note", visible: true, size: "piccolo" },
   ],
   links: DEFAULT_LINKS,
   reminders: [],
   notes: "",
+  budget: { categories: DEFAULT_CATEGORIES, transactions: [] },
   settings: {
     theme: "chiaro",
     fontScale: "grande",

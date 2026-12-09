@@ -6,6 +6,7 @@ import LinkRapidi from "./LinkRapidi";
 import Promemoria from "./Promemoria";
 import Calcolatrice from "./Calcolatrice";
 import Note from "./Note";
+import BudgetMese from "./BudgetMese";
 
 export interface ModuleDef {
   title: string;
@@ -55,6 +56,13 @@ export const MODULES: Record<string, ModuleDef> = {
     icon: "🧮",
     defaultSize: "piccolo",
     Component: Calcolatrice,
+  },
+  budget: {
+    title: "Budget del mese",
+    description: "Entrate, spese e saldo del mese in corso",
+    icon: "💶",
+    defaultSize: "piccolo",
+    Component: BudgetMese,
   },
   note: {
     title: "Appunti",

@@ -20,6 +20,29 @@ export interface Reminder {
   notified?: boolean;
 }
 
+export type TxnKind = "entrata" | "spesa";
+
+export interface BudgetCategory {
+  id: string;
+  name: string;
+  kind: TxnKind;
+  monthlyLimit: number | null; // solo per le spese
+}
+
+export interface Transaction {
+  id: string;
+  date: string; // YYYY-MM-DD
+  kind: TxnKind;
+  categoryId: string;
+  amount: number; // sempre positivo
+  note: string;
+}
+
+export interface BudgetData {
+  categories: BudgetCategory[];
+  transactions: Transaction[];
+}
+
 export type FontScale = "normale" | "grande" | "molto-grande";
 export type Theme = "chiaro" | "scuro";
 export type SearchEngine = "google" | "duckduckgo" | "bing";
@@ -30,6 +53,7 @@ export interface HubState {
   links: QuickLink[];
   reminders: Reminder[];
   notes: string;
+  budget: BudgetData;
   settings: {
     theme: Theme;
     fontScale: FontScale;

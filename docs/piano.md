@@ -1,6 +1,6 @@
 # Hub personale per papà: piano di lavoro
 
-Ultimo aggiornamento: 9 dicembre 2026
+Ultimo aggiornamento: 9 dicembre 2026 (aggiunti portafogli e budget)
 
 ## Obiettivo
 Un unico sito, da usare come pagina iniziale sul PC, che raccoglie finanza, notizie, media e strumenti quotidiani, tradotto in italiano dove serve, modulare (riquadri aggiungibili) e pronto per tablet e telefono in futuro.
@@ -29,7 +29,20 @@ Un unico sito, da usare come pagina iniziale sul PC, che raccoglie finanza, noti
 - Strumenti di disegno, watchlist, confronto titoli, obbligazioni
 - **Da decidere:** fornitore dati di mercato (le fonti gratuite hanno limiti e ritardi)
 
-## Passo 4: mail, calendario e rifiniture
+## Passo 4: portafogli personali
+- Più portafogli (es. Fineco, conto titoli, obbligazioni), inserimento manuale di acquisti e vendite
+- Valore attuale, guadagno o perdita, allocazione per tipo di titolo, settore e valuta
+- Obbligazioni: cedole, scadenze, rendimento a scadenza
+- Stime: proiezione con rendimento atteso, versamenti periodici e scenari prudente, medio, ottimista
+- Usa la stessa fonte dati del passo 3 per i prezzi
+
+## Passo 5: budget familiare
+- Entrate e spese per categoria, spese ricorrenti, conti
+- Bilancio mensile e annuale, grafici per categoria, confronto con l'anno precedente
+- Budget per categoria con avviso quando si sfora
+- Importazione da file CSV dell'estratto conto ed esportazione in Excel
+
+## Passo 6: mail, calendario e rifiniture
 - Gmail e Google Calendar (se li usa)
 - Notifiche: nuovi video, prezzi oltre soglia
 - Prova d'uso insieme a lui e ritocchi

@@ -21,6 +21,7 @@ Apri http://localhost:3000.
 - **Promemoria**: con data, ora e notifica del browser
 - **Calcolatrice**: espressioni, percentuali, potenze, cronologia
 - **Appunti**: note salvate in automatico
+- **Budget del mese**: riepilogo e avvisi, con la pagina completa **Budget familiare** (movimenti, categorie con limiti, bilancio mensile e annuale, import ed export CSV)
 
 Tutto si personalizza dal pulsante **Personalizza**: riquadri visibili, ordine, larghezza, dimensione del testo, tema chiaro o scuro, motore di ricerca, backup.
 

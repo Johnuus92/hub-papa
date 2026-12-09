@@ -5,8 +5,6 @@ import { useHub } from "@/lib/store";
 import { MODULES } from "@/modules/registry";
 import Personalizza from "./Personalizza";
 
-const FONT_SIZES = { normale: "16px", grande: "18px", "molto-grande": "21px" } as const;
-
 function greeting(name: string) {
   const h = new Date().getHours();
   const base = h < 13 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera";
@@ -14,7 +12,7 @@ function greeting(name: string) {
 }
 
 export default function Dashboard() {
-  const { state, ready } = useHub();
+  const { state } = useHub();
   const [open, setOpen] = useState(false);
   const [hello, setHello] = useState("");
 
@@ -23,13 +21,6 @@ export default function Dashboard() {
     setHello(greeting(state.settings.userName));
   }, [state.settings.userName]);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.theme = state.settings.theme;
-    root.style.fontSize = FONT_SIZES[state.settings.fontScale];
-  }, [state.settings.theme, state.settings.fontScale]);
-
-  if (!ready) return null;
 
   const visible = state.layout.filter((s) => s.visible && MODULES[s.id]);
 

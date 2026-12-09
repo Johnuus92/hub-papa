@@ -9,6 +9,9 @@
   --hover: #eef2f7;
   --primary: #1d4ed8;
   --primary-fg: #ffffff;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --critical: #c62828;
 }
 
 [data-theme="scuro"] {
@@ -20,6 +23,9 @@
   --hover: #222834;
   --primary: #3b82f6;
   --primary-fg: #ffffff;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --critical: #ef5350;
 }
 
 @theme inline {
@@ -30,6 +36,9 @@
   --color-line: var(--line);
   --color-hover: var(--hover);
   --color-primary: var(--primary);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-critical: var(--critical);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
