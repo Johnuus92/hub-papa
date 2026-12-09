@@ -43,6 +43,66 @@ export interface BudgetData {
   transactions: Transaction[];
 }
 
+export interface NewsSource {
+  id: string;
+  title: string;
+  feedUrl: string;
+  siteUrl: string;
+  translate: boolean;
+}
+
+export interface SavedNews {
+  id: string;
+  title: string;
+  link: string;
+  source: string;
+  date: string | null;
+}
+
+export interface NewsData {
+  sources: NewsSource[];
+  saved: SavedNews[];
+  hidden: string[]; // id degli articoli nascosti
+}
+
+export interface YtChannel {
+  id: string;
+  channelId: string;
+  title: string;
+  thumb: string | null;
+}
+
+export interface PodcastSub {
+  id: string;
+  title: string;
+  author: string;
+  feedUrl: string;
+  artwork: string | null;
+}
+
+export interface SpotifyItem {
+  id: string;
+  url: string;
+  type: string; // show, episode, playlist, album, track, artist
+  spotifyId: string;
+  title: string;
+  thumb: string | null;
+}
+
+export interface MediaData {
+  channels: YtChannel[];
+  podcasts: PodcastSub[];
+  spotify: SpotifyItem[];
+  lastVisit: number; // ultima apertura della pagina Media
+  notifiedUntil: number; // ultime notifiche inviate fino a questa data
+}
+
+/** Pesi appresi dai clic: fonti e parole. */
+export interface Interests {
+  sources: Record<string, number>;
+  words: Record<string, number>;
+}
+
 export type FontScale = "normale" | "grande" | "molto-grande";
 export type Theme = "chiaro" | "scuro";
 export type SearchEngine = "google" | "duckduckgo" | "bing";
@@ -54,6 +114,9 @@ export interface HubState {
   reminders: Reminder[];
   notes: string;
   budget: BudgetData;
+  news: NewsData;
+  media: MediaData;
+  interests: Interests;
   settings: {
     theme: Theme;
     fontScale: FontScale;

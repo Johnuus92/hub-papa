@@ -25,6 +25,14 @@ Apri http://localhost:3000.
 
 Tutto si personalizza dal pulsante **Personalizza**: riquadri visibili, ordine, larghezza, dimensione del testo, tema chiaro o scuro, motore di ricerca, backup.
 
+## Notizie, video e podcast (passo 2)
+
+- **Notizie** (`/notizie`): fonti aggiunte da lui incollando l'indirizzo del sito (il feed RSS viene trovato da solo), traduzione in italiano, ordinamento "per te" che impara da clic, salvataggi e "Non mi interessa", articoli salvati.
+- **Video e podcast** (`/media`): canali YouTube (link o @nome), podcast cercati per nome, link Spotify. Le novità dall'ultima visita sono evidenziate e arrivano notifiche del browser.
+- **Lettore fisso** in basso a destra in tutte le pagine: video YouTube, Spotify e podcast con velocità regolabile. Continua a suonare mentre si naviga nell'hub.
+
+Variabili facoltative (vedi `.env.example`): `DEEPL_API_KEY` per la traduzione, `YOUTUBE_API_KEY` per un caricamento dei video più affidabile.
+
 ## Aggiungere un riquadro
 
 1. Crea un componente in `src/modules/` (es. `Meteo.tsx`).

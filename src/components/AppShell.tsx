@@ -4,15 +4,29 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useHub } from "@/lib/store";
+import { PlayerProvider, usePlayer } from "@/lib/player";
+import PlayerDock from "./PlayerDock";
+import MediaWatcher from "./MediaWatcher";
 
 const FONT_SIZES = { normale: "16px", grande: "18px", "molto-grande": "21px" } as const;
 
 const NAV = [
   { href: "/", label: "Home" },
+  { href: "/notizie", label: "Notizie" },
+  { href: "/media", label: "Video e podcast" },
   { href: "/budget", label: "Budget familiare" },
 ];
 
 export default function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <PlayerProvider>
+      <Shell>{children}</Shell>
+    </PlayerProvider>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  const { item } = usePlayer();
   const { state, ready } = useHub();
   const path = usePathname();
 
@@ -25,7 +39,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
       <nav className="border-b border-line bg-surface" aria-label="Sezioni">
-        <ul className="mx-auto flex max-w-7xl gap-1 px-4">
+        <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4">
           {NAV.map((n) => {
             const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
             return (
@@ -33,7 +47,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   href={n.href}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-block border-b-2 px-4 py-3 font-medium ${active ? "border-primary text-primary" : "border-transparent hover:bg-hover"}`}
+                  className={`inline-block whitespace-nowrap border-b-2 px-4 py-3 font-medium ${active ? "border-primary text-primary" : "border-transparent hover:bg-hover"}`}
                 >
                   {n.label}
                 </Link>
@@ -42,7 +56,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
           })}
         </ul>
       </nav>
-      {ready ? children : null}
+      <div className={item ? "pb-80" : undefined}>{ready ? children : null}</div>
+      {ready && <MediaWatcher />}
+      <PlayerDock />
     </>
   );
 }

@@ -7,6 +7,8 @@ import Promemoria from "./Promemoria";
 import Calcolatrice from "./Calcolatrice";
 import Note from "./Note";
 import BudgetMese from "./BudgetMese";
+import UltimeNotizie from "./UltimeNotizie";
+import Novita from "./Novita";
 
 export interface ModuleDef {
   title: string;
@@ -42,6 +44,20 @@ export const MODULES: Record<string, ModuleDef> = {
     icon: "⭐",
     defaultSize: "grande",
     Component: LinkRapidi,
+  },
+  notizie: {
+    title: "Notizie per te",
+    description: "Le notizie dei tuoi siti, tradotte e ordinate per interesse",
+    icon: "📰",
+    defaultSize: "grande",
+    Component: UltimeNotizie,
+  },
+  novita: {
+    title: "Video e podcast",
+    description: "Ultime uscite dei canali e podcast che segui",
+    icon: "🎬",
+    defaultSize: "grande",
+    Component: Novita,
   },
   promemoria: {
     title: "Promemoria",

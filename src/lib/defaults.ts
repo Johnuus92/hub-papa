@@ -44,6 +44,8 @@ export const DEFAULT_STATE: HubState = {
     { id: "orologio", visible: true, size: "grande" },
     { id: "ricerca", visible: true, size: "grande" },
     { id: "link", visible: true, size: "grande" },
+    { id: "notizie", visible: true, size: "grande" },
+    { id: "novita", visible: true, size: "grande" },
     { id: "promemoria", visible: true, size: "piccolo" },
     { id: "calcolatrice", visible: true, size: "piccolo" },
     { id: "budget", visible: true, size: "piccolo" },
@@ -53,6 +55,9 @@ export const DEFAULT_STATE: HubState = {
   reminders: [],
   notes: "",
   budget: { categories: DEFAULT_CATEGORIES, transactions: [] },
+  news: { sources: [], saved: [], hidden: [] },
+  media: { channels: [], podcasts: [], spotify: [], lastVisit: 0, notifiedUntil: 0 },
+  interests: { sources: {}, words: {} },
   settings: {
     theme: "chiaro",
     fontScale: "grande",

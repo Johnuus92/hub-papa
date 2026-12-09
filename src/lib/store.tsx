@@ -27,6 +27,9 @@ function normalize(saved: Partial<HubState> | null): HubState {
       categories: saved?.budget?.categories ?? DEFAULT_STATE.budget.categories,
       transactions: saved?.budget?.transactions ?? [],
     },
+    news: { ...DEFAULT_STATE.news, ...(saved?.news ?? {}) },
+    media: { ...DEFAULT_STATE.media, ...(saved?.media ?? {}) },
+    interests: { ...DEFAULT_STATE.interests, ...(saved?.interests ?? {}) },
   } as HubState;
   const known = new Set(Object.keys(MODULES));
   const layout = (base.layout ?? []).filter((s) => known.has(s.id));
