@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Search } from "lucide-react";
 import { usePlayer } from "@/lib/player";
-import { connectSpotify, sp, useSpotify } from "@/lib/spotify";
+import { connectSpotify, liked, sp, useSpotify } from "@/lib/spotify";
 
 interface Img {
   url: string;
@@ -28,7 +28,7 @@ const toThing = (r: Raw): Thing => ({
   sub: r.artists?.map((a) => a.name).join(", ") || r.owner?.display_name || r.publisher || "",
   image: pic(r),
 });
-const LABEL: Record<string, string> = { track: "Brano", album: "Album", playlist: "Playlist", show: "Podcast", episode: "Puntata", artist: "Artista" };
+const LABEL: Record<string, string> = { liked: "Preferito", track: "Brano", album: "Album", playlist: "Playlist", show: "Podcast", episode: "Puntata", artist: "Artista" };
 
 /** Con Spotify Premium collegato: ricerca, playlist, podcast seguiti e ascolti recenti, da sentire per intero nell'hub. */
 export default function SpotifyLibrary() {
@@ -47,14 +47,20 @@ export default function SpotifyLibrary() {
       get<{ items: { show: Raw }[] }>("/me/shows?limit=30"),
       get<{ items: { album: Raw }[] }>("/me/albums?limit=30"),
       get<{ items: { track: Raw }[] }>("/me/player/recently-played?limit=30"),
-    ]).then(([pl, shows, albums, recent]) => {
+      get<{ items: { track: Raw }[] }>("/me/tracks?limit=50"),
+      get<{ artists: { items: Raw[] } }>("/me/following?type=artist&limit=30"),
+    ]).then(([pl, shows, albums, recent, fav, artists]) => {
+      const favs = (fav?.items ?? []).map((x) => x.track).filter(Boolean);
+      liked.uris = favs.map((t) => `spotify:track:${t.id}`);
       const seen = new Set<string>();
-      const uniq = (xs: Thing[]) => xs.filter((x) => x && !seen.has(x.id) && seen.add(x.id));
+      const uniq = (xs: Thing[]) => xs.filter((x) => x && !seen.has(x.type + x.id) && seen.add(x.type + x.id));
       setLib(
         [
+          { title: "Brani che ti piacciono", items: favs.map((t) => ({ ...toThing(t), type: "liked" })) },
           { title: "Ascoltati di recente", items: uniq((recent?.items ?? []).map((x) => toThing(x.track))) },
           { title: "Le tue playlist", items: uniq((pl?.items ?? []).filter(Boolean).map(toThing)) },
           { title: "I tuoi podcast", items: uniq((shows?.items ?? []).map((x) => toThing(x.show))) },
+          { title: "Artisti che segui", items: uniq((artists?.artists.items ?? []).map(toThing)) },
           { title: "I tuoi album", items: uniq((albums?.items ?? []).map((x) => toThing(x.album))) },
         ].filter((g) => g.items.length),
       );
@@ -101,15 +107,20 @@ export default function SpotifyLibrary() {
       </form>
       {err && <p className="text-critical">{err}</p>}
       {results && <Row title="Risultati" items={results} onPick={listen} />}
-      {lib.map((g) => <Row key={g.title} title={g.title} items={g.items} onPick={listen} />)}
+      {lib.map((g) => (
+        <Row key={g.title} title={g.title} items={g.items} onPick={listen} action={g.items[0]?.type === "liked" ? { label: "▶ Riproduci tutti", run: () => listen(g.items[0]) } : undefined} />
+      ))}
     </section>
   );
 }
 
-function Row({ title, items, onPick }: { title: string; items: Thing[]; onPick: (t: Thing) => void }) {
+function Row({ title, items, onPick, action }: { title: string; items: Thing[]; onPick: (t: Thing) => void; action?: { label: string; run: () => void } }) {
   return (
     <div>
-      <h2 className="mb-2 font-semibold">{title}</h2>
+      <div className="mb-2 flex items-center gap-3">
+        <h2 className="font-semibold">{title}</h2>
+        {action && <button className="btn py-1 text-[0.88em]" onClick={action.run}>{action.label}</button>}
+      </div>
       {items.length === 0 ? (
         <p className="text-muted">Niente.</p>
       ) : (

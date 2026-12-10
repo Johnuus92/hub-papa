@@ -21,6 +21,7 @@ const SCOPES = [
   "user-read-currently-playing",
   "user-read-recently-played",
   "user-library-read",
+  "user-follow-read",
   "playlist-read-private",
   "playlist-read-collaborative",
 ].join(" ");
@@ -196,12 +197,20 @@ export interface Controls {
 }
 export const controls: { current: Controls | null } = { current: null };
 
+/** Brani «Mi piace» caricati dalla libreria: si riproducono in fila partendo da quello scelto. */
+export const liked: { uris: string[] } = { uris: [] };
+
 /** Fa partire qualcosa sul lettore dell'hub: brano/episodio (uris) oppure album, playlist, podcast, artista (context). */
 export async function playOnHub(type: string, id: string) {
   const dev = live.deviceId;
   if (!dev) throw new Error("Il lettore Spotify dell'hub non è ancora pronto");
   controls.current?.activate();
-  const uri = `spotify:${type}:${id}`;
-  const body = type === "track" || type === "episode" ? { uris: [uri] } : { context_uri: uri };
+  const uri = `spotify:${type === "liked" ? "track" : type}:${id}`;
+  const body =
+    type === "liked" && liked.uris.includes(uri)
+      ? { uris: liked.uris, offset: { uri } }
+      : type === "track" || type === "episode" || type === "liked"
+        ? { uris: [uri] }
+        : { context_uri: uri };
   await sp(`/me/player/play?device_id=${encodeURIComponent(dev)}`, { method: "PUT", body: JSON.stringify(body) });
 }

@@ -99,16 +99,16 @@ export default function PlayerDock() {
         {item.kind === "spotify" && (!spotify.connected || embed) && (
           <iframe
             key={item.spotifyId}
-            src={`https://open.spotify.com/embed/${item.type}/${item.spotifyId}?utm_source=generator`}
+            src={`https://open.spotify.com/embed/${item.type === "liked" ? "track" : item.type}/${item.spotifyId}?utm_source=generator`}
             title={item.title}
             width="100%"
-            height={item.type === "track" || item.type === "episode" ? 152 : big ? 452 : 352}
+            height={item.type === "track" || item.type === "liked" || item.type === "episode" ? 152 : big ? 452 : 352}
             allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
             loading="lazy"
             className="block border-0"
           />
         )}
-        {item.kind === "spotify" && (!spotify.connected || embed) && <SpotifyHelp type={item.type} id={item.spotifyId} />}
+        {item.kind === "spotify" && (!spotify.connected || embed) && <SpotifyHelp type={item.type === "liked" ? "track" : item.type} id={item.spotifyId} />}
         {item.kind === "audio" && (
           <div className="flex flex-col gap-2 p-3">
             <div className="flex items-center gap-3">
