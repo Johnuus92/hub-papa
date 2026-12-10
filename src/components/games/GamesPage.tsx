@@ -74,7 +74,7 @@ export default function GamesPage() {
   const toggleShare = (on: boolean) => {
     update((s) => ({ ...s, games: { ...s.games, shareScores: on } }));
     if (on) for (const r of Object.values(state.games.results)) void pushScore({ ...state, games: { ...state.games, shareScores: true } }, uid, session?.user.user_metadata, r);
-    else if (supabase && uid) void supabase.from("game_scores").delete().eq("user_id", uid);
+    else if (supabase && uid) void supabase.from("game_scores").delete().eq("user_id", uid).then(() => undefined);
   };
 
   const isThisWeek = today && week === weekStart(today);

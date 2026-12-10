@@ -17,7 +17,11 @@ export default function ChatWatcher() {
 
   useEffect(() => {
     if (!supabase || !uid || !ready) return;
-    void supabase.from("hub_profiles").upsert({ user_id: uid, name, avatar_url: avatar, updated_at: new Date().toISOString() });
+    // le richieste di supabase-js partono solo con then/await
+    void supabase
+      .from("hub_profiles")
+      .upsert({ user_id: uid, name, avatar_url: avatar, updated_at: new Date().toISOString() })
+      .then(({ error }) => error && console.warn("Profilo non salvato:", error.message));
   }, [uid, ready, name, avatar]);
 
   // conteggio iniziale dei non letti
