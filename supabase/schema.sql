@@ -202,3 +202,6 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Fa rileggere subito le tabelle nuove all'API di Supabase (evita l'errore «schema cache»)
+notify pgrst, 'reload schema';
