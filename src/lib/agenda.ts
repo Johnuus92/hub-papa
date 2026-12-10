@@ -233,7 +233,7 @@ export function agenda(state: HubState, from: Date, to: Date): AgendaItem[] {
         items.push({
           key: `f:${date}`,
           source: "promemoria",
-          title: `🇮🇹 ${name}`,
+          title: name,
           date,
           time: "",
           amount: null,

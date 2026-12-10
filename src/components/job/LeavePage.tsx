@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { todayIso } from "@/lib/budget";
-import { balance, fmtHours, isoOf, LEAVE, slotMinutes, workDays } from "@/lib/job";
+import { balance, fmtHours, isoOf, LEAVE, slotMinutes, toggleLeaveDay, workDays } from "@/lib/job";
 import type { LeaveEntry, LeaveType } from "@/lib/types";
 
 const WD = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
@@ -56,6 +56,26 @@ export default function LeavePage() {
     setNote("");
     setTo("");
   }
+  // clic su un giorno: imposta o toglie il tipo scelto; con Maiusc imposta tutto il periodo dall'ultimo giorno cliccato
+  const [last, setLast] = useState<string | null>(null);
+  const clickDay = (date: string, shiftKey: boolean) => {
+    const range: string[] = [];
+    if (shiftKey && last && last !== date) {
+      const [a, z] = last < date ? [last, date] : [date, last];
+      for (let d = new Date(a + "T12:00:00"); isoOf(d) <= z; d = new Date(d.getTime() + 86400000)) range.push(isoOf(d));
+    }
+    update((s) => {
+      let entries = s.job.entries;
+      if (range.length) {
+        // solo i giorni lavorativi del periodo (o tutti, se nessuno lo è)
+        const work = workDays(s.job, range[0], range[range.length - 1]).filter((x) => slotMinutes(x.planned) > 0 && !x.holiday).map((x) => x.date);
+        for (const d of work.length ? work : range) entries = toggleLeaveDay(entries, d, type, newId, "set");
+      } else entries = toggleLeaveDay(entries, date, type, newId);
+      return { ...s, job: { ...s.job, entries } };
+    });
+    setLast(date);
+    setMsg("");
+  };
   const remove = (id: string) => update((s) => ({ ...s, job: { ...s.job, entries: s.job.entries.filter((x) => x.id !== id) } }));
 
   if (!job.enabled || !job.leaves)
@@ -93,6 +113,22 @@ export default function LeavePage() {
             <button className="btn py-1" onClick={() => setMonth(today.slice(0, 7))}>Oggi</button>
             <button className="btn-icon h-9 w-9" onClick={() => shift(1)} aria-label="Mese successivo"><ChevronRight size={18} /></button>
           </div>
+          <div className="mb-3 flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Cosa segni cliccando sui giorni">
+            <span className="mr-1 text-[0.9em] text-muted">Clicca i giorni per segnare:</span>
+            {(Object.keys(LEAVE) as LeaveType[]).map((t) => (
+              <button
+                key={t}
+                role="radio"
+                aria-checked={type === t}
+                onClick={() => setType(t)}
+                className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-[0.9em]"
+                style={type === t ? { borderColor: LEAVE[t].color, background: `color-mix(in srgb, ${LEAVE[t].color} 22%, var(--background))`, fontWeight: 600 } : { borderColor: "var(--line, #ddd)" }}
+              >
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: LEAVE[t].color }} />
+                {LEAVE[t].label}
+              </button>
+            ))}
+          </div>
           <div className="grid grid-cols-7 gap-1 text-center text-[0.8em] text-muted">{WD.map((w) => <div key={w}>{w}</div>)}</div>
           <div className="mt-1 grid grid-cols-7 gap-1">
             {days.map((d) => {
@@ -103,28 +139,31 @@ export default function LeavePage() {
               return (
                 <button
                   key={d.date}
-                  onClick={() => (from && !to && d.date > from ? setTo(d.date) : (setFrom(d.date), setTo("")))}
-                  className={`flex min-h-16 flex-col items-start rounded-lg border p-1.5 text-left text-[0.78em] ${inMonth ? "" : "opacity-40"} ${d.date === today ? "border-accent" : "border-line"} ${from <= d.date && d.date <= (to || from) ? "ring-2 ring-primary/40" : ""}`}
-                  style={color ? { background: `color-mix(in srgb, ${color} 16%, var(--background))` } : undefined}
-                  title="Clic: data di inizio; secondo clic su un giorno dopo: data di fine"
+                  onClick={(ev) => clickDay(d.date, ev.shiftKey)}
+                  aria-pressed={!!e}
+                  aria-label={`${fmt(d.date)}${e ? `: ${LEAVE[e.type].label}` : d.holiday ? `: ${d.holiday}` : ""}`}
+                  className={`flex min-h-16 flex-col items-start rounded-lg border p-1.5 text-left text-[0.78em] transition-colors hover:border-accent ${inMonth ? "" : "opacity-40"} ${d.date === today ? "border-accent" : "border-line"}`}
+                  style={color ? { background: `color-mix(in srgb, ${color} ${e ? 30 : 18}%, var(--background))`, borderLeft: `4px solid ${color}` } : undefined}
+                  title={e && e.type === type && !e.start ? `Clic per togliere ${LEAVE[type].label.toLowerCase()}` : `Clic per segnare ${LEAVE[type].label.toLowerCase()}`}
                 >
                   <span className="font-semibold">{Number(d.date.slice(8))}</span>
-                  {e ? <span className="w-full truncate">{LEAVE[e.type].icon} {LEAVE[e.type].label}</span> : d.holiday ? <span className="w-full truncate">🇮🇹 {d.holiday}</span> : work ? <span className="text-muted">{fmtHours(work)}</span> : null}
+                  {e ? <span className="w-full truncate">{LEAVE[e.type].short}{e.start && e.end ? ` ${e.start}–${e.end}` : ""}</span> : d.holiday ? <span className="w-full truncate">{d.holiday}</span> : work ? <span className="text-muted">{fmtHours(work)}</span> : null}
                 </button>
               );
             })}
           </div>
-          <p className="mt-2 text-[0.82em] text-muted">Clicca un giorno per sceglierlo come inizio, poi un giorno successivo come fine.</p>
+          <p className="mt-2 text-[0.82em] text-muted">Un clic segna il giorno, un altro clic lo toglie. Tieni premuto Maiusc mentre clicchi per segnare tutti i giorni lavorativi tra l&apos;ultimo giorno cliccato e questo.</p>
         </section>
 
         <aside className="flex flex-col gap-4">
           <form onSubmit={add} className="card flex flex-col gap-3">
-            <h2 className="font-semibold">Aggiungi</h2>
-            <div className="flex flex-wrap gap-1.5">
-              {(Object.keys(LEAVE) as LeaveType[]).map((t) => (
-                <button type="button" key={t} className={`chip ${type === t ? "chip-active" : ""}`} onClick={() => setType(t)}>{LEAVE[t].icon} {LEAVE[t].label}</button>
-              ))}
-            </div>
+            <h2 className="font-semibold">Periodo o permesso a ore</h2>
+            <label className="flex flex-col gap-1 text-[0.9em]">
+              Tipo
+              <select className="input" value={type} onChange={(e) => setType(e.target.value as LeaveType)}>
+                {(Object.keys(LEAVE) as LeaveType[]).map((t) => <option key={t} value={t}>{LEAVE[t].label}</option>)}
+              </select>
+            </label>
             <div className="grid grid-cols-2 gap-2">
               <label className="flex flex-col gap-1 text-[0.9em]">Dal<input type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
               <label className="flex flex-col gap-1 text-[0.9em]">Al (facoltativo)<input type="date" className="input" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
@@ -180,7 +219,7 @@ function EntryList({ entries, onRemove, empty }: { entries: LeaveEntry[]; onRemo
         <li key={e.id} className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: LEAVE[e.type].color }} />
           <div className="min-w-0 flex-1">
-            <div className="font-medium">{LEAVE[e.type].icon} {LEAVE[e.type].label}{e.start && e.end ? ` ${e.start}–${e.end}` : ""}</div>
+            <div className="font-medium">{LEAVE[e.type].label}{e.start && e.end ? ` ${e.start}–${e.end}` : ""}</div>
             <div className="truncate text-[0.85em] text-muted">{fmt(e.date)}{e.endDate ? ` → ${fmt(e.endDate)}` : ""}{e.note ? ` · ${e.note}` : ""}</div>
           </div>
           <button className="btn-icon h-8 w-8" onClick={() => onRemove(e.id)} aria-label={`Elimina ${LEAVE[e.type].label} del ${fmt(e.date)}`}><Trash2 size={15} /></button>

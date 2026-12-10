@@ -2,14 +2,14 @@ import type { JobData, LeaveEntry, LeaveType, WorkSlot } from "./types";
 
 /** Lavoro: giorni e ore di lavoro, festività italiane, ferie e permessi, saldi. */
 
-export const LEAVE: Record<LeaveType, { label: string; icon: string; color: string; off: boolean }> = {
-  ferie: { label: "Ferie", icon: "🏖️", color: "#0ea5e9", off: true },
-  permesso: { label: "Permesso", icon: "⏱️", color: "#8b5cf6", off: false },
-  malattia: { label: "Malattia", icon: "🤒", color: "#ef4444", off: true },
-  festivo: { label: "Chiusura / festivo", icon: "🎉", color: "#f59e0b", off: true },
-  smart: { label: "Smart working", icon: "🏠", color: "#10b981", off: false },
-  trasferta: { label: "Trasferta", icon: "🧳", color: "#64748b", off: false },
-  straordinario: { label: "Straordinario", icon: "➕", color: "#f97316", off: false },
+export const LEAVE: Record<LeaveType, { label: string; short: string; color: string; off: boolean }> = {
+  ferie: { label: "Ferie", short: "Ferie", color: "#0ea5e9", off: true },
+  permesso: { label: "Permesso", short: "Permesso", color: "#8b5cf6", off: false },
+  malattia: { label: "Malattia", short: "Malattia", color: "#ef4444", off: true },
+  festivo: { label: "Chiusura / festivo", short: "Chiusura", color: "#f59e0b", off: true },
+  smart: { label: "Smart working", short: "Smart", color: "#10b981", off: false },
+  trasferta: { label: "Trasferta", short: "Trasferta", color: "#64748b", off: false },
+  straordinario: { label: "Straordinario", short: "Straord.", color: "#d946ef", off: false },
 };
 export const WEEKDAYS_IT = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"];
 
@@ -43,6 +43,30 @@ export function italianHolidays(y: number, patron = ""): Map<string, string> {
   m.set(isoOf(new Date(e.getTime() + 86400000)), "Lunedì dell'Angelo");
   if (/^\d{2}-\d{2}$/.test(patron)) m.set(`${y}-${patron}`, "Santo patrono");
   return m;
+}
+
+/**
+ * Clic su un giorno del calendario del lavoro con un tipo scelto:
+ * se quel giorno ha già quel tipo lo toglie (spezzando un periodo se serve), altrimenti lo imposta (un tipo per giorno).
+ */
+export function toggleLeaveDay(entries: LeaveEntry[], date: string, type: LeaveType, makeId: () => string, mode: "toggle" | "set" = "toggle"): LeaveEntry[] {
+  const covering = entries.filter((e) => entryDays(e).includes(date));
+  const already = covering.some((e) => e.type === type && !e.start);
+  let out = entries;
+  // toglie il giorno da tutte le voci che lo coprono (spezzando i periodi)
+  for (const e of covering) {
+    out = out.filter((x) => x.id !== e.id);
+    const days = entryDays(e);
+    const before = days.filter((d) => d < date);
+    const after = days.filter((d) => d > date);
+    const { endDate: _drop, ...base } = e;
+    void _drop;
+    const part = (ds: string[]): LeaveEntry => ({ ...base, id: makeId(), date: ds[0], ...(ds.length > 1 ? { endDate: ds[ds.length - 1] } : {}) });
+    if (before.length) out.push(part(before));
+    if (after.length) out.push(part(after));
+  }
+  if (!(already && mode === "toggle")) out.push({ id: makeId(), type, date, note: "" });
+  return [...out].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** Giorni coperti da una voce (inclusi). */
@@ -136,14 +160,14 @@ export function jobAgenda(job: JobData | undefined, from: string, to: string, op
   const out: JobItem[] = [];
   for (const d of workDays(job, from, to)) {
     if (d.holiday && !opts.forSync && slotMinutes(d.planned) > 0)
-      out.push({ key: `h:${d.date}`, title: `🇮🇹 ${d.holiday}`, date: d.date, time: "", color: "#f59e0b", note: "Festivo, non si lavora", refId: "" });
+      out.push({ key: `h:${d.date}`, title: d.holiday, date: d.date, time: "", color: "#f59e0b", note: "Festivo, non si lavora", refId: "" });
     if (job.showInCalendar && (!opts.forSync || job.syncShifts))
-      d.slots.forEach((s, i) => out.push({ key: `w:${d.date}:${i}`, title: `💼 ${job.name || "Lavoro"}`, date: d.date, time: s.start, endTime: s.end, color: "#475569", note: "", location: job.location || undefined, refId: "job" }));
+      d.slots.forEach((s, i) => out.push({ key: `w:${d.date}:${i}`, title: job.name || "Lavoro", date: d.date, time: s.start, endTime: s.end, color: "#475569", note: "", location: job.location || undefined, refId: "job" }));
     if (job.leaves)
       for (const e of d.entries)
         out.push({
           key: `l:${e.id}:${d.date}`,
-          title: `${LEAVE[e.type].icon} ${LEAVE[e.type].label}${e.note ? `: ${e.note}` : ""}`,
+          title: `${LEAVE[e.type].label}${e.note ? `: ${e.note}` : ""}`,
           date: d.date,
           time: e.start ?? "",
           endTime: e.end,
