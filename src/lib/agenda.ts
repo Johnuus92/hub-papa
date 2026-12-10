@@ -1,6 +1,7 @@
 import { upcomingCoupons, positions } from "./finance";
 import type { Deadline, HubState, Repeat } from "./types";
 import { nextDue } from "./work";
+import { italianHolidays } from "./job";
 
 /** Un evento dell'agenda dell'hub (scadenza, movimento futuro, cedola, promemoria). */
 export interface AgendaItem {
@@ -20,6 +21,7 @@ export interface AgendaItem {
   endDate?: string; // ultimo giorno di un evento su più giorni
   location?: string;
   day?: [number, number]; // evento su più giorni: giorno n di m
+  holiday?: boolean; // festività riconosciuta in automatico
 }
 
 const MONTHS_STEP: Record<Repeat, number> = { no: 0, settimanale: 0, mensile: 1, bimestrale: 2, trimestrale: 3, quadrimestrale: 4, semestrale: 6, annuale: 12, biennale: 24 };
@@ -217,6 +219,33 @@ export function agenda(state: HubState, from: Date, to: Date): AgendaItem[] {
         refId: x.id,
         done: dismissed.has(key),
       });
+    }
+  }
+
+  // festività italiane (con il santo patrono, se indicato nelle impostazioni del lavoro)
+  if (state.settings.holidays !== false) {
+    const f = iso(from), t = iso(to);
+    for (let y = from.getFullYear(); y <= to.getFullYear(); y++) {
+      for (const [date, name] of italianHolidays(y, state.job?.patron ?? "")) {
+        if (date < f || date > t) continue;
+        const wd = parseIso(date).getDay();
+        const ponte = wd === 2 ? "Possibile ponte lunedì" : wd === 4 ? "Possibile ponte venerdì" : wd === 0 || wd === 6 ? "Cade nel fine settimana" : "";
+        items.push({
+          key: `f:${date}`,
+          source: "promemoria",
+          title: `🇮🇹 ${name}`,
+          date,
+          time: "",
+          amount: null,
+          sign: 0,
+          remindDays: state.settings.holidayRemind ?? 1,
+          note: ["Festività", ponte].filter(Boolean).join(" · "),
+          refId: "",
+          done: false,
+          discreet: true,
+          holiday: true,
+        });
+      }
     }
   }
 

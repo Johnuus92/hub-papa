@@ -33,7 +33,7 @@ export async function GET(req: Request) {
   const now = Date.now();
   const items = agenda(state, new Date(now - 60 * 86400000), new Date(now + 400 * 86400000));
   const eur = (n: number) => n.toLocaleString("it-IT", { style: "currency", currency: "EUR" });
-  const events: IcsEvent[] = items.filter((i) => !i.key.startsWith("m:")).map((i) => ({
+  const events: IcsEvent[] = items.filter((i) => !i.key.startsWith("m:") && !i.holiday).map((i) => ({
     uid: `${i.key.replace(/[^\w:-]/g, "")}@hub-personale`,
     title: `${i.title}${i.amount != null ? ` (${i.sign < 0 ? "−" : i.sign > 0 ? "+" : ""}${eur(i.amount)})` : ""}`,
     start: i.time ? `${i.date}T${i.time}` : i.date,

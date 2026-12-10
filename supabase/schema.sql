@@ -205,3 +205,42 @@ end $$;
 
 -- Fa rileggere subito le tabelle nuove all'API di Supabase (evita l'errore «schema cache»)
 notify pgrst, 'reload schema';
+
+-- Collegamento iCloud (Calendario via CalDAV): password per app cifrata dal server con HUB_SECRET.
+create table if not exists public.icloud_links (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  apple_id text not null,
+  password_enc text not null,
+  home_url text not null,
+  hub_calendar_url text,
+  read_calendars jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.icloud_links enable row level security;
+drop policy if exists "Ognuno legge il proprio iCloud" on public.icloud_links;
+create policy "Ognuno legge il proprio iCloud" on public.icloud_links for select using (auth.uid() = user_id);
+drop policy if exists "Ognuno crea il proprio iCloud" on public.icloud_links;
+create policy "Ognuno crea il proprio iCloud" on public.icloud_links for insert with check (auth.uid() = user_id);
+drop policy if exists "Ognuno aggiorna il proprio iCloud" on public.icloud_links;
+create policy "Ognuno aggiorna il proprio iCloud" on public.icloud_links for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Ognuno elimina il proprio iCloud" on public.icloud_links;
+create policy "Ognuno elimina il proprio iCloud" on public.icloud_links for delete using (auth.uid() = user_id);
+
+-- Backup automatico (Comandi Apple su iCloud Drive): dati dell'utente che possiede il token segreto di esportazione.
+create or replace function public.hub_export(p_token text)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+  select jsonb_build_object(
+    'state', s.state,
+    'lists', coalesce((select jsonb_agg(to_jsonb(l)) from public.hub_lists l where l.owner = s.user_id or s.user_id = any (l.members)), '[]'::jsonb),
+    'items', coalesce((select jsonb_agg(to_jsonb(i)) from public.hub_list_items i join public.hub_lists l on l.id = i.list_id where l.owner = s.user_id or s.user_id = any (l.members)), '[]'::jsonb)
+  )
+  from public.hub_state s
+  where length(p_token) >= 32 and s.state->'settings'->>'exportToken' = p_token
+  limit 1;
+$$;
+revoke all on function public.hub_export(text) from public;
+grant execute on function public.hub_export(text) to anon, authenticated;

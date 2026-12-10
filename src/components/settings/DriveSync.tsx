@@ -6,6 +6,7 @@ import { apiFetch } from "@/lib/apiFetch";
 import { connectGoogle, useGoogleStatus } from "@/lib/google-client";
 import { useShopping } from "@/lib/shopping/useShopping";
 import { buildExport } from "@/lib/export";
+import ICloudSettings from "./ICloudSettings";
 import type { HubState } from "@/lib/types";
 
 const SIG_KEY = "hub:drive:sig";
@@ -115,7 +116,7 @@ export default function DriveSync() {
         <ul className="mt-1 list-disc pl-5">
           <li>{cloudEnabled ? "Calendario, attività, note e impostazioni sono salvati sul tuo account dell'hub: li ritrovi uguali su ogni PC, tablet o telefono con cui accedi." : "Attiva l'accesso con Google sul sito per avere gli stessi dati su ogni dispositivo."}</li>
           <li>La lista della spesa condivisa si aggiorna in tempo reale tra le persone che la usano.</li>
-          <li>Il calendario va già su <b>Google Calendar</b> (sezione Calendario › Google Calendar) e su <b>Apple Calendario / iPhone</b> con l&apos;indirizzo di abbonamento (Calendario › «Crea indirizzo calendario»).</li>
+          <li>Il calendario va già su <b>Google Calendar</b> (sezione Calendario › Google Calendar) e su <b>Apple Calendario / iPhone</b> collegando iCloud qui sotto (oppure, in sola lettura, con l&apos;indirizzo di abbonamento in Calendario).</li>
         </ul>
       </div>
 
@@ -146,13 +147,9 @@ export default function DriveSync() {
       </div>
 
       <div>
-        <h3 className="mb-1 font-semibold">iCloud</h3>
-        <p className="text-[0.92em] text-muted">
-          Apple non offre a siti esterni un modo gratuito per scrivere in iCloud (Note, Promemoria, iCloud Drive). Quello che si può fare: il calendario con l&apos;abbonamento in Apple Calendario (si aggiorna da solo, anche su iPhone), e per il resto scaricare i dati e salvarli in iCloud Drive.
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button className="btn" onClick={downloadReadable}>Scarica calendario, attività, note e spesa (.md)</button>
-        </div>
+        <h3 className="mb-2 text-[1.1em] font-semibold">iCloud</h3>
+        <ICloudSettings />
+        <button className="btn mt-3" onClick={downloadReadable}>Scarica adesso calendario, attività, note e spesa (.md)</button>
       </div>
       {msg && <p role="status">{msg}</p>}
     </div>

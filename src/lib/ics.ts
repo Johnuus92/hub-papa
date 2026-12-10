@@ -8,7 +8,16 @@ export interface IcsEvent {
   allDay: boolean;
   description?: string;
   location?: string;
+  extra?: string[]; // righe aggiuntive dentro il VEVENT (es. X-HUB-SIG)
 }
+
+/** Fuso orario di Roma, richiesto dai server CalDAV (iCloud) quando gli orari usano TZID. */
+const VTIMEZONE_ROME = [
+  "BEGIN:VTIMEZONE", "TZID:Europe/Rome",
+  "BEGIN:DAYLIGHT", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "TZNAME:CEST", "DTSTART:19700329T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "END:DAYLIGHT",
+  "BEGIN:STANDARD", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "TZNAME:CET", "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",
+  "END:VTIMEZONE",
+];
 
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 
@@ -26,18 +35,21 @@ function fold(line: string) {
 const ymd = (iso: string) => iso.slice(0, 10).replace(/-/g, "");
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
-export function buildIcs(name: string, events: IcsEvent[]): string {
-  const lines = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//Hub personale//IT",
-    "CALSCALE:GREGORIAN",
-    "METHOD:PUBLISH",
-    `X-WR-CALNAME:${esc(name)}`,
-    "X-WR-TIMEZONE:Europe/Rome",
-    "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
-    "X-PUBLISHED-TTL:PT1H",
-  ];
+export function buildIcs(name: string, events: IcsEvent[], opts: { caldav?: boolean } = {}): string {
+  // per CalDAV: una risorsa per evento, senza METHOD e con il fuso orario incluso
+  const lines = opts.caldav
+    ? ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hub personale//IT", "CALSCALE:GREGORIAN", ...VTIMEZONE_ROME]
+    : [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Hub personale//IT",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        `X-WR-CALNAME:${esc(name)}`,
+        "X-WR-TIMEZONE:Europe/Rome",
+        "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
+        "X-PUBLISHED-TTL:PT1H",
+      ];
   const now = stamp(new Date());
   for (const e of events) {
     lines.push("BEGIN:VEVENT", `UID:${e.uid}`, `DTSTAMP:${now}`);
@@ -62,6 +74,7 @@ export function buildIcs(name: string, events: IcsEvent[]): string {
     lines.push(`SUMMARY:${esc(e.title)}`);
     if (e.description) lines.push(`DESCRIPTION:${esc(e.description)}`);
     if (e.location) lines.push(`LOCATION:${esc(e.location)}`);
+    if (e.extra) lines.push(...e.extra);
     lines.push("END:VEVENT");
   }
   lines.push("END:VCALENDAR");
@@ -99,6 +112,14 @@ interface Raw {
   location?: string;
   description?: string;
   recurrenceId?: string;
+}
+
+/** Fine dell'evento nello stesso formato dell'inizio: UTC se l'inizio è UTC, altrimenti ora locale senza fuso. */
+function endIso(t: number, startIso: string) {
+  const d = new Date(t);
+  if (startIso.endsWith("Z") || !startIso.includes("T")) return d.toISOString();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
 
 /** Legge un .ics ed espande le ricorrenze semplici (DAILY/WEEKLY/MONTHLY/YEARLY con INTERVAL, COUNT, UNTIL) nell'intervallo dato. */
@@ -146,7 +167,7 @@ export function parseIcs(text: string, from: Date, to: Date): IcsEvent[] {
         uid: `${r.uid}|${startIso}`,
         title: r.title,
         start: startIso,
-        end: r.end ? new Date(t + durMs).toISOString() : null,
+        end: r.end ? endIso(t + durMs, startIso) : null,
         allDay: r.start.allDay,
         location: r.location,
         description: r.description,

@@ -65,7 +65,27 @@ export function buildExport(state: HubState, shop: { lists: ShopList[]; items: S
     spesa += "\n";
   }
 
+  let pagine = head("Le mie pagine");
+  if (!state.pages?.list.length) pagine += "_Nessuna pagina._\n";
+  for (const p of state.pages?.list ?? []) {
+    pagine += `## ${p.icon} ${p.title || "Senza titolo"}\n\n`;
+    for (const b of p.blocks) {
+      if (b.kind === "titolo") pagine += `### ${b.text}\n\n`;
+      else if (b.kind === "testo") pagine += `${b.text}\n\n`;
+      else if (b.kind === "link") pagine += `[${b.label || b.url}](${b.url})\n\n`;
+      else if (b.kind === "lista") pagine += b.items.map((i) => `- [${i.done ? "x" : " "}] ${i.text}`).join("\n") + "\n\n";
+      else if (b.kind === "tabella") {
+        const cell = (v: string | number | boolean | null) => (v === true ? "✓" : v === false || v == null ? "" : String(v).replace(/\|/g, "/").replace(/\n/g, " "));
+        pagine += `| ${b.columns.map((c) => c.name).join(" | ")} |\n| ${b.columns.map(() => "---").join(" | ")} |\n`;
+        for (const r of b.rows) pagine += `| ${b.columns.map((c) => cell(r.cells[c.id] ?? null)).join(" | ")} |\n`;
+        pagine += "\n";
+      }
+    }
+    pagine += "---\n\n";
+  }
+
   return [
+    { name: "Le mie pagine.md", mime: "text/markdown", content: pagine },
     { name: "Calendario.md", mime: "text/markdown", content: cal },
     { name: "Attività.md", mime: "text/markdown", content: tasks },
     { name: "Note.md", mime: "text/markdown", content: notes },

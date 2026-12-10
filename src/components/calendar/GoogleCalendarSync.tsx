@@ -7,6 +7,34 @@ import { jobAgenda } from "@/lib/job";
 import { apiFetch } from "@/lib/apiFetch";
 import { useGoogleStatus } from "@/lib/google-client";
 import { formatEur } from "@/lib/budget";
+import type { HubState } from "@/lib/types";
+
+/** Eventi dell'hub da copiare sui calendari esterni (Google, iCloud). */
+export function buildSyncItems(state: HubState, day: string) {
+    const now = new Date(day + "T12:00:00").getTime();
+    // i giorni successivi di un evento lungo non si copiano: l'evento su Google ha già la sua data di fine
+    return agenda(state, new Date(now - 30 * 86400000), new Date(now + 365 * 86400000)).filter((i) => !i.key.startsWith("m:") && !i.holiday).map((i) => ({
+      key: i.key,
+      title: `${i.title}${i.amount != null ? ` (${i.sign < 0 ? "−" : i.sign > 0 ? "+" : ""}${formatEur(i.amount)})` : ""}`,
+      date: i.date,
+      time: i.time,
+      description: [i.note, i.done ? "Fatto" : ""].filter(Boolean).join(" · "),
+      ...(i.endTime ? { endTime: i.endTime } : {}),
+      ...(i.endDate ? { endDate: i.endDate } : {}),
+      ...(i.location ? { location: i.location } : {}),
+    })).concat(
+      // lavoro: ferie e permessi sempre, i turni solo se richiesto
+      jobAgenda(state.job, new Date(now - 30 * 86400000).toLocaleDateString("en-CA"), new Date(now + 365 * 86400000).toLocaleDateString("en-CA"), { forSync: true }).map((j) => ({
+        key: j.key,
+        title: j.title,
+        date: j.date,
+        time: j.time,
+        description: j.note,
+        ...(j.endTime ? { endTime: j.endTime } : {}),
+        ...(j.location ? { location: j.location } : {}),
+      })),
+    );
+}
 
 type SyncState = { at: number | null; status: "idle" | "sync" | "ok" | "errore"; message: string };
 let syncState: SyncState = { at: null, status: "idle", message: "" };
@@ -42,31 +70,7 @@ export default function GoogleCalendarSync() {
   }, []);
 
   const day = new Date().toISOString().slice(0, 10);
-  const items = useMemo(() => {
-    const now = new Date(day + "T12:00:00").getTime();
-    // i giorni successivi di un evento lungo non si copiano: l'evento su Google ha già la sua data di fine
-    return agenda(state, new Date(now - 30 * 86400000), new Date(now + 365 * 86400000)).filter((i) => !i.key.startsWith("m:")).map((i) => ({
-      key: i.key,
-      title: `${i.title}${i.amount != null ? ` (${i.sign < 0 ? "−" : i.sign > 0 ? "+" : ""}${formatEur(i.amount)})` : ""}`,
-      date: i.date,
-      time: i.time,
-      description: [i.note, i.done ? "Fatto" : ""].filter(Boolean).join(" · "),
-      ...(i.endTime ? { endTime: i.endTime } : {}),
-      ...(i.endDate ? { endDate: i.endDate } : {}),
-      ...(i.location ? { location: i.location } : {}),
-    })).concat(
-      // lavoro: ferie e permessi sempre, i turni solo se richiesto
-      jobAgenda(state.job, new Date(now - 30 * 86400000).toLocaleDateString("en-CA"), new Date(now + 365 * 86400000).toLocaleDateString("en-CA"), { forSync: true }).map((j) => ({
-        key: j.key,
-        title: j.title,
-        date: j.date,
-        time: j.time,
-        description: j.note,
-        ...(j.endTime ? { endTime: j.endTime } : {}),
-        ...(j.location ? { location: j.location } : {}),
-      })),
-    );
-  }, [state, day]);
+  const items = useMemo(() => buildSyncItems(state, day), [state, day]);
   const sig = useMemo(() => JSON.stringify(items), [items]);
 
   useEffect(() => {

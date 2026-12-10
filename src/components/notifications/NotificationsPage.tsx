@@ -101,8 +101,8 @@ export default function NotificationsPage() {
                         <span className={`font-semibold tabular-nums ${it.sign < 0 ? "" : "text-green-700"}`}>{it.sign < 0 ? "−" : it.sign > 0 ? "+" : ""}{formatEur(it.amount)}</span>
                       )}
                       {!it.done && (
-                        <button className="btn py-1" onClick={() => markDone(it)} title={it.source === "cedola" || it.source === "budget" ? "Nascondi" : "Segna come fatto"}>
-                          {it.source === "cedola" || it.source === "budget" ? "Ok" : "Fatto"}
+                        <button className="btn py-1" onClick={() => markDone(it)} title={it.source === "cedola" || it.source === "budget" || it.holiday ? "Nascondi" : "Segna come fatto"}>
+                          {it.source === "cedola" || it.source === "budget" || it.holiday ? "Ok" : "Fatto"}
                         </button>
                       )}
                     </li>

@@ -321,6 +321,9 @@ export interface HubState {
     newsRefreshMin: number; // aggiornamento automatico delle notizie, in minuti
     driveSync?: boolean; // copia automatica di calendario, attività, note e spesa su Google Drive
     hiddenNav?: string[]; // sezioni del menu nascoste (href)
+    exportToken?: string; // link segreto per il backup automatico (Comandi Apple)
+    holidays?: boolean; // festività italiane nel calendario e negli avvisi (predefinito: sì)
+    holidayRemind?: number; // giorni di anticipo dell'avviso (predefinito 1)
   };
   updatedAt: number;
 }

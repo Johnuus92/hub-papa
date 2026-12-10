@@ -1,0 +1,66 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useHub } from "@/lib/store";
+import { apiFetch } from "@/lib/apiFetch";
+import { useICloudStatus } from "@/lib/icloud-client";
+import { buildSyncItems } from "./GoogleCalendarSync";
+
+type SyncState = { at: number | null; status: "idle" | "sync" | "ok" | "errore"; message: string };
+let syncState: SyncState = { at: null, status: "idle", message: "" };
+const subs = new Set<(s: SyncState) => void>();
+const set = (s: Partial<SyncState>) => {
+  syncState = { ...syncState, ...s };
+  subs.forEach((f) => f(syncState));
+};
+const forceSubs = new Set<() => void>();
+
+export function useICloudSync() {
+  const [s, setS] = useState(syncState);
+  useEffect(() => {
+    subs.add(setS);
+    return () => {
+      subs.delete(setS);
+    };
+  }, []);
+  return { ...s, syncNow: () => forceSubs.forEach((f) => f()) };
+}
+
+/** Tiene allineato il calendario iCloud «Hub personale» con eventi, scadenze, ferie e permessi dell'hub. */
+export default function ICloudCalendarSync() {
+  const { state, session } = useHub();
+  const status = useICloudStatus();
+  const [force, setForce] = useState(0);
+  useEffect(() => {
+    const f = () => setForce((n) => n + 1);
+    forceSubs.add(f);
+    return () => {
+      forceSubs.delete(f);
+    };
+  }, []);
+
+  const day = new Date().toLocaleDateString("en-CA");
+  const items = useMemo(() => buildSyncItems(state, day), [state, day]);
+  const sig = useMemo(() => JSON.stringify(items), [items]);
+
+  useEffect(() => {
+    if (!status?.connected || !session) return;
+    const storeKey = `hub-icloud-sig:${session.user.id}`;
+    if (force === 0 && localStorage.getItem(storeKey) === sig) return;
+    const t = setTimeout(async () => {
+      set({ status: "sync", message: "" });
+      try {
+        const r = await apiFetch("/api/icloud/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items }) });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error);
+        localStorage.setItem(storeKey, sig);
+        set({ status: "ok", at: Date.now(), message: `${d.created} aggiunti, ${d.updated} aggiornati, ${d.removed} tolti` });
+      } catch (e) {
+        set({ status: "errore", message: (e as Error).message });
+      }
+    }, force ? 0 : 5000);
+    return () => clearTimeout(t);
+  }, [sig, items, status?.connected, session, force]);
+
+  return null;
+}

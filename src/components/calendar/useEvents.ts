@@ -6,6 +6,7 @@ import { agenda, iso } from "@/lib/agenda";
 import { jobAgenda } from "@/lib/job";
 import { useMultiJson } from "@/lib/fetcher";
 import { useGoogleStatus } from "@/lib/google-client";
+import { useICloudStatus } from "@/lib/icloud-client";
 import { formatEur } from "@/lib/budget";
 import type { IcsEvent } from "@/lib/ics";
 
@@ -40,8 +41,9 @@ function toLocal(e: IcsEvent): { date: string; time: string; end: string } {
 
 /** Tutto ciò che c'è in calendario tra `from` e `to`: hub (scadenze, attività, note) + calendari esterni + Google. */
 export function useCalendarEvents(from: Date, to: Date, refresh = 0) {
-  const { state } = useHub();
+  const { state, session } = useHub();
   const { status } = useGoogleStatus();
+  const icloud = useICloudStatus(!!session);
   const fromIso = iso(from);
   const toIso = iso(to);
   const range = `from=${fromIso}&to=${iso(new Date(to.getTime() + 86400000))}`;
@@ -49,14 +51,17 @@ export function useCalendarEvents(from: Date, to: Date, refresh = 0) {
   const entries = useMemo(() => {
     const e = state.calendar.feeds.map((f) => ({ key: f.id, url: `/api/ics?url=${encodeURIComponent(f.url)}&${range}` }));
     if (status?.connected) e.push({ key: "google", url: `/api/google/calendar?${range}` });
+    if (icloud?.connected) e.push({ key: "icloud", url: `/api/icloud/calendar?${range}` });
     return e;
-  }, [state.calendar.feeds, status?.connected, range]);
+  }, [state.calendar.feeds, status?.connected, icloud?.connected, range]);
   const ext = useMultiJson<(IcsEvent & { calendar?: string; color?: string | null })[]>(entries, refresh);
 
   const events = useMemo(() => {
     const tasks = new Map(state.work.tasks.map((t) => [t.id, t]));
     const out: CalEvent[] = agenda(state, new Date(fromIso + "T00:00:00"), new Date(toIso + "T23:59:59")).map((i) => {
       const task = i.key.startsWith("t:") ? tasks.get(i.refId) : undefined;
+      if (i.holiday)
+        return { key: i.key, title: i.title, date: i.date, time: "", end: "", source: "Festività", kind: "hub", color: "#f59e0b", detail: i.note, refId: "", done: false, important: false, href: "/impostazioni#scadenze" } satisfies CalEvent;
       if (i.key.startsWith("x:"))
         return { key: i.key, title: i.title, date: i.date, time: i.time, end: "", source: "Condiviso con te", kind: "hub", color: HUB_COLORS.condiviso, detail: i.note, refId: i.refId, done: i.done, important: false } satisfies CalEvent;
       const isDeadline = i.key.startsWith("s:") || i.key.startsWith("m:");
@@ -78,7 +83,7 @@ export function useCalendarEvents(from: Date, to: Date, refresh = 0) {
       } satisfies CalEvent;
     });
     for (const j of jobAgenda(state.job, fromIso, toIso))
-      out.push({ key: j.key, title: j.title, date: j.date, time: j.time, end: j.endTime ?? "", source: j.key.startsWith("h:") ? "Festività" : state.job.name || "Lavoro", kind: "hub", color: j.color, detail: [j.location ? `📍 ${j.location}` : "", j.note].filter(Boolean).join(" · ") || undefined, refId: j.refId, href: "/lavoro" });
+      if (!(j.key.startsWith("h:") && state.settings.holidays !== false)) out.push({ key: j.key, title: j.title, date: j.date, time: j.time, end: j.endTime ?? "", source: j.key.startsWith("h:") ? "Festività" : state.job.name || "Lavoro", kind: "hub", color: j.color, detail: [j.location ? `📍 ${j.location}` : "", j.note].filter(Boolean).join(" · ") || undefined, refId: j.refId, href: "/lavoro" });
     for (const n of state.work.notes) {
       if (!n.date || n.date < fromIso || n.date > toIso) continue;
       out.push({ key: `n:${n.id}`, title: `${n.icon} ${n.title || "Senza titolo"}`, date: n.date, time: "", end: "", source: "Nota", kind: "nota", color: HUB_COLORS.nota, refId: n.id, href: `/note?id=${n.id}` });
@@ -88,6 +93,7 @@ export function useCalendarEvents(from: Date, to: Date, refresh = 0) {
         out.push({ key: `${f.id}:${e.uid}`, title: e.title, ...toLocal(e), source: f.name, kind: "esterno", color: f.color || FEED_COLORS[idx % FEED_COLORS.length], detail: e.location });
       }
     });
+    for (const e of ext.results.icloud ?? []) out.push({ key: `i:${e.uid}`, title: e.title, ...toLocal(e), source: e.calendar ?? "iCloud", kind: "esterno", color: e.color ?? "#8e8e93", detail: e.location });
     for (const e of ext.results.google ?? []) {
       // gli eventi che l'hub stesso copia su Google non vanno mostrati due volte
       if (e.calendar === "Hub personale") continue;

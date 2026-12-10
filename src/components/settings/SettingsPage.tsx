@@ -24,7 +24,7 @@ const SECTIONS = [
   ["media", "Video e podcast"],
   ["mercati", "Mercati"],
   ["meteo", "Meteo"],
-  ["scadenze", "Scadenze automatiche"],
+  ["scadenze", "Scadenze e festività"],
   ["collegamenti", "Account Google"],
   ["spotify", "Spotify"],
   ["sincronizzazione", "Sincronizzazione"],
@@ -183,7 +183,32 @@ export default function SettingsPage() {
             <Meteo />
           </Section>
 
-          <Section id="scadenze" title="Scadenze automatiche" intro="Tieni attive solo quelle che ti riguardano: le altre non compaiono né negli avvisi né nel calendario.">
+          <Section id="scadenze" title="Scadenze e festività" intro="Tieni attive solo quelle che ti riguardano: le altre non compaiono né negli avvisi né nel calendario.">
+            <div className="flex flex-col gap-2 rounded-xl bg-hover/60 p-3">
+              <label className="flex items-center gap-2 font-medium">
+                <input type="checkbox" className="h-5 w-5" checked={state.settings.holidays !== false} onChange={(e) => setSetting("holidays", e.target.checked)} />
+                Festività italiane riconosciute da sole (calendario e avvisi)
+              </label>
+              {state.settings.holidays !== false && (
+                <label className="flex flex-wrap items-center gap-2 pl-7 text-[0.95em]">
+                  Avvisami
+                  <select className="input w-auto py-1" value={state.settings.holidayRemind ?? 1} onChange={(e) => setSetting("holidayRemind", Number(e.target.value))}>
+                    <option value={0}>il giorno stesso</option>
+                    <option value={1}>il giorno prima</option>
+                    <option value={2}>2 giorni prima</option>
+                    <option value={3}>3 giorni prima</option>
+                    <option value={7}>una settimana prima</option>
+                  </select>
+                  <span className="text-muted">Segnala anche i possibili ponti.</span>
+                </label>
+              )}
+              {state.settings.holidays !== false && (
+                <label className="flex flex-wrap items-center gap-2 pl-7 text-[0.95em]">
+                  Santo patrono della tua città (facoltativo):
+                  <input type="date" className="input w-44 py-1" aria-label="Santo patrono" value={state.job.patron ? `2026-${state.job.patron}` : ""} onChange={(e) => update((s) => ({ ...s, job: { ...s.job, patron: e.target.value ? e.target.value.slice(5) : "" } }))} />
+                </label>
+              )}
+            </div>
             <PresetToggles />
           </Section>
 
