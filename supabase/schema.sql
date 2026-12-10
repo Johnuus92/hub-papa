@@ -59,3 +59,71 @@ drop policy if exists "Ognuno aggiorna il proprio collegamento" on public.google
 create policy "Ognuno aggiorna il proprio collegamento" on public.google_links for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 drop policy if exists "Ognuno elimina il proprio collegamento" on public.google_links;
 create policy "Ognuno elimina il proprio collegamento" on public.google_links for delete using (auth.uid() = user_id);
+
+-- Giochi del giorno: punteggi visibili a tutti gli utenti dell'hub, per le classifiche settimanali.
+create table if not exists public.game_scores (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  game text not null,
+  day date not null,
+  name text not null default '',
+  points smallint not null check (points between 0 and 6),
+  detail jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  primary key (user_id, game, day)
+);
+create index if not exists game_scores_day on public.game_scores (day);
+
+alter table public.game_scores enable row level security;
+
+drop policy if exists "Chi è dentro vede le classifiche" on public.game_scores;
+create policy "Chi è dentro vede le classifiche" on public.game_scores for select to authenticated using (true);
+drop policy if exists "Ognuno salva i propri punteggi" on public.game_scores;
+create policy "Ognuno salva i propri punteggi" on public.game_scores for insert with check (auth.uid() = user_id);
+drop policy if exists "Ognuno aggiorna i propri punteggi" on public.game_scores;
+create policy "Ognuno aggiorna i propri punteggi" on public.game_scores for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Ognuno cancella i propri punteggi" on public.game_scores;
+create policy "Ognuno cancella i propri punteggi" on public.game_scores for delete using (auth.uid() = user_id);
+
+-- Chat interna: profili (nome e foto) visibili agli altri utenti dell'hub, e messaggi.
+create table if not exists public.hub_profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  name text not null default '',
+  avatar_url text,
+  updated_at timestamptz not null default now()
+);
+alter table public.hub_profiles enable row level security;
+drop policy if exists "Chi è dentro vede i profili" on public.hub_profiles;
+create policy "Chi è dentro vede i profili" on public.hub_profiles for select to authenticated using (true);
+drop policy if exists "Ognuno crea il proprio profilo" on public.hub_profiles;
+create policy "Ognuno crea il proprio profilo" on public.hub_profiles for insert with check (auth.uid() = user_id);
+drop policy if exists "Ognuno aggiorna il proprio profilo" on public.hub_profiles;
+create policy "Ognuno aggiorna il proprio profilo" on public.hub_profiles for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Stanze: "tutti" (chat di gruppo) oppure "dm:<id1>:<id2>" (conversazione privata tra due utenti).
+create table if not exists public.chat_messages (
+  id bigint generated always as identity primary key,
+  room text not null,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  name text not null default '',
+  body text not null check (char_length(body) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+create index if not exists chat_messages_room on public.chat_messages (room, created_at desc);
+alter table public.chat_messages enable row level security;
+
+drop policy if exists "Leggo le mie stanze" on public.chat_messages;
+create policy "Leggo le mie stanze" on public.chat_messages for select to authenticated
+  using (room = 'tutti' or (room like 'dm:%' and auth.uid()::text = any (string_to_array(substr(room, 4), ':'))));
+drop policy if exists "Scrivo nelle mie stanze" on public.chat_messages;
+create policy "Scrivo nelle mie stanze" on public.chat_messages for insert to authenticated
+  with check (auth.uid() = user_id and (room = 'tutti' or (room like 'dm:%' and auth.uid()::text = any (string_to_array(substr(room, 4), ':')))));
+drop policy if exists "Cancello i miei messaggi" on public.chat_messages;
+create policy "Cancello i miei messaggi" on public.chat_messages for delete using (auth.uid() = user_id);
+
+-- Messaggi in tempo reale (Supabase Realtime)
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'chat_messages') then
+    alter publication supabase_realtime add table public.chat_messages;
+  end if;
+end $$;

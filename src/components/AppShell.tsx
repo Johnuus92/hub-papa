@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Bell, BriefcaseBusiness, CalendarDays, ChartCandlestick, Headphones, Mail, Newspaper, NotebookPen,
-  PanelLeft, Search, Settings, SquareCheckBig, SquarePlay, Sun, Wallet, type LucideIcon,
+  Gamepad2, MessageCircle, PanelLeft, Search, Settings, SquareCheckBig, SquarePlay, Sun, Wallet, type LucideIcon,
 } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { PlayerProvider, usePlayer } from "@/lib/player";
@@ -18,10 +18,12 @@ import QuickLauncher, { openLauncher } from "./launcher/QuickLauncher";
 import DeadlineWatcher from "./notifications/DeadlineWatcher";
 import GoogleCalendarSync from "./calendar/GoogleCalendarSync";
 import { useNotifications } from "./notifications/useNotifications";
+import ChatWatcher from "./chat/ChatWatcher";
+import { totalUnread, useUnread } from "@/lib/chat";
 
 const FONT_SIZES = { normale: "16px", grande: "18px", "molto-grande": "21px" } as const;
 
-type NavItem = { href: string; label: string; Icon: LucideIcon; badge?: boolean };
+type NavItem = { href: string; label: string; Icon: LucideIcon; badge?: "notifiche" | "chat" };
 const NAV: { title?: string; items: NavItem[] }[] = [
   {
     items: [
@@ -29,7 +31,7 @@ const NAV: { title?: string; items: NavItem[] }[] = [
       { href: "/calendario", label: "Calendario", Icon: CalendarDays },
       { href: "/attivita", label: "Attività", Icon: SquareCheckBig },
       { href: "/note", label: "Note", Icon: NotebookPen },
-      { href: "/notifiche", label: "Notifiche", Icon: Bell, badge: true },
+      { href: "/notifiche", label: "Notifiche", Icon: Bell, badge: "notifiche" },
     ],
   },
   {
@@ -47,6 +49,13 @@ const NAV: { title?: string; items: NavItem[] }[] = [
       { href: "/video", label: "Video", Icon: SquarePlay },
       { href: "/ascolta", label: "Podcast e audiolibri", Icon: Headphones },
       { href: "/posta", label: "Posta", Icon: Mail },
+    ],
+  },
+  {
+    title: "Tempo libero",
+    items: [
+      { href: "/giochi", label: "Giochi del giorno", Icon: Gamepad2 },
+      { href: "/chat", label: "Chat", Icon: MessageCircle, badge: "chat" },
     ],
   },
 ];
@@ -139,6 +148,7 @@ function Shell({ children }: { children: ReactNode }) {
 
       {ready && <MediaWatcher />}
       {ready && <DeadlineWatcher />}
+      {ready && <ChatWatcher />}
       {ready && authStatus === "connesso" && <GoogleCalendarSync />}
       {ready && <QuickLauncher />}
       {ready && !state.settings.onboarded && !path.startsWith("/google") && <Onboarding onClose={() => {}} />}
@@ -148,7 +158,8 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 function SideNav({ path }: { path: string }) {
-  const { count } = useNotifications();
+  const { count: notif } = useNotifications();
+  const chat = totalUnread(useUnread());
   return (
     <nav className="flex flex-col gap-5 pt-1">
       {NAV.map((g, gi) => (
@@ -166,8 +177,8 @@ function SideNav({ path }: { path: string }) {
                   >
                     <Icon size={18} className={active && href === "/" ? "text-accent" : ""} />
                     <span className="flex-1 truncate">{label}</span>
-                    {badge && count > 0 && (
-                      <span className="min-w-5 rounded-full bg-accent px-1.5 text-center text-[0.72em] font-bold text-white">{count > 99 ? "99+" : count}</span>
+                    {badge && (badge === "chat" ? chat : notif) > 0 && (
+                      <span className="min-w-5 rounded-full bg-accent px-1.5 text-center text-[0.72em] font-bold text-white">{(badge === "chat" ? chat : notif) > 99 ? "99+" : badge === "chat" ? chat : notif}</span>
                     )}
                   </Link>
                 </li>

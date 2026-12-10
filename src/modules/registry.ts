@@ -14,6 +14,7 @@ import Portafogli from "./Portafogli";
 import Meteo from "./Meteo";
 import Scadenze from "./Scadenze";
 import Posta from "./Posta";
+import Giochi from "./Giochi";
 
 export interface ModuleDef {
   title: string;
@@ -126,5 +127,12 @@ export const MODULES: Record<string, ModuleDef> = {
     icon: "📝",
     defaultSize: "piccolo",
     Component: Note,
+  },
+  giochi: {
+    title: "Giochi di oggi",
+    description: "Parola del giorno, sudoku, cruciverba, foto e canzone, con i punti",
+    icon: "🎲",
+    defaultSize: "piccolo",
+    Component: Giochi,
   },
 };

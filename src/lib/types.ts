@@ -297,6 +297,8 @@ export interface HubState {
   portfolios: PortfoliosData;
   notifications: NotificationsData;
   calendar: CalendarData;
+  games: GamesData;
+  chat: ChatData;
   settings: {
     theme: Theme;
     fontScale: FontScale;
@@ -307,4 +309,32 @@ export interface HubState {
     newsRefreshMin: number; // aggiornamento automatico delle notizie, in minuti
   };
   updatedAt: number;
+}
+
+/** Giochi del giorno */
+export type GameId = "parola" | "sudoku" | "cruciverba" | "foto" | "canzone";
+export interface GameResult {
+  game: GameId;
+  day: string; // YYYY-MM-DD
+  points: number; // 0–6
+  solved: boolean;
+  attempts: number | null;
+  seconds: number | null;
+  share: string; // testo da condividere (griglia di emoji)
+}
+export interface GamesData {
+  results: Record<string, GameResult>; // chiave `${game}:${day}`
+  progress: Record<string, unknown>; // partita in corso, chiave `${game}:${day}`
+  shareScores: boolean; // partecipa alle classifiche con gli altri utenti
+}
+
+/** Chat: contatti WhatsApp preferiti e ultimo messaggio letto per stanza della chat interna */
+export interface WaContact {
+  id: string;
+  name: string;
+  phone: string; // con prefisso internazionale, es. +39 333 1234567
+}
+export interface ChatData {
+  contacts: WaContact[];
+  lastRead: Record<string, string>; // stanza → data ISO dell'ultimo messaggio letto
 }

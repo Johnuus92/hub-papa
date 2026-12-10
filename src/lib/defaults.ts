@@ -59,6 +59,8 @@ export const DEFAULT_STATE: HubState = {
   links: DEFAULT_LINKS,
   reminders: [],
   notes: "",
+  chat: { contacts: [], lastRead: {} },
+  games: { results: {}, progress: {}, shareScores: true },
   work: { tasks: [], notes: [], folders: ["Casa", "Finanza", "Personale"], tagColors: {}, migrated: false },
   budget: { categories: DEFAULT_CATEGORIES, transactions: [] },
   news: { sources: [], saved: [], hidden: [] },

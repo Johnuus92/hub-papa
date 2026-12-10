@@ -35,6 +35,8 @@ function normalize(saved: Partial<HubState> | null): HubState {
     markets: { ...DEFAULT_STATE.markets, ...(saved?.markets ?? {}) },
     notifications: { ...DEFAULT_STATE.notifications, ...(saved?.notifications ?? {}) },
     calendar: { ...DEFAULT_STATE.calendar, ...(saved?.calendar ?? {}) },
+    chat: { ...DEFAULT_STATE.chat, ...(saved?.chat ?? {}) },
+    games: { ...DEFAULT_STATE.games, ...(saved?.games ?? {}) },
     work: { ...DEFAULT_STATE.work, ...(saved?.work ?? {}) },
     portfolios: {
       ...DEFAULT_STATE.portfolios,

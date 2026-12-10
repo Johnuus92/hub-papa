@@ -17,7 +17,7 @@ export const openLauncher = () => window.dispatchEvent(new Event(EVENT));
 const PAGES: [string, string][] = [
   ["/", "Oggi"], ["/calendario", "Calendario"], ["/attivita", "Attività"], ["/note", "Note"], ["/notifiche", "Notifiche"],
   ["/borsa", "Borsa e analisi tecnica"], ["/portafogli", "Portafogli"], ["/budget", "Budget familiare"], ["/notizie", "Notizie"],
-  ["/video", "Video"], ["/ascolta", "Podcast e audiolibri"], ["/posta", "Posta"], ["/impostazioni", "Impostazioni"],
+  ["/video", "Video"], ["/ascolta", "Podcast e audiolibri"], ["/posta", "Posta"], ["/giochi", "Giochi del giorno"], ["/chat", "Chat e WhatsApp"], ["/impostazioni", "Impostazioni"],
   ["/impostazioni#scadenze", "Impostazioni › Scadenze automatiche"], ["/impostazioni#riquadri", "Impostazioni › Pagina iniziale"],
   ["/notifiche", "Casa e fisco (scadenze, bollette)"],
 ];
