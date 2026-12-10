@@ -11,6 +11,7 @@ import TaskRow from "@/components/tasks/TaskRow";
 import { useCalendarEvents, type CalEvent } from "@/components/calendar/useEvents";
 import { openLauncher } from "@/components/launcher/QuickLauncher";
 import { useShipments } from "@/components/parcels/useShipments";
+import { effectiveStatus } from "@/lib/shipments";
 import type { Task } from "@/lib/types";
 
 const addDays = (d: Date, n: number) => {
@@ -78,7 +79,10 @@ export default function TodayHero() {
   const isToday = selected === today;
   const sel = selected ? new Date(selected + "T12:00:00") : base;
   const name = state.settings.userName;
-  const parcels = shipments.filter((p) => (p.status === "in-consegna" || p.status === "ritiro") && !state.parcels.hidden.includes(p.key));
+  const parcels = shipments.filter((p) => {
+    const st = effectiveStatus(p).status;
+    return (st === "in-consegna" || st === "ritiro") && !state.parcels.hidden.includes(p.key);
+  });
 
   if (!today) return <div className="min-h-64" />;
 
@@ -131,7 +135,7 @@ export default function TodayHero() {
 
         {isToday && parcels.length > 0 && (
           <Link href="/spedizioni" className="flex items-center gap-2 self-start rounded-full bg-accent/10 px-4 py-1.5 font-medium text-accent hover:bg-accent/15">
-            📦 {parcels.length === 1 ? `${parcels[0].merchant}: ${parcels[0].status === "ritiro" ? "pacco pronto per il ritiro" : "pacco in consegna oggi"}` : `${parcels.length} pacchi in consegna o da ritirare`}
+            📦 {parcels.length === 1 ? `${parcels[0].merchant}: ${effectiveStatus(parcels[0]).status === "ritiro" ? "pacco pronto per il ritiro" : "pacco in consegna oggi"}` : `${parcels.length} pacchi in consegna o da ritirare`}
           </Link>
         )}
 

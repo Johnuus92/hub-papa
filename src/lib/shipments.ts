@@ -22,7 +22,28 @@ export interface Shipment {
   updated: string; // ISO
   messageId: string;
   history: { date: string; status: ShipStatus; subject: string; messageId: string }[];
+  orders: string[];
   manual?: boolean;
+}
+
+/**
+ * Stato «di oggi»: un pacco in consegna in un giorno passato è quasi certamente arrivato,
+ * e le spedizioni ferme da troppo tempo non sono più «in arrivo».
+ */
+export function effectiveStatus(s: Shipment, now = new Date()): { status: ShipStatus; label: string; old: boolean } {
+  const day = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+  const updated = new Date(s.updated);
+  const days = (now.getTime() - updated.getTime()) / 86400000;
+  const when = updated.toLocaleDateString("it-IT", { day: "numeric", month: "short", timeZone: "Europe/Rome" });
+  if (s.status === "consegnato") return { status: "consegnato", label: "Consegnato", old: true };
+  if (s.status === "in-consegna") {
+    if (day(updated) === day(now)) return { status: "in-consegna", label: "In consegna oggi", old: false };
+    return { status: "consegnato", label: `Probabilmente consegnato (in consegna il ${when})`, old: true };
+  }
+  if (s.status === "ritiro") return days > 10 ? { status: "consegnato", label: "Probabilmente ritirato", old: true } : { status: "ritiro", label: STATUS_LABEL.ritiro, old: false };
+  if (s.status === "spedito") return days > 12 ? { status: "consegnato", label: `Probabilmente consegnato (spedito il ${when})`, old: true } : { status: "spedito", label: `Spedito il ${when}`, old: false };
+  if (s.status === "ordinato") return days > 20 ? { status: "consegnato", label: "Ordine vecchio, probabilmente arrivato", old: true } : { status: "ordinato", label: `Ordinato il ${when}`, old: false };
+  return { status: "problema", label: STATUS_LABEL.problema, old: days > 14 };
 }
 
 export const STATUS_LABEL: Record<ShipStatus, string> = {
@@ -67,16 +88,24 @@ export function trackUrlFor(carrier: string | null, tracking: string) {
 
 const LABELLED = /(?:numero\s+(?:di\s+)?(?:tracciamento|tracking|spedizione)|codice\s+(?:di\s+)?(?:tracciamento|tracking|spedizione)|tracking(?:\s+(?:number|id|code))?|lettera\s+di\s+vettura|ldv|n\.?\s*spedizione|tracking\s*n\.?|sendungsnummer|parcel\s+number)\s*[:#nr.°]*\s*([A-Z0-9][A-Z0-9-]{7,32})/i;
 
+/** Stato dall'oggetto dell'email (affidabile); dal testo solo frasi molto precise. */
+export function statusFromSubject(subject: string): ShipStatus | null {
+  const t = subject.toLowerCase();
+  if (/mancata consegna|tentativo di consegna|consegna non riuscita|in giacenza|delivery (attempt|exception)|problema con (la tua )?(spedizione|consegna)|non siamo riusciti a consegnare/.test(t)) return "problema";
+  if (/^(delivered|consegnato|consegnata|entregado|zugestellt)\b|\b(è stat[oa] consegnat[oa]|consegnat[oa]|has been delivered|was delivered|delivered)\b/.test(t)) return "consegnato";
+  if (/pronto per il ritiro|disponibile per il ritiro|ready for pick ?up|da ritirare|ritira il tuo pacco/.test(t)) return "ritiro";
+  if (/out for delivery|in consegna|arriving today|arriva oggi|in arrivo oggi|consegna prevista (per )?oggi|sarà consegnato oggi/.test(t)) return "in-consegna";
+  if (/^(dispatched|shipped|spedito|spedita)\b|\b(dispatched|shipped|è stat[oa] spedit[oa]|spedit[oa]|in transito|è in viaggio|è partito|in arrivo|on (its|the) way|arriving)\b/.test(t)) return "spedito";
+  if (/^(ordered|ordinato)\b|\b(ordine (confermato|ricevuto)|conferma (dell'|d'|del tuo )?ordine|order (confirmed|confirmation|received)|thanks for your order|grazie per (il tuo )?ordine)\b/.test(t)) return "ordinato";
+  return null;
+}
+
 export function detectStatus(subject: string, text: string): ShipStatus {
-  const s = `${subject}\n${text.slice(0, 1500)}`.toLowerCase();
-  const subj = subject.toLowerCase();
-  const test = (re: RegExp) => re.test(subj) || re.test(s);
-  if (test(/mancata consegna|tentativo di consegna|non (è stato possibile|siamo riusciti) (consegnare|a consegnare)|giacenza|problema con la (tua )?spedizione|delivery (attempt|exception)|ritardo nella consegna/)) return "problema";
-  if (/consegnat[oai]\b|è stato consegnato|delivered|zugestellt/.test(subj)) return "consegnato";
-  if (test(/in consegna oggi|arriva oggi|out for delivery|in consegna|in arrivo oggi|consegna prevista oggi/)) return "in-consegna";
-  if (test(/pronto per il ritiro|disponibile per il ritiro|ritiralo|punto di ritiro|locker|ready for pickup/)) return "ritiro";
-  if (/consegnat[oai]\b|delivered/.test(s.slice(0, 400))) return "consegnato";
-  if (test(/spedit[oai]|è partito|è in viaggio|in transito|shipped|on its way|affidato al corriere|in viaggio|dispatched/)) return "spedito";
+  const fromSubject = statusFromSubject(subject);
+  if (fromSubject) return fromSubject;
+  const s = text.slice(0, 600).toLowerCase();
+  if (/(è stato|è stata|has been) (consegnat[oa]|delivered)/.test(s)) return "consegnato";
+  if (/(è stato|è stata|has been) (spedit[oa]|dispatched|shipped)|affidato al corriere/.test(s)) return "spedito";
   return "ordinato";
 }
 
@@ -113,32 +142,48 @@ export function merchantOf(from: string) {
   return clean || (domain ? domain[0].toUpperCase() + domain.slice(1) : "Negozio");
 }
 
-/** Un'email è una notizia di spedizione? (evita newsletter e pubblicità) */
-export function isShippingEmail(e: ShipEmail) {
-  const s = `${e.subject} ${e.text.slice(0, 2000)}`.toLowerCase();
-  const strong = /spedizion|spedit|tracciament|tracking|in consegna|consegnat|corriere|pacco|ritiro|lettera di vettura|shipped|delivered|out for delivery|parcel/.test(s);
-  const promo = /newsletter|offerta|sconto del|black friday|saldi|annulla l'iscrizione.*offert/.test(e.subject.toLowerCase());
-  return strong && !promo;
+const PROMO = /di nuovo disponibil|back in stock|tornat[oi] disponibil|newsletter|sconto|sconti|offert|coupon|codice promo|\d+\s?%|saldi|black friday|cyber monday|promo|novit[aà]|ti potrebbe(ro)? piacere|potrebbe interessarti|wishlist|lista dei desideri|preferiti|recensi|review|valuta (il|la|i|le|la tua)|feedback|sondaggio|survey|scopri|ispira|deal|sale\b|build a|idee regalo|nuovi arrivi|new arrivals|abbonati|iscriviti|carrello|cart\b|reminder|ti aspetta|price drop|prezzo (sceso|ribassato)|rimborso|refund|reso\b|return/i;
+
+/** Un'email è una notizia di spedizione? Serve un oggetto chiaro o un numero di tracciamento: niente pubblicità. */
+export function isShippingEmail(e: ShipEmail, hasTracking = false) {
+  if (PROMO.test(e.subject)) return false;
+  return statusFromSubject(e.subject) !== null || /spedizion|pacco|parcel|package|tracking|tracciament/i.test(e.subject) || hasTracking;
+}
+
+/** Oggetto ripulito: «Dispatched: 'Scarpe…'» → «Scarpe…». */
+export function cleanTitle(subject: string) {
+  return subject
+    .replace(/^(re|fwd?|i):\s*/i, "")
+    .replace(/^(ordered|dispatched|shipped|delivered|out for delivery|arriving today|ordinato|spedito|spedita|consegnato|consegnata|in consegna)\s*:\s*/i, "")
+    .replace(/^["'‘“]|["'’”]$/g, "")
+    .trim()
+    .slice(0, 140);
 }
 
 /** Raggruppa le email per spedizione, tenendo lo stato più recente. */
 export function buildShipments(emails: ShipEmail[]): Shipment[] {
   const map = new Map<string, Shipment>();
   for (const e of [...emails].sort((a, b) => a.date.localeCompare(b.date))) {
-    if (!isShippingEmail(e)) continue;
+    if (PROMO.test(e.subject)) continue;
     const carrier = detectCarrier(e);
     const tracking = detectTracking(e, carrier);
+    if (!isShippingEmail(e, !!tracking)) continue;
     const merchant = merchantOf(e.from);
     const order = ORDER.exec(`${e.subject}\n${e.text}`)?.[1];
     const status = detectStatus(e.subject, e.text);
-    const key = tracking ? `t:${tracking}` : order ? `o:${merchant}:${order}` : `m:${e.id}`;
-    // un'email senza tracciamento ma con lo stesso ordine si unisce alla spedizione già trovata
-    const existing = map.get(key) ?? (order ? [...map.values()].find((s) => s.key.endsWith(`:${order}`) || s.history.some((h) => h.subject.includes(order))) : undefined);
-    const link = e.links.find((l) => (carrier ?? CARRIERS[1]).linkHost.test(l)) ?? null;
+    const title = cleanTitle(e.subject);
+    const key = tracking ? `t:${tracking}` : order ? `o:${merchant}:${order}` : `i:${merchant}:${title.toLowerCase()}`;
+    // email dello stesso pacco senza tracciamento: stesso ordine o stesso articolo nell'oggetto (es. Amazon «Ordered:» / «Dispatched:»)
+    const existing =
+      map.get(key) ??
+      [...map.values()].find((s) => s.merchant === merchant && ((order && (s.key.endsWith(`:${order}`) || s.orders.includes(order))) || s.title.toLowerCase() === title.toLowerCase()));
+    const link = e.links.find((l) => CARRIERS.some((c) => c.linkHost.test(l))) ?? null;
     const entry = { date: e.date, status, subject: e.subject, messageId: e.id };
     if (existing) {
       existing.history.push(entry);
-      if (STATUS_ORDER.indexOf(status) >= STATUS_ORDER.indexOf(existing.status) || status === "problema" || existing.status === "problema") existing.status = status;
+      if (order && !existing.orders.includes(order)) existing.orders.push(order);
+      // lo stato non torna indietro (un «ordinato» arrivato dopo non annulla «spedito»)
+      if (status === "problema" || existing.status === "problema" || STATUS_ORDER.indexOf(status) >= STATUS_ORDER.indexOf(existing.status)) existing.status = status;
       existing.updated = e.date;
       existing.messageId = e.id;
       existing.carrier ??= carrier?.name ?? null;
@@ -149,7 +194,8 @@ export function buildShipments(emails: ShipEmail[]): Shipment[] {
     map.set(key, {
       key,
       merchant,
-      title: e.subject.replace(/^(re|fwd?):\s*/i, "").slice(0, 140),
+      title,
+      orders: order ? [order] : [],
       carrier: carrier?.name ?? null,
       tracking,
       trackUrl: link ?? (tracking ? trackUrlFor(carrier?.name ?? null, tracking) : null),

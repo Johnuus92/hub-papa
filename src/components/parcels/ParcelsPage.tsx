@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Copy, ExternalLink, EyeOff, Mail, Package, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { timeAgo } from "@/lib/fetcher";
-import { CARRIERS, STATUS_LABEL, trackUrlFor, type Shipment, type ShipStatus } from "@/lib/shipments";
+import { CARRIERS, effectiveStatus, STATUS_LABEL, trackUrlFor, type Shipment, type ShipStatus } from "@/lib/shipments";
 import ConnectGoogle from "@/components/google/ConnectGoogle";
 import { useShipments } from "./useShipments";
 
@@ -36,12 +36,14 @@ export default function ParcelsPage() {
     updated: m.added,
     messageId: "",
     history: [],
+    orders: [],
     manual: true,
   }));
   const all = [...manual, ...shipments.filter((s) => !manual.some((m) => m.tracking && m.tracking === s.tracking))].filter((s) => !hidden.has(s.key));
   const now = nowMs();
-  const active = all.filter((s) => s.status !== "consegnato");
-  const delivered = all.filter((s) => s.status === "consegnato" && now - Date.parse(s.updated) < 14 * DAY);
+  const withEff = all.map((s) => ({ s, eff: effectiveStatus(s, new Date(now)) }));
+  const active = withEff.filter((x) => !x.eff.old);
+  const delivered = withEff.filter((x) => x.eff.old && now - Date.parse(x.s.updated) < 21 * DAY);
   const hide = (key: string) => update((s) => ({ ...s, parcels: { ...s.parcels, hidden: [...s.parcels.hidden, key].slice(-500), manual: s.parcels.manual.filter((m) => m.key !== key) } }));
 
   return (
@@ -72,13 +74,13 @@ export default function ParcelsPage() {
         {active.length === 0 ? (
           <p className="text-muted">{loading ? "Cerco nelle email…" : "Nessun pacco in arrivo."}</p>
         ) : (
-          <div className="grid gap-3 xl:grid-cols-2">{active.map((s) => <ShipCard key={s.key} s={s} onHide={() => hide(s.key)} />)}</div>
+          <div className="grid gap-3 xl:grid-cols-2">{active.map(({ s, eff }) => <ShipCard key={s.key} s={s} eff={eff} onHide={() => hide(s.key)} />)}</div>
         )}
       </section>
       {delivered.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-[1.2em] font-bold">Consegnati di recente</h2>
-          <div className="grid gap-3 xl:grid-cols-2">{delivered.map((s) => <ShipCard key={s.key} s={s} onHide={() => hide(s.key)} />)}</div>
+          <h2 className="text-[1.2em] font-bold">Consegnati o conclusi</h2>
+          <div className="grid gap-3 xl:grid-cols-2">{delivered.map(({ s, eff }) => <ShipCard key={s.key} s={s} eff={eff} onHide={() => hide(s.key)} />)}</div>
         </section>
       )}
       <p className="text-[0.85em] text-muted">
@@ -101,7 +103,7 @@ function Steps({ status }: { status: ShipStatus }) {
   );
 }
 
-function ShipCard({ s, onHide }: { s: Shipment; onHide: () => void }) {
+function ShipCard({ s, eff, onHide }: { s: Shipment; eff: ReturnType<typeof effectiveStatus>; onHide: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
     <article className="card flex flex-col gap-3">
@@ -110,7 +112,7 @@ function ShipCard({ s, onHide }: { s: Shipment; onHide: () => void }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold">{s.merchant}</span>
-            <span className="rounded-full px-2.5 py-0.5 text-[0.8em] font-semibold text-white" style={{ background: STATUS_COLOR[s.status] }}>{STATUS_LABEL[s.status]}</span>
+            <span className="rounded-full px-2.5 py-0.5 text-[0.8em] font-semibold text-white" style={{ background: STATUS_COLOR[eff.status] }}>{eff.label}</span>
           </div>
           <p className="truncate text-[0.95em]" title={s.title}>{s.title}</p>
           <p className="text-[0.85em] text-muted">
@@ -119,7 +121,7 @@ function ShipCard({ s, onHide }: { s: Shipment; onHide: () => void }) {
         </div>
         <button className="btn-icon" onClick={onHide} title={s.manual ? "Elimina" : "Nascondi"} aria-label={s.manual ? "Elimina" : "Nascondi"}>{s.manual ? <Trash2 size={15} /> : <EyeOff size={15} />}</button>
       </div>
-      <Steps status={s.status} />
+      <Steps status={eff.status} />
       <div className="flex flex-wrap gap-2">
         {s.trackUrl && <a className="btn btn-primary py-1" href={s.trackUrl} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Segui la spedizione</a>}
         {s.tracking && <button className="btn py-1" onClick={() => { navigator.clipboard.writeText(s.tracking!); setCopied(true); }}><Copy size={15} /> {copied ? "Copiato" : "Copia numero"}</button>}

@@ -13,7 +13,7 @@ interface Part {
 }
 
 const QUERY =
-  'newer_than:40d -category:promotions (spedito OR spedita OR spedizione OR "in consegna" OR consegnato OR consegnata OR tracciamento OR tracking OR "lettera di vettura" OR "pronto per il ritiro" OR shipped OR delivered OR "out for delivery" OR pacco)';
+  'newer_than:40d -category:promotions -category:social -category:forums (spedito OR spedita OR spedizione OR "in consegna" OR consegnato OR consegnata OR tracciamento OR tracking OR "lettera di vettura" OR "pronto per il ritiro" OR shipped OR delivered OR "out for delivery" OR pacco)';
 
 function walk(p: Part, out: Part[] = []) {
   out.push(p);

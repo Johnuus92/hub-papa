@@ -5,7 +5,7 @@ import { apiFetch } from "@/lib/apiFetch";
 import { useGoogleStatus } from "@/lib/google-client";
 import type { Shipment } from "@/lib/shipments";
 
-const KEY = "hub:spedizioni";
+const KEY = "hub:spedizioni:v2";
 const MAX_AGE = 30 * 60_000;
 
 interface Cache {
