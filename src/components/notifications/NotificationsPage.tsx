@@ -8,6 +8,7 @@ import { timeAgo } from "@/lib/fetcher";
 import { isDue, parseIso, type AgendaItem } from "@/lib/agenda";
 import { useNotifications } from "./useNotifications";
 import DeadlineForm, { REPEATS } from "./DeadlineForm";
+import CasaFisco from "./CasaFisco";
 
 const ICON: Record<AgendaItem["source"], string> = { scadenza: "📅", budget: "💶", cedola: "🏦", promemoria: "⏰" };
 
@@ -22,7 +23,7 @@ export default function NotificationsPage() {
   const { state, update } = useHub();
   const { groups, media } = useNotifications();
   const [editing, setEditing] = useState<string | null>(null);
-  const [tab, setTab] = useState<"avvisi" | "scadenze">("avvisi");
+  const [tab, setTab] = useState<"avvisi" | "scadenze" | "casa">("avvisi");
 
   const dismiss = (key: string) =>
     update((s) => ({ ...s, notifications: { ...s.notifications, dismissed: [...s.notifications.dismissed, key].slice(-2000) } }));
@@ -43,7 +44,17 @@ export default function NotificationsPage() {
     });
 
   const removeDeadline = (id: string) =>
-    update((s) => ({ ...s, notifications: { ...s.notifications, deadlines: s.notifications.deadlines.filter((d) => d.id !== id) } }));
+    update((s) => {
+      const d = s.notifications.deadlines.find((x) => x.id === id);
+      return {
+        ...s,
+        notifications: {
+          ...s.notifications,
+          deadlines: s.notifications.deadlines.filter((x) => x.id !== id),
+          presetsRemoved: d?.preset ? [...s.notifications.presetsRemoved, d.preset] : s.notifications.presetsRemoved,
+        },
+      };
+    });
 
   const empty = groups.every((g) => g.items.length === 0) && media.length === 0;
 
@@ -53,14 +64,19 @@ export default function NotificationsPage() {
         <h1 className="text-[1.8em] font-semibold">Notifiche</h1>
         <div className="flex gap-2" role="tablist">
           <button role="tab" aria-selected={tab === "avvisi"} className={`chip ${tab === "avvisi" ? "chip-active" : ""}`} onClick={() => setTab("avvisi")}>Avvisi</button>
-          <button role="tab" aria-selected={tab === "scadenze"} className={`chip ${tab === "scadenze" ? "chip-active" : ""}`} onClick={() => setTab("scadenze")}>Le mie scadenze ({state.notifications.deadlines.length})</button>
+          <button role="tab" aria-selected={tab === "scadenze"} className={`chip ${tab === "scadenze" ? "chip-active" : ""}`} onClick={() => setTab("scadenze")}>Le mie scadenze ({state.notifications.deadlines.filter((d) => !d.preset).length})</button>
+          <button role="tab" aria-selected={tab === "casa"} className={`chip ${tab === "casa" ? "chip-active" : ""}`} onClick={() => setTab("casa")}>Casa e fisco</button>
         </div>
       </header>
 
-      <section className="card">
-        <h2 className="mb-3 text-[1.15em] font-semibold">Aggiungi scadenza o promemoria</h2>
-        <DeadlineForm />
-      </section>
+      {tab !== "casa" && (
+        <section className="card">
+          <h2 className="mb-3 text-[1.15em] font-semibold">Aggiungi scadenza o promemoria</h2>
+          <DeadlineForm />
+        </section>
+      )}
+
+      {tab === "casa" && <CasaFisco onRemove={removeDeadline} />}
 
       {tab === "avvisi" && (
         <>
@@ -117,9 +133,9 @@ export default function NotificationsPage() {
 
       {tab === "scadenze" && (
         <section className="card">
-          {state.notifications.deadlines.length === 0 ? <p className="text-muted">Nessuna scadenza inserita.</p> : (
+          {state.notifications.deadlines.filter((d) => !d.preset).length === 0 ? <p className="text-muted">Nessuna scadenza inserita. Le scadenze generali (730, IMU, ISEE…) sono in «Casa e fisco».</p> : (
             <ul className="flex flex-col divide-y divide-line">
-              {state.notifications.deadlines.map((d) => (
+              {state.notifications.deadlines.filter((d) => !d.preset).map((d) => (
                 <li key={d.id} className="py-3">
                   {editing === d.id ? (
                     <DeadlineForm edit={d} onDone={() => setEditing(null)} />

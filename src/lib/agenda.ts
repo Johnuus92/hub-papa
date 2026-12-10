@@ -14,9 +14,10 @@ export interface AgendaItem {
   note: string;
   refId: string; // id dell'oggetto di origine
   done: boolean;
+  discreet?: boolean; // scadenze generali: compaiono solo quando è il momento di avvisare
 }
 
-const MONTHS_STEP: Record<Repeat, number> = { no: 0, settimanale: 0, mensile: 1, bimestrale: 2, trimestrale: 3, semestrale: 6, annuale: 12 };
+const MONTHS_STEP: Record<Repeat, number> = { no: 0, settimanale: 0, mensile: 1, bimestrale: 2, trimestrale: 3, quadrimestrale: 4, semestrale: 6, annuale: 12, biennale: 24 };
 
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const parseIso = (s: string) => new Date(s + "T12:00:00");
@@ -46,6 +47,28 @@ export function agenda(state: HubState, from: Date, to: Date): AgendaItem[] {
   const items: AgendaItem[] = [];
 
   for (const d of state.notifications.deadlines) {
+    // finestra "si può fare da… a…": stesso scarto in giorni per ogni occorrenza
+    const windowDays = d.opens ? Math.round((parseIso(d.date).getTime() - parseIso(d.opens).getTime()) / 86400000) : 0;
+    const long = new Date(to.getTime() + windowDays * 86400000);
+    for (const date of windowDays > 0 ? occurrences(d, from, long) : []) {
+      const open = iso(new Date(parseIso(date).getTime() - windowDays * 86400000));
+      if (open < iso(from) || open > iso(to)) continue;
+      const until = parseIso(date).toLocaleDateString("it-IT", { day: "numeric", month: "long" });
+      items.push({
+        key: `o:${d.id}:${date}`,
+        source: "promemoria",
+        title: `Da oggi si può fare: ${d.title}`,
+        date: open,
+        time: "",
+        amount: null,
+        sign: 0,
+        remindDays: 0,
+        note: `C'è tempo fino al ${until}`,
+        refId: d.id,
+        done: d.done.includes(date),
+        discreet: !!d.preset,
+      });
+    }
     for (const date of occurrences(d, from, to)) {
       items.push({
         key: `s:${d.id}:${date}`,
@@ -59,6 +82,7 @@ export function agenda(state: HubState, from: Date, to: Date): AgendaItem[] {
         note: d.note,
         refId: d.id,
         done: d.done.includes(date),
+        discreet: !!d.preset,
       });
     }
   }

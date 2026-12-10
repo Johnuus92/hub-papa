@@ -63,7 +63,7 @@ export const DEFAULT_STATE: HubState = {
   news: { sources: [], saved: [], hidden: [] },
   media: { channels: [], podcasts: [], spotify: [], lastVisit: 0, notifiedUntil: 0 },
   interests: { sources: {}, words: {} },
-  notifications: { deadlines: [], notified: [], dismissed: [] },
+  notifications: { deadlines: [], notified: [], dismissed: [], presetVersion: 0, presetsRemoved: [], bills: [] },
   calendar: { token: "", feeds: [] },
   portfolios: {
     portfolios: [],

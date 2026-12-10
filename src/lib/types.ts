@@ -166,7 +166,9 @@ export interface PortfoliosData {
   projection: { monthly: number; years: number; inflation: number; scenarios: Scenario[] };
 }
 
-export type Repeat = "no" | "settimanale" | "mensile" | "bimestrale" | "trimestrale" | "semestrale" | "annuale";
+export type Repeat = "no" | "settimanale" | "mensile" | "bimestrale" | "trimestrale" | "quadrimestrale" | "semestrale" | "annuale" | "biennale";
+
+export type DeadlineCategory = "fisco" | "casa" | "bollette" | "auto" | "salute" | "altro";
 
 /** Scadenza o promemoria inserito dall'utente, anche ricorrente. */
 export interface Deadline {
@@ -180,12 +182,29 @@ export interface Deadline {
   remindDays: number; // avviso N giorni prima (0 = il giorno stesso)
   note: string;
   done: string[]; // occorrenze segnate come fatte (YYYY-MM-DD)
+  category?: DeadlineCategory;
+  preset?: string; // id della scadenza generale inserita dall'hub (es. "730")
+  opens?: string; // inizio della finestra per la prima occorrenza (es. 730: si può fare da… fino a date)
+}
+
+/** Dati di una fornitura luce o gas, per confrontare le offerte del mercato libero. */
+export interface BillProfile {
+  id: string;
+  type: "luce" | "gas";
+  supplier: string;
+  pricing: "fisso" | "variabile";
+  annualUse: number | null; // kWh o Smc all'anno
+  unitPrice: number | null; // €/kWh o €/Smc (se variabile: lo spread sull'indice)
+  monthlyFee: number | null; // quota fissa di vendita €/mese
 }
 
 export interface NotificationsData {
   deadlines: Deadline[];
   notified: string[]; // chiavi già notificate dal browser
   dismissed: string[]; // chiavi nascoste dal centro notifiche
+  presetVersion: number; // versione del catalogo di scadenze generali già inserito
+  presetsRemoved: string[]; // scadenze generali tolte dall'utente: non vengono reinserite
+  bills: BillProfile[];
 }
 
 export interface CalendarData {

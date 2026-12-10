@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { DEFAULT_STATE } from "./defaults";
+import { ensurePresets } from "./scadenze-italia";
 import { MODULES } from "@/modules/registry";
 import { supabase } from "./supabase";
 import type { HubState } from "./types";
@@ -46,7 +47,7 @@ function normalize(saved: Partial<HubState> | null): HubState {
       layout.push({ id, visible: false, size: MODULES[id].defaultSize });
     }
   }
-  return { ...base, layout };
+  return ensurePresets({ ...base, layout });
 }
 
 type AuthStatus = "verifica" | "ospite" | "connesso" | "locale";

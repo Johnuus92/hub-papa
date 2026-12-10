@@ -25,7 +25,13 @@ export function useNotifications() {
   const today = iso(new Date(now));
   const week = iso(new Date(now + 7 * 86400000));
   const dismissed = useMemo(() => new Set(state.notifications.dismissed), [state.notifications.dismissed]);
-  const visible = items.filter((i) => !dismissed.has(i.key) && !(i.date < today && (i.done || i.source === "cedola" || i.source === "budget")));
+  const visible = items.filter(
+    (i) =>
+      !dismissed.has(i.key) &&
+      !(i.date < today && (i.done || i.source === "cedola" || i.source === "budget")) &&
+      // scadenze generali: discrete, solo nel periodo di avviso
+      !(i.discreet && (i.done || !isDue(i, new Date(now)))),
+  );
 
   const groups: { title: string; items: AgendaItem[] }[] = [
     { title: "Scaduti", items: visible.filter((i) => i.date < today && !i.done) },

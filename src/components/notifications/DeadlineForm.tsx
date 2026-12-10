@@ -4,24 +4,33 @@ import { useState, type FormEvent } from "react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { parseAmount, todayIso } from "@/lib/budget";
-import type { Deadline, Repeat } from "@/lib/types";
+import type { Deadline, DeadlineCategory, Repeat } from "@/lib/types";
+
+export interface FormTemplate {
+  title: string;
+  kind: Deadline["kind"];
+  repeat: Repeat;
+  remindDays: number;
+  note: string;
+  category: DeadlineCategory;
+}
 
 export const REPEATS: [Repeat, string][] = [
   ["no", "Una volta"], ["settimanale", "Ogni settimana"], ["mensile", "Ogni mese"], ["bimestrale", "Ogni 2 mesi"],
-  ["trimestrale", "Ogni 3 mesi"], ["semestrale", "Ogni 6 mesi"], ["annuale", "Ogni anno"],
+  ["trimestrale", "Ogni 3 mesi"], ["quadrimestrale", "Ogni 4 mesi"], ["semestrale", "Ogni 6 mesi"], ["annuale", "Ogni anno"], ["biennale", "Ogni 2 anni"],
 ];
-export const REMINDS: [number, string][] = [[0, "Il giorno stesso"], [1, "1 giorno prima"], [3, "3 giorni prima"], [7, "1 settimana prima"], [14, "2 settimane prima"]];
+export const REMINDS: [number, string][] = [[0, "Il giorno stesso"], [1, "1 giorno prima"], [3, "3 giorni prima"], [7, "1 settimana prima"], [14, "2 settimane prima"], [30, "1 mese prima"]];
 
-export default function DeadlineForm({ edit, onDone }: { edit?: Deadline; onDone?: () => void }) {
+export default function DeadlineForm({ edit, onDone, template }: { edit?: Deadline; onDone?: () => void; template?: FormTemplate }) {
   const { update } = useHub();
-  const [kind, setKind] = useState<Deadline["kind"]>(edit?.kind ?? "pagamento");
-  const [title, setTitle] = useState(edit?.title ?? "");
+  const [kind, setKind] = useState<Deadline["kind"]>(edit?.kind ?? template?.kind ?? "pagamento");
+  const [title, setTitle] = useState(edit?.title ?? template?.title ?? "");
   const [amount, setAmount] = useState(edit?.amount != null ? edit.amount.toLocaleString("it-IT") : "");
   const [date, setDate] = useState(edit?.date ?? todayIso());
   const [time, setTime] = useState(edit?.time ?? "");
-  const [repeat, setRepeat] = useState<Repeat>(edit?.repeat ?? "no");
-  const [remind, setRemind] = useState(edit?.remindDays ?? 1);
-  const [note, setNote] = useState(edit?.note ?? "");
+  const [repeat, setRepeat] = useState<Repeat>(edit?.repeat ?? template?.repeat ?? "no");
+  const [remind, setRemind] = useState(edit?.remindDays ?? template?.remindDays ?? 1);
+  const [note, setNote] = useState(edit?.note ?? template?.note ?? "");
   const [err, setErr] = useState("");
 
   function submit(e: FormEvent) {
@@ -40,6 +49,9 @@ export default function DeadlineForm({ edit, onDone }: { edit?: Deadline; onDone
       remindDays: remind,
       note: note.trim(),
       done: edit?.done ?? [],
+      category: edit?.category ?? template?.category,
+      ...(edit?.preset ? { preset: edit.preset } : {}),
+      ...(edit?.opens ? { opens: shiftOpens(edit, date) } : {}),
     };
     update((s) => ({
       ...s,
@@ -85,4 +97,12 @@ export default function DeadlineForm({ edit, onDone }: { edit?: Deadline; onDone
       {err && <p className="text-critical" role="alert">{err}</p>}
     </form>
   );
+}
+
+/** Se si sposta la data di una scadenza con finestra, la finestra si sposta con lei. */
+function shiftOpens(d: Deadline, newDate: string) {
+  if (!d.opens) return undefined;
+  const diff = new Date(newDate + "T12:00:00").getTime() - new Date(d.date + "T12:00:00").getTime();
+  const o = new Date(new Date(d.opens + "T12:00:00").getTime() + diff);
+  return `${o.getFullYear()}-${String(o.getMonth() + 1).padStart(2, "0")}-${String(o.getDate()).padStart(2, "0")}`;
 }
