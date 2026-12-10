@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Bell, BriefcaseBusiness, CalendarDays, ChartCandlestick, Headphones, Mail, Newspaper, NotebookPen,
-  Gamepad2, MessageCircle, PanelLeft, Search, Settings, SquareCheckBig, SquarePlay, Sun, Wallet, type LucideIcon,
+  Gamepad2, MessageCircle, Package, PanelLeft, Search, ShoppingCart, Settings, SquareCheckBig, SquarePlay, Sun, Wallet, type LucideIcon,
 } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { PlayerProvider, usePlayer } from "@/lib/player";
@@ -19,6 +19,7 @@ import DeadlineWatcher from "./notifications/DeadlineWatcher";
 import GoogleCalendarSync from "./calendar/GoogleCalendarSync";
 import { useNotifications } from "./notifications/useNotifications";
 import ChatWatcher from "./chat/ChatWatcher";
+import SharedWatcher from "./people/SharedWatcher";
 import { totalUnread, useUnread } from "@/lib/chat";
 
 const FONT_SIZES = { normale: "16px", grande: "18px", "molto-grande": "21px" } as const;
@@ -31,6 +32,8 @@ const NAV: { title?: string; items: NavItem[] }[] = [
       { href: "/calendario", label: "Calendario", Icon: CalendarDays },
       { href: "/attivita", label: "Attività", Icon: SquareCheckBig },
       { href: "/note", label: "Note", Icon: NotebookPen },
+      { href: "/spesa", label: "Lista della spesa", Icon: ShoppingCart },
+      { href: "/spedizioni", label: "Spedizioni", Icon: Package },
       { href: "/notifiche", label: "Notifiche", Icon: Bell, badge: "notifiche" },
     ],
   },
@@ -149,6 +152,7 @@ function Shell({ children }: { children: ReactNode }) {
       {ready && <MediaWatcher />}
       {ready && <DeadlineWatcher />}
       {ready && <ChatWatcher />}
+      {ready && <SharedWatcher />}
       {ready && authStatus === "connesso" && <GoogleCalendarSync />}
       {ready && <QuickLauncher />}
       {ready && !state.settings.onboarded && !path.startsWith("/google") && <Onboarding onClose={() => {}} />}

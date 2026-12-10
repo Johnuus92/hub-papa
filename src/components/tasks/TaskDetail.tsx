@@ -7,6 +7,7 @@ import { newId } from "@/lib/defaults";
 import { PRIORITY, tagStyle, todayIso } from "@/lib/work";
 import { REPEATS } from "@/components/notifications/DeadlineForm";
 import type { Priority, Task, TaskStatus } from "@/lib/types";
+import PeoplePicker from "@/components/people/PeoplePicker";
 
 /** Pannello laterale per modificare un'attività. */
 export default function TaskDetail({ id, onClose }: { id: string; onClose: () => void }) {
@@ -67,6 +68,8 @@ export default function TaskDetail({ id, onClose }: { id: string; onClose: () =>
           <input type="checkbox" className="h-4 w-4" checked={task.habit} onChange={(e) => patch({ habit: e.target.checked, repeat: e.target.checked && task.repeat === "no" ? "giornaliera" : task.repeat, due: task.due ?? todayIso() })} />
           <span className="text-[0.9em] text-muted">conta i giorni di fila 🔥</span>
         </label>
+        <span className="text-muted">Con chi</span>
+        <PeoplePicker value={task.people ?? []} onChange={(people) => patch({ people })} />
         <span className="text-muted">Etichette</span>
         <div className="flex flex-wrap items-center gap-1">
           {task.tags.map((t) => (

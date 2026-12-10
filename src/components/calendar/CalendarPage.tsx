@@ -12,6 +12,7 @@ import { todayIso } from "@/lib/budget";
 import ConnectGoogle from "@/components/google/ConnectGoogle";
 import { useCalendarSync } from "./GoogleCalendarSync";
 import { FEED_COLORS, useCalendarEvents, type CalEvent } from "./useEvents";
+import PeoplePicker from "@/components/people/PeoplePicker";
 
 const WEEKDAYS = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
 type View = "mese" | "settimana" | "3giorni";
@@ -279,6 +280,7 @@ function NewEvent({ date }: { date: string }) {
   const [title, setTitle] = useState("");
   const [time, setTime] = useState("");
   const [where, setWhere] = useState<"hub" | "google">("hub");
+  const [people, setPeople] = useState<string[]>([]);
   const [msg, setMsg] = useState("");
 
   async function add(e: FormEvent) {
@@ -293,10 +295,11 @@ function NewEvent({ date }: { date: string }) {
         ...s,
         notifications: {
           ...s.notifications,
-          deadlines: [...s.notifications.deadlines, { id: newId(), title: title.trim(), kind: "promemoria", amount: null, date, time, repeat: "no", remindDays: 0, note: "", done: [] }],
+          deadlines: [...s.notifications.deadlines, { id: newId(), title: title.trim(), kind: "promemoria", amount: null, date, time, repeat: "no", remindDays: 0, note: "", done: [], people }],
         },
       }));
-      setMsg("Aggiunto ai promemoria dell'hub.");
+      setMsg(people.length ? "Aggiunto, e condiviso con le persone scelte." : "Aggiunto ai promemoria dell'hub.");
+      setPeople([]);
     }
     setTitle("");
     setTime("");
@@ -316,6 +319,7 @@ function NewEvent({ date }: { date: string }) {
         )}
         <button className="btn btn-primary">Aggiungi</button>
       </div>
+      {where === "hub" && <PeoplePicker value={people} onChange={setPeople} title="Con chi (lo vedranno nel loro calendario)" />}
       {msg && <p className="text-[0.9em]" role="status">{msg}</p>}
     </form>
   );

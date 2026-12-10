@@ -10,6 +10,7 @@ import { apiFetch } from "@/lib/apiFetch";
 import TaskRow from "@/components/tasks/TaskRow";
 import { useCalendarEvents, type CalEvent } from "@/components/calendar/useEvents";
 import { openLauncher } from "@/components/launcher/QuickLauncher";
+import { useShipments } from "@/components/parcels/useShipments";
 import type { Task } from "@/lib/types";
 
 const addDays = (d: Date, n: number) => {
@@ -62,6 +63,7 @@ export default function TodayHero() {
   const stripStart = addDays(base, -2 + offset * 7);
   const strip = Array.from({ length: 14 }, (_, i) => addDays(stripStart, i));
   const { byDay } = useCalendarEvents(strip[0], strip[13]);
+  const { shipments } = useShipments();
 
   const tasksById = useMemo(() => new Map(state.work.tasks.map((t) => [t.id, t])), [state.work.tasks]);
   const dayEvents = byDay.get(selected) ?? [];
@@ -76,6 +78,7 @@ export default function TodayHero() {
   const isToday = selected === today;
   const sel = selected ? new Date(selected + "T12:00:00") : base;
   const name = state.settings.userName;
+  const parcels = shipments.filter((p) => (p.status === "in-consegna" || p.status === "ritiro") && !state.parcels.hidden.includes(p.key));
 
   if (!today) return <div className="min-h-64" />;
 
@@ -125,6 +128,12 @@ export default function TodayHero() {
           <Pill color="#ef4444">{plural(important, "cosa importante", "cose importanti")}</Pill>
           {isToday && overdue.length > 0 && <>, più <Pill color="#6b7280">{plural(overdue.length, "arretrato", "arretrati")}</Pill></>}.
         </p>
+
+        {isToday && parcels.length > 0 && (
+          <Link href="/spedizioni" className="flex items-center gap-2 self-start rounded-full bg-accent/10 px-4 py-1.5 font-medium text-accent hover:bg-accent/15">
+            📦 {parcels.length === 1 ? `${parcels[0].merchant}: ${parcels[0].status === "ritiro" ? "pacco pronto per il ritiro" : "pacco in consegna oggi"}` : `${parcels.length} pacchi in consegna o da ritirare`}
+          </Link>
+        )}
 
         <AiSummary day={selected} isToday={isToday} events={dayEvents} tasks={dayTasks} overdue={isToday ? overdue : []} />
 

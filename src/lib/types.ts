@@ -46,6 +46,7 @@ export interface Task {
   createdAt: number;
   doneAt: number | null;
   notified?: boolean;
+  people?: string[]; // utenti dell'hub taggati (id): la vedono nel loro calendario
 }
 
 /** Nota: testo in stile markdown con cartella, etichette e collegamenti. */
@@ -251,6 +252,7 @@ export interface Deadline {
   category?: DeadlineCategory;
   preset?: string; // id della scadenza generale inserita dall'hub (es. "730")
   opens?: string; // inizio della finestra per la prima occorrenza (es. 730: si può fare da… fino a date)
+  people?: string[]; // utenti dell'hub taggati (id): la vedono nel loro calendario
 }
 
 /** Dati di una fornitura luce o gas, per confrontare le offerte del mercato libero. */
@@ -299,6 +301,9 @@ export interface HubState {
   calendar: CalendarData;
   games: GamesData;
   chat: ChatData;
+  shared: SharedData;
+  shopping: ShoppingData;
+  parcels: ParcelsData;
   settings: {
     theme: Theme;
     fontScale: FontScale;
@@ -337,4 +342,51 @@ export interface WaContact {
 export interface ChatData {
   contacts: WaContact[];
   lastRead: Record<string, string>; // stanza → data ISO dell'ultimo messaggio letto
+}
+
+/** Evento o attività in cui un altro utente dell'hub ci ha taggato */
+export interface SharedItem {
+  id: string;
+  owner: string; // id utente
+  owner_name: string;
+  members: string[];
+  kind: "evento" | "attivita";
+  title: string;
+  date: string; // YYYY-MM-DD
+  time: string;
+  repeat: Repeat;
+  note: string;
+}
+export interface SharedData {
+  incoming: SharedItem[]; // copia locale di ciò che gli altri hanno condiviso con noi
+}
+
+/** Lista della spesa (in locale; con l'accesso attivo vive su Supabase ed è condivisibile) */
+export interface ShopList {
+  id: string;
+  title: string;
+  owner: string;
+  members: string[];
+  created_at: string;
+}
+export interface ShopItem {
+  id: string;
+  list_id: string;
+  text: string;
+  qty: string;
+  category: string;
+  done: boolean;
+  added_by: string; // nome di chi l'ha aggiunto
+  created_at: string;
+}
+export interface ShoppingData {
+  lists: ShopList[];
+  items: ShopItem[];
+  frequent: Record<string, number>; // articoli comprati più spesso (per i suggerimenti)
+}
+
+/** Spedizioni: quelle aggiunte a mano e quelle nascoste (le altre arrivano dalle email) */
+export interface ParcelsData {
+  manual: { key: string; title: string; carrier: string | null; tracking: string; added: string }[];
+  hidden: string[];
 }

@@ -160,6 +160,28 @@ export function agenda(state: HubState, from: Date, to: Date): AgendaItem[] {
     }
   }
 
+  // eventi e attività in cui un altro utente ci ha taggato
+  const dismissed = new Set(state.notifications.dismissed);
+  for (const x of state.shared?.incoming ?? []) {
+    const fake: Deadline = { id: x.id, title: x.title, kind: "promemoria", amount: null, date: x.date, time: x.time, repeat: x.repeat, remindDays: 0, note: x.note, done: [] };
+    for (const date of occurrences(fake, from, to)) {
+      const key = `x:${x.id}:${date}`;
+      items.push({
+        key,
+        source: "promemoria",
+        title: x.title,
+        date,
+        time: x.time,
+        amount: null,
+        sign: 0,
+        remindDays: 0,
+        note: `Con ${x.owner_name}${x.note ? ` · ${x.note}` : ""}`,
+        refId: x.id,
+        done: dismissed.has(key),
+      });
+    }
+  }
+
   return items.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 }
 

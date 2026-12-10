@@ -127,3 +127,78 @@ begin
     alter publication supabase_realtime add table public.chat_messages;
   end if;
 end $$;
+
+-- Eventi e attività condivisi: chi crea un evento può taggare altri utenti, che lo vedono nel proprio calendario.
+create table if not exists public.hub_shared (
+  id text primary key,
+  owner uuid not null references auth.users (id) on delete cascade,
+  owner_name text not null default '',
+  members uuid[] not null default '{}',
+  kind text not null default 'evento',
+  title text not null,
+  date date not null,
+  time text not null default '',
+  repeat text not null default 'no',
+  note text not null default '',
+  updated_at timestamptz not null default now()
+);
+alter table public.hub_shared enable row level security;
+drop policy if exists "Vedo ciò che condivido o che mi è condiviso" on public.hub_shared;
+create policy "Vedo ciò che condivido o che mi è condiviso" on public.hub_shared for select to authenticated using (auth.uid() = owner or auth.uid() = any (members));
+drop policy if exists "Condivido i miei eventi" on public.hub_shared;
+create policy "Condivido i miei eventi" on public.hub_shared for insert with check (auth.uid() = owner);
+drop policy if exists "Aggiorno i miei eventi condivisi" on public.hub_shared;
+create policy "Aggiorno i miei eventi condivisi" on public.hub_shared for update using (auth.uid() = owner) with check (auth.uid() = owner);
+drop policy if exists "Cancello i miei eventi condivisi" on public.hub_shared;
+create policy "Cancello i miei eventi condivisi" on public.hub_shared for delete using (auth.uid() = owner);
+
+-- Liste della spesa condivise
+create table if not exists public.hub_lists (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null references auth.users (id) on delete cascade,
+  members uuid[] not null default '{}',
+  title text not null default 'Spesa',
+  created_at timestamptz not null default now()
+);
+alter table public.hub_lists enable row level security;
+drop policy if exists "Vedo le mie liste" on public.hub_lists;
+create policy "Vedo le mie liste" on public.hub_lists for select to authenticated using (auth.uid() = owner or auth.uid() = any (members));
+drop policy if exists "Creo le mie liste" on public.hub_lists;
+create policy "Creo le mie liste" on public.hub_lists for insert with check (auth.uid() = owner);
+drop policy if exists "Chi la crea la rinomina e la condivide" on public.hub_lists;
+create policy "Chi la crea la rinomina e la condivide" on public.hub_lists for update using (auth.uid() = owner) with check (auth.uid() = owner);
+drop policy if exists "Cancello le mie liste" on public.hub_lists;
+create policy "Cancello le mie liste" on public.hub_lists for delete using (auth.uid() = owner);
+
+create or replace function public.hub_list_member(p_list uuid)
+returns boolean language sql security definer stable set search_path = public as $$
+  select exists (select 1 from public.hub_lists l where l.id = p_list and (l.owner = auth.uid() or auth.uid() = any (l.members)));
+$$;
+revoke all on function public.hub_list_member(uuid) from public;
+grant execute on function public.hub_list_member(uuid) to authenticated;
+
+create table if not exists public.hub_list_items (
+  id uuid primary key default gen_random_uuid(),
+  list_id uuid not null references public.hub_lists (id) on delete cascade,
+  text text not null check (char_length(text) between 1 and 200),
+  qty text not null default '',
+  category text not null default 'Altro',
+  done boolean not null default false,
+  added_by text not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists hub_list_items_list on public.hub_list_items (list_id);
+alter table public.hub_list_items enable row level security;
+drop policy if exists "Articoli delle mie liste" on public.hub_list_items;
+create policy "Articoli delle mie liste" on public.hub_list_items for all to authenticated using (public.hub_list_member(list_id)) with check (public.hub_list_member(list_id));
+
+-- In tempo reale anche liste ed eventi condivisi
+do $$
+declare t text;
+begin
+  foreach t in array array['hub_shared', 'hub_lists', 'hub_list_items'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;

@@ -24,7 +24,7 @@ export interface CalEvent {
   href?: string;
 }
 
-export const HUB_COLORS: Record<string, string> = { scadenza: "#ec4647", budget: "#f47230", cedola: "#008a17", promemoria: "#6a4ce2", attivita: "#3b82f6", nota: "#a16207" };
+export const HUB_COLORS: Record<string, string> = { scadenza: "#ec4647", budget: "#f47230", cedola: "#008a17", promemoria: "#6a4ce2", attivita: "#3b82f6", nota: "#a16207", condiviso: "#db2777" };
 export const FEED_COLORS = ["#257de0", "#00b894", "#ee7fac", "#f2a600"];
 
 const hm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -55,6 +55,8 @@ export function useCalendarEvents(from: Date, to: Date, refresh = 0) {
     const tasks = new Map(state.work.tasks.map((t) => [t.id, t]));
     const out: CalEvent[] = agenda(state, new Date(fromIso + "T00:00:00"), new Date(toIso + "T23:59:59")).map((i) => {
       const task = i.key.startsWith("t:") ? tasks.get(i.refId) : undefined;
+      if (i.key.startsWith("x:"))
+        return { key: i.key, title: i.title, date: i.date, time: i.time, end: "", source: "Condiviso con te", kind: "hub", color: HUB_COLORS.condiviso, detail: i.note, refId: i.refId, done: i.done, important: false } satisfies CalEvent;
       return {
         key: i.key,
         title: `${i.title}${i.amount != null ? ` ${i.sign < 0 ? "−" : "+"}${formatEur(i.amount)}` : ""}`,

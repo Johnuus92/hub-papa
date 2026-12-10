@@ -23,7 +23,7 @@ export default function Posta() {
       {loading && !d && <p className="text-muted">Carico…</p>}
       {d && <p className="font-semibold">{d.unread} da leggere</p>}
       <ul className="flex flex-col divide-y divide-line">
-        {d?.messages.slice(0, 5).map((m) => (
+        {d?.messages?.slice(0, 5).map((m) => (
           <li key={m.id} className="py-1.5">
             <div className={`truncate ${m.unread ? "font-semibold" : ""}`}>{m.subject}</div>
             <div className="truncate text-[0.85em] text-muted">{m.from.replace(/<.*>/, "").replace(/"/g, "")} · {timeAgo(m.date)}</div>

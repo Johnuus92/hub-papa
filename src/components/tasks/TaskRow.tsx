@@ -4,6 +4,7 @@ import { Check, Flame, Repeat as RepeatIcon } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { completeTask, isoInDays, PRIORITY, reopenTask, streak, tagStyle, todayIso } from "@/lib/work";
 import type { Task } from "@/lib/types";
+import { PeopleDots } from "@/components/people/PeoplePicker";
 
 export const fmtDay = (d: string) => {
   const t = todayIso();
@@ -67,6 +68,7 @@ export default function TaskRow({ task, onOpen, compact = false }: { task: Task;
           {task.time && <span className="font-medium text-accent">{task.time}</span>}
           {task.repeat !== "no" && <RepeatIcon size={12} aria-label="Si ripete" />}
           {task.subtasks.length > 0 && <span>{subDone}/{task.subtasks.length}</span>}
+          <PeopleDots ids={task.people} />
           {task.tags.map((t) => (
             <span key={t} className="tag" style={tagStyle(t)}>{t}</span>
           ))}

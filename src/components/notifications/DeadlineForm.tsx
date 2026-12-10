@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import PeoplePicker from "@/components/people/PeoplePicker";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { parseAmount, todayIso } from "@/lib/budget";
@@ -31,6 +32,7 @@ export default function DeadlineForm({ edit, onDone, template }: { edit?: Deadli
   const [repeat, setRepeat] = useState<Repeat>(edit?.repeat ?? template?.repeat ?? "no");
   const [remind, setRemind] = useState(edit?.remindDays ?? template?.remindDays ?? 1);
   const [note, setNote] = useState(edit?.note ?? template?.note ?? "");
+  const [people, setPeople] = useState<string[]>(edit?.people ?? []);
   const [err, setErr] = useState("");
 
   function submit(e: FormEvent) {
@@ -49,6 +51,7 @@ export default function DeadlineForm({ edit, onDone, template }: { edit?: Deadli
       remindDays: remind,
       note: note.trim(),
       done: edit?.done ?? [],
+      ...(people.length ? { people } : {}),
       category: edit?.category ?? template?.category,
       ...(edit?.preset ? { preset: edit.preset } : {}),
       ...(edit?.opens ? { opens: shiftOpens(edit, date) } : {}),
@@ -66,6 +69,7 @@ export default function DeadlineForm({ edit, onDone, template }: { edit?: Deadli
       setTitle("");
       setAmount("");
       setNote("");
+      setPeople([]);
     }
     onDone?.();
   }
@@ -90,6 +94,7 @@ export default function DeadlineForm({ edit, onDone, template }: { edit?: Deadli
         </select>
         <input className="input" placeholder="Nota" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Nota" />
       </div>
+      <PeoplePicker value={people} onChange={setPeople} title="Con chi (facoltativo: lo vedranno nel loro calendario)" />
       <div className="flex gap-2">
         <button className="btn btn-primary">{edit ? "Salva" : "Aggiungi"}</button>
         {onDone && edit && <button type="button" className="btn" onClick={onDone}>Annulla</button>}

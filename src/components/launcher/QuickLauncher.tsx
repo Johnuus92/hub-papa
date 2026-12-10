@@ -3,12 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  CalendarPlus, FileText, Search, SquareCheckBig, StickyNote, Wallet, type LucideIcon,
+  CalendarPlus, FileText, Search, ShoppingCart, SquareCheckBig, StickyNote, Wallet, type LucideIcon,
 } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { parseAmount } from "@/lib/budget";
 import { newTask, parseWhen, todayIso, type ParsedWhen } from "@/lib/work";
+import { useProfiles } from "@/lib/people";
+import { useShopping, type Shopping } from "@/lib/shopping/useShopping";
+import type { Profile } from "@/lib/chat";
 import type { HubState } from "@/lib/types";
 
 const EVENT = "hub:launcher";
@@ -17,16 +20,17 @@ export const openLauncher = () => window.dispatchEvent(new Event(EVENT));
 const PAGES: [string, string][] = [
   ["/", "Oggi"], ["/calendario", "Calendario"], ["/attivita", "Attività"], ["/note", "Note"], ["/notifiche", "Notifiche"],
   ["/borsa", "Borsa e analisi tecnica"], ["/portafogli", "Portafogli"], ["/budget", "Budget familiare"], ["/notizie", "Notizie"],
-  ["/video", "Video"], ["/ascolta", "Podcast e audiolibri"], ["/posta", "Posta"], ["/giochi", "Giochi del giorno"], ["/chat", "Chat e WhatsApp"], ["/impostazioni", "Impostazioni"],
+  ["/video", "Video"], ["/ascolta", "Podcast e audiolibri"], ["/posta", "Posta"], ["/spesa", "Lista della spesa"], ["/spedizioni", "Spedizioni"], ["/giochi", "Giochi del giorno"], ["/chat", "Chat e WhatsApp"], ["/impostazioni", "Impostazioni"],
   ["/impostazioni#scadenze", "Impostazioni › Scadenze automatiche"], ["/impostazioni#riquadri", "Impostazioni › Pagina iniziale"],
   ["/notifiche", "Casa e fisco (scadenze, bollette)"],
 ];
 
-type Kind = "attivita" | "evento" | "nota" | "spesa" | "entrata" | "pagamento";
+type Kind = "attivita" | "evento" | "nota" | "spesa" | "entrata" | "pagamento" | "compra";
 const PREFIX: [RegExp, Kind][] = [
   [/^(nuova\s+)?(attivit[aà]|task|da\s+fare|fare)\s+/i, "attivita"],
   [/^(nuovo\s+)?(evento|appuntamento|promemoria|ricordami(\s+di)?)\s+/i, "evento"],
   [/^(nuova\s+)?nota\s+/i, "nota"],
+  [/^(compra(re)?|lista(\s+(della\s+)?spesa)?|da\s+comprare)\s+/i, "compra"],
   [/^(nuova\s+)?spesa\s+/i, "spesa"],
   [/^(nuova\s+)?entrata\s+/i, "entrata"],
   [/^(nuova\s+)?(scadenza|pagamento|bolletta)\s+/i, "pagamento"],
@@ -38,6 +42,7 @@ const KIND_LABEL: Record<Kind, { label: string; Icon: LucideIcon }> = {
   spesa: { label: "Spesa", Icon: Wallet },
   entrata: { label: "Entrata", Icon: Wallet },
   pagamento: { label: "Scadenza", Icon: CalendarPlus },
+  compra: { label: "Lista della spesa", Icon: ShoppingCart },
 };
 
 interface Row {
@@ -100,8 +105,10 @@ export default function QuickLauncher() {
     close();
   };
 
-  const parsed = useMemo(() => parseCommand(q), [q]);
-  const rows = useMemo(() => buildRows(q, parsed, state, { update, router, done, close }), [q, parsed, state, update, router]); // eslint-disable-line react-hooks/exhaustive-deps -- done/close sono stabili nell'uso
+  const { profiles } = useProfiles();
+  const shop = useShopping();
+  const parsed = useMemo(() => parseCommand(q, profiles), [q, profiles]);
+  const rows = useMemo(() => buildRows(q, parsed, state, { shop, update, router, done, close }), [q, parsed, state, update, router, shop]); // eslint-disable-line react-hooks/exhaustive-deps -- done/close sono stabili nell'uso
   const active = Math.min(sel, Math.max(rows.length - 1, 0));
 
   if (!open) return toast ? <Toast text={toast} /> : null;
@@ -143,10 +150,11 @@ export default function QuickLauncher() {
             {parsed.kind && <span className="rounded-full bg-accent px-2.5 py-0.5 text-[0.8em] font-semibold text-white">{KIND_LABEL[parsed.kind].label}</span>}
             <kbd className="rounded-md bg-frame-hover px-1.5 py-0.5 text-[0.75em] text-frame-muted">esc</kbd>
           </div>
-          {(parsed.when.date || parsed.when.time || parsed.amount != null) && (
+          {(parsed.when.date || parsed.when.time || parsed.amount != null || parsed.people.length > 0) && (
             <div className="flex flex-wrap gap-2 border-b border-frame-line px-4 py-2 text-[0.85em]">
               {parsed.when.date && <span className="rounded-md bg-accent/25 px-2 py-0.5">📅 {fmtDate(parsed.when.date)}</span>}
               {parsed.when.time && <span className="rounded-md bg-accent/25 px-2 py-0.5">🕒 {parsed.when.time}</span>}
+              {parsed.people.map((x) => <span key={x.user_id} className="rounded-md bg-accent/25 px-2 py-0.5">👤 {x.name}</span>)}
               {parsed.amount != null && <span className="rounded-md bg-accent/25 px-2 py-0.5">💶 {parsed.amount.toLocaleString("it-IT", { style: "currency", currency: "EUR" })}</span>}
             </div>
           )}
@@ -168,7 +176,7 @@ export default function QuickLauncher() {
             ))}
           </ul>
           <div className="border-t border-frame-line px-4 py-2 text-[0.78em] text-frame-muted">
-            Scrivi <b>attività</b>, <b>evento</b>, <b>nota</b>, <b>spesa</b>, <b>entrata</b> o <b>scadenza</b> seguito dal testo. Date: oggi, domani, venerdì, 12/1, 3 marzo · ore: 10:00
+            Scrivi <b>attività</b>, <b>evento</b>, <b>nota</b>, <b>compra</b> (lista della spesa), <b>spesa</b>, <b>entrata</b> o <b>scadenza</b> seguito dal testo. Date: oggi, domani, venerdì, 12/1 · ore: 10:00 · <b>@nome</b> per invitare qualcuno
           </div>
         </div>
       </div>
@@ -190,11 +198,25 @@ interface Parsed {
   body: string;
   when: ParsedWhen;
   amount: number | null;
+  people: Profile[];
 }
 
-function parseCommand(q: string): Parsed {
+/** «@nome» tagga un utente dell'hub (basta l'inizio del nome). */
+function takePeople(text: string, profiles: Profile[]): { people: Profile[]; rest: string } {
+  const people: Profile[] = [];
+  const rest = text.replace(/@([\p{L}'-]+)/gu, (m, n: string) => {
+    const p = profiles.find((x) => norm(x.name).split(/\s+/).some((w) => w.startsWith(norm(n))));
+    if (!p) return m;
+    if (!people.includes(p)) people.push(p);
+    return "";
+  });
+  return { people, rest: rest.replace(/\s+/g, " ").trim() };
+}
+
+function parseCommand(q: string, profiles: Profile[] = []): Parsed {
   let kind: Kind | null = null;
-  let body = q.trim();
+  const tagged = takePeople(q.trim(), profiles);
+  let body = tagged.rest;
   for (const [re, k] of PREFIX) {
     if (re.test(body)) {
       kind = k;
@@ -208,18 +230,21 @@ function parseCommand(q: string): Parsed {
     amount = a.amount;
     body = a.rest;
   }
-  const when = kind === "nota" ? { date: null, time: "", rest: body } : parseWhen(body);
-  return { kind, body: when.rest, when, amount };
+  const when = kind === "nota" || kind === "compra" ? { date: null, time: "", rest: body } : parseWhen(body);
+  return { kind, body: when.rest, when, amount, people: tagged.people };
 }
 
+const withWho = (p: Parsed) => (p.people.length ? `, con ${p.people.map((x) => x.name.split(" ")[0]).join(", ")}` : "");
+
 interface Ctx {
+  shop: Shopping;
   update: ReturnType<typeof useHub>["update"];
   router: ReturnType<typeof useRouter>;
   done: (msg: string) => void;
   close: () => void;
 }
 
-function buildRows(q: string, p: Parsed, state: HubState, { update, router, done, close }: Ctx): Row[] {
+function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router, done, close }: Ctx): Row[] {
   const rows: Row[] = [];
   const go = (href: string) => () => {
     close();
@@ -230,8 +255,8 @@ function buildRows(q: string, p: Parsed, state: HubState, { update, router, done
 
   const create: Record<Kind, () => void> = {
     attivita: () => {
-      update((s) => ({ ...s, work: { ...s.work, tasks: [newTask({ title, due: p.when.date, time: p.when.time }), ...s.work.tasks] } }));
-      done(`Attività aggiunta${p.when.date ? ` per ${fmtDate(p.when.date)}` : ""}`);
+      update((s) => ({ ...s, work: { ...s.work, tasks: [newTask({ title, due: p.when.date, time: p.when.time, people: p.people.map((x) => x.user_id) }), ...s.work.tasks] } }));
+      done(`Attività aggiunta${p.when.date ? ` per ${fmtDate(p.when.date)}` : ""}${withWho(p)}`);
     },
     evento: () => {
       const date = p.when.date ?? today;
@@ -239,10 +264,10 @@ function buildRows(q: string, p: Parsed, state: HubState, { update, router, done
         ...s,
         notifications: {
           ...s.notifications,
-          deadlines: [...s.notifications.deadlines, { id: newId(), title, kind: "promemoria", amount: null, date, time: p.when.time, repeat: "no", remindDays: 0, note: "", done: [] }],
+          deadlines: [...s.notifications.deadlines, { id: newId(), title, kind: "promemoria", amount: null, date, time: p.when.time, repeat: "no", remindDays: 0, note: "", done: [], people: p.people.map((x) => x.user_id) }],
         },
       }));
-      done(`Evento aggiunto al calendario: ${fmtDate(date)}${p.when.time ? ` alle ${p.when.time}` : ""}`);
+      done(`Evento aggiunto al calendario: ${fmtDate(date)}${p.when.time ? ` alle ${p.when.time}` : ""}${withWho(p)}`);
     },
     nota: () => {
       const id = newId();
@@ -255,6 +280,14 @@ function buildRows(q: string, p: Parsed, state: HubState, { update, router, done
       }));
       close();
       router.push(`/note?id=${id}`);
+    },
+    compra: () => {
+      void (async () => {
+        const listId = shop.lists[0]?.id ?? (await shop.createList("Spesa"));
+        if (!listId) return;
+        for (const part of title.split(/[,;]/)) if (part.trim()) shop.addItem(listId, part);
+        done(`Aggiunto alla lista «${shop.lists[0]?.title ?? "Spesa"}»`);
+      })();
     },
     spesa: () => addTxn("spesa"),
     entrata: () => addTxn("entrata"),
@@ -286,7 +319,7 @@ function buildRows(q: string, p: Parsed, state: HubState, { update, router, done
   if (p.kind) {
     const k = KIND_LABEL[p.kind];
     const needsAmount = (p.kind === "spesa" || p.kind === "entrata") && p.amount == null;
-    if (title && !needsAmount) rows.push({ key: "create", label: `Crea ${k.label.toLowerCase()}: ${title}`, hint: "Invio", Icon: k.Icon, run: create[p.kind], create: true });
+    if (title && !needsAmount) rows.push({ key: "create", label: p.kind === "compra" ? `Aggiungi alla lista della spesa: ${title}` : `Crea ${k.label.toLowerCase()}: ${title}`, hint: "Invio", Icon: k.Icon, run: create[p.kind], create: true });
     else rows.push({ key: "help", label: needsAmount ? "Scrivi anche l'importo, es. «spesa 25 benzina»" : "Scrivi il testo…", Icon: k.Icon, run: () => {} });
     return rows;
   }
