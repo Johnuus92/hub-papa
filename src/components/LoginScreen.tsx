@@ -33,6 +33,9 @@ export default function LoginScreen() {
           {busy ? "Apro Google…" : "Accedi con Google"}
         </button>
         {err && <p className="mt-3 text-critical" role="alert">{err}</p>}
+        <p className="mt-6 text-[0.85em] text-muted">
+          <a className="underline" href="/privacy">Privacy</a> · <a className="underline" href="/termini">Termini di utilizzo</a>
+        </p>
       </div>
     </main>
   );

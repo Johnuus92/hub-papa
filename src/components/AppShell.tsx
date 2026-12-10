@@ -47,6 +47,8 @@ function Shell({ children }: { children: ReactNode }) {
   }, [state.settings.theme, state.settings.fontScale]);
 
   if (authStatus === "verifica") return null;
+  // pagine pubbliche (richieste da Google per la schermata di consenso)
+  if (path === "/privacy" || path === "/termini") return <main className="mx-auto max-w-3xl px-4 py-8">{children}</main>;
   if (authStatus === "ospite") return <LoginScreen />;
 
   const user = session?.user;
