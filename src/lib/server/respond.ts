@@ -4,6 +4,7 @@ import { Unauthorized } from "./auth";
 
 export function fail(err: unknown, status = 400) {
   if (err instanceof Unauthorized) return Response.json({ error: err.message }, { status: 401 });
+  if (err instanceof Error && err.name === "NotLinked") return Response.json({ error: err.message, notLinked: true }, { status: 409 });
   const msg = err instanceof Error ? err.message : "Errore imprevisto";
   return Response.json({ error: msg }, { status });
 }

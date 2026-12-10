@@ -1,0 +1,98 @@
+import { requireSignedIn } from "@/lib/server/auth";
+import { eventId, gapi, getLink, setHubCalendarId } from "@/lib/server/google";
+import { fail } from "@/lib/server/respond";
+
+const C = "https://www.googleapis.com/calendar/v3";
+
+interface Item {
+  key: string;
+  title: string;
+  date: string;
+  time: string;
+  description: string;
+}
+
+/**
+ * Sincronizza le scadenze dell'hub nel calendario Google "Hub personale":
+ * crea quelli nuovi, aggiorna quelli cambiati, elimina quelli tolti.
+ */
+export async function POST(req: Request) {
+  try {
+    const u = await requireSignedIn(req);
+    const { items } = (await req.json()) as { items: Item[] };
+    if (!Array.isArray(items) || items.length > 2000) throw new Error("Elenco non valido");
+    const link = await getLink(u);
+    if (!link) throw Object.assign(new Error("Account Google non collegato"), { name: "NotLinked" });
+
+    let calId = link.hub_calendar_id;
+    if (calId) {
+      try {
+        await gapi(u, `${C}/calendars/${encodeURIComponent(calId)}`);
+      } catch {
+        calId = null;
+      }
+    }
+    if (!calId) {
+      const cal = await gapi<{ id: string }>(u, `${C}/calendars`, { method: "POST", body: JSON.stringify({ summary: "Hub personale", timeZone: "Europe/Rome", description: "Scadenze, cedole e promemoria dall'hub" }) });
+      calId = cal.id;
+      await setHubCalendarId(u, calId);
+    }
+    const base = `${C}/calendars/${encodeURIComponent(calId)}/events`;
+
+    // eventi esistenti nel calendario dell'hub
+    const existing = new Map<string, string>(); // id → firma
+    let pageToken = "";
+    do {
+      const r = await gapi<{ items: { id: string; extendedProperties?: { private?: { sig?: string } } }[]; nextPageToken?: string }>(
+        u,
+        `${base}?${new URLSearchParams({ maxResults: "2500", showDeleted: "false", ...(pageToken ? { pageToken } : {}) })}`,
+      );
+      for (const e of r.items) existing.set(e.id, e.extendedProperties?.private?.sig ?? "");
+      pageToken = r.nextPageToken ?? "";
+    } while (pageToken);
+
+    const wanted = new Map(items.map((i) => [eventId(i.key), i]));
+    let created = 0, updated = 0, removed = 0;
+    const tasks: (() => Promise<void>)[] = [];
+
+    for (const [id, i] of wanted) {
+      const sig = `${i.title}|${i.date}|${i.time}|${i.description}`;
+      if (existing.get(id) === sig) continue;
+      const when = i.time
+        ? (() => {
+            const s = `${i.date}T${i.time}:00`;
+            const e = new Date(`${i.date}T${i.time}:00Z`);
+            e.setUTCMinutes(e.getUTCMinutes() + 30);
+            return { start: { dateTime: s, timeZone: "Europe/Rome" }, end: { dateTime: e.toISOString().slice(0, 19), timeZone: "Europe/Rome" } };
+          })()
+        : (() => {
+            const n = new Date(i.date + "T12:00:00Z");
+            n.setUTCDate(n.getUTCDate() + 1);
+            return { start: { date: i.date }, end: { date: n.toISOString().slice(0, 10) } };
+          })();
+      const body = JSON.stringify({ id, summary: i.title, description: i.description, ...when, extendedProperties: { private: { sig } }, reminders: { useDefault: true } });
+      if (existing.has(id)) {
+        tasks.push(async () => { await gapi(u, `${base}/${id}`, { method: "PUT", body }); updated++; });
+      } else {
+        tasks.push(async () => {
+          try {
+            await gapi(u, base, { method: "POST", body });
+          } catch (e) {
+            if ((e as { status?: number }).status === 409) await gapi(u, `${base}/${id}`, { method: "PUT", body });
+            else throw e;
+          }
+          created++;
+        });
+      }
+    }
+    for (const id of existing.keys()) {
+      if (!wanted.has(id)) tasks.push(async () => { await gapi(u, `${base}/${id}`, { method: "DELETE" }); removed++; });
+    }
+
+    // poche richieste alla volta per rispettare i limiti di Google
+    for (let i = 0; i < tasks.length; i += 5) await Promise.all(tasks.slice(i, i + 5).map((t) => t()));
+    return Response.json({ created, updated, removed, calendarId: calId });
+  } catch (e) {
+    return fail(e, 502);
+  }
+}

@@ -15,6 +15,8 @@ export default function TxnForm() {
   const cats = state.budget.categories.filter((c) => c.kind === kind);
   const [categoryId, setCategoryId] = useState(cats[0]?.id ?? "");
   const [error, setError] = useState("");
+  const [remind, setRemind] = useState<number | null>(1);
+  const future = date > todayIso();
 
   const validCat = cats.some((c) => c.id === categoryId) ? categoryId : cats[0]?.id ?? "";
 
@@ -32,7 +34,7 @@ export default function TxnForm() {
         ...s.budget,
         transactions: [
           ...s.budget.transactions,
-          { id: newId(), date, kind, categoryId: validCat, amount: Math.round(n * 100) / 100, note: note.trim() },
+          { id: newId(), date, kind, categoryId: validCat, amount: Math.round(n * 100) / 100, note: note.trim(), remindDays: future ? remind : null },
         ],
       },
     }));
@@ -68,6 +70,19 @@ export default function TxnForm() {
         <input className="input" placeholder="Nota (facoltativa)" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Nota" />
         <button type="submit" className="btn btn-primary">Aggiungi</button>
       </div>
+      {future && (
+        <label className="flex flex-wrap items-center gap-2">
+          <span>Movimento futuro: avvisami</span>
+          <select className="input w-auto" value={remind ?? -1} onChange={(e) => setRemind(Number(e.target.value) < 0 ? null : Number(e.target.value))}>
+            <option value={-1}>mai</option>
+            <option value={0}>il giorno stesso</option>
+            <option value={1}>1 giorno prima</option>
+            <option value={3}>3 giorni prima</option>
+            <option value={7}>1 settimana prima</option>
+          </select>
+          <span className="text-[0.9em] text-muted">Comparirà nelle notifiche e nel calendario.</span>
+        </label>
+      )}
       {error && <p className="text-red-700" role="alert">{error}</p>}
     </form>
   );

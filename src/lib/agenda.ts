@@ -1,0 +1,136 @@
+import { upcomingCoupons, positions } from "./finance";
+import type { Deadline, HubState, Repeat } from "./types";
+
+/** Un evento dell'agenda dell'hub (scadenza, movimento futuro, cedola, promemoria). */
+export interface AgendaItem {
+  key: string; // univoca per occorrenza
+  source: "scadenza" | "budget" | "cedola" | "promemoria";
+  title: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM o ""
+  amount: number | null;
+  sign: 1 | -1 | 0; // +1 incasso, -1 pagamento
+  remindDays: number | null;
+  note: string;
+  refId: string; // id dell'oggetto di origine
+  done: boolean;
+}
+
+const MONTHS_STEP: Record<Repeat, number> = { no: 0, settimanale: 0, mensile: 1, bimestrale: 2, trimestrale: 3, semestrale: 6, annuale: 12 };
+
+export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const parseIso = (s: string) => new Date(s + "T12:00:00");
+
+/** Occorrenze di una scadenza tra `from` e `to` (inclusi). */
+export function occurrences(d: Deadline, from: Date, to: Date): string[] {
+  const start = parseIso(d.date);
+  if (d.repeat === "no") return start >= from && start <= to ? [d.date] : [];
+  const out: string[] = [];
+  const day = start.getDate();
+  for (let i = 0; i < 1000; i++) {
+    let cur: Date;
+    if (d.repeat === "settimanale") cur = new Date(start.getTime() + i * 7 * 86400000);
+    else {
+      cur = new Date(start.getFullYear(), start.getMonth() + i * MONTHS_STEP[d.repeat], 1, 12);
+      const last = new Date(cur.getFullYear(), cur.getMonth() + 1, 0).getDate();
+      cur.setDate(Math.min(day, last));
+    }
+    if (cur > to) break;
+    if (cur >= from) out.push(iso(cur));
+  }
+  return out;
+}
+
+/** Tutti gli eventi tra `from` e `to`. */
+export function agenda(state: HubState, from: Date, to: Date): AgendaItem[] {
+  const items: AgendaItem[] = [];
+
+  for (const d of state.notifications.deadlines) {
+    for (const date of occurrences(d, from, to)) {
+      items.push({
+        key: `s:${d.id}:${date}`,
+        source: d.kind === "promemoria" ? "promemoria" : "scadenza",
+        title: d.title,
+        date,
+        time: d.time,
+        amount: d.amount,
+        sign: d.kind === "pagamento" ? -1 : d.kind === "incasso" ? 1 : 0,
+        remindDays: d.remindDays,
+        note: d.note,
+        refId: d.id,
+        done: d.done.includes(date),
+      });
+    }
+  }
+
+  const fromIso = iso(from);
+  const toIso = iso(to);
+  const cats = new Map(state.budget.categories.map((c) => [c.id, c.name]));
+  for (const t of state.budget.transactions) {
+    if (t.remindDays == null || t.date < fromIso || t.date > toIso) continue;
+    items.push({
+      key: `b:${t.id}`,
+      source: "budget",
+      title: t.note || cats.get(t.categoryId) || (t.kind === "spesa" ? "Spesa" : "Entrata"),
+      date: t.date,
+      time: "",
+      amount: t.amount,
+      sign: t.kind === "spesa" ? -1 : 1,
+      remindDays: t.remindDays,
+      note: cats.get(t.categoryId) ?? "",
+      refId: t.id,
+      done: false,
+    });
+  }
+
+  const months = Math.ceil((to.getTime() - from.getTime()) / (30 * 86400000)) + 1;
+  for (const p of positions(state.portfolios.assets, state.portfolios.trades)) {
+    if (!p.asset.bond || p.qty <= 0) continue;
+    for (const c of upcomingCoupons(p.asset.bond, p.qty, months, from)) {
+      const date = iso(c.date);
+      if (date > toIso) continue;
+      items.push({
+        key: `c:${p.asset.id}:${date}`,
+        source: "cedola",
+        title: `Cedola ${p.asset.name}`,
+        date,
+        time: "",
+        amount: c.amount,
+        sign: 1,
+        remindDays: 1,
+        note: `Lorda, ${p.asset.currency}`,
+        refId: p.asset.id,
+        done: false,
+      });
+    }
+  }
+
+  for (const r of state.reminders) {
+    if (!r.due) continue;
+    const date = r.due.slice(0, 10);
+    if (date < fromIso || date > toIso) continue;
+    items.push({
+      key: `r:${r.id}`,
+      source: "promemoria",
+      title: r.text,
+      date,
+      time: r.due.slice(11, 16),
+      amount: null,
+      sign: 0,
+      remindDays: 0,
+      note: "",
+      refId: r.id,
+      done: r.done,
+    });
+  }
+
+  return items.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+}
+
+/** true se oggi rientra nella finestra di avviso dell'evento (e non è passato da più di 30 giorni). */
+export function isDue(item: AgendaItem, today = new Date()) {
+  if (item.done || item.remindDays == null) return false;
+  const d = parseIso(item.date);
+  const warn = new Date(d.getTime() - item.remindDays * 86400000);
+  return iso(warn) <= iso(today);
+}

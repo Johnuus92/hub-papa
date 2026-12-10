@@ -36,6 +36,7 @@ export interface Transaction {
   categoryId: string;
   amount: number; // sempre positivo
   note: string;
+  remindDays?: number | null; // per movimenti futuri: avviso N giorni prima
 }
 
 export interface BudgetData {
@@ -165,6 +166,33 @@ export interface PortfoliosData {
   projection: { monthly: number; years: number; inflation: number; scenarios: Scenario[] };
 }
 
+export type Repeat = "no" | "settimanale" | "mensile" | "bimestrale" | "trimestrale" | "semestrale" | "annuale";
+
+/** Scadenza o promemoria inserito dall'utente, anche ricorrente. */
+export interface Deadline {
+  id: string;
+  title: string;
+  kind: "pagamento" | "incasso" | "promemoria";
+  amount: number | null;
+  date: string; // prima occorrenza, YYYY-MM-DD
+  time: string; // HH:MM, vuoto = tutto il giorno
+  repeat: Repeat;
+  remindDays: number; // avviso N giorni prima (0 = il giorno stesso)
+  note: string;
+  done: string[]; // occorrenze segnate come fatte (YYYY-MM-DD)
+}
+
+export interface NotificationsData {
+  deadlines: Deadline[];
+  notified: string[]; // chiavi già notificate dal browser
+  dismissed: string[]; // chiavi nascoste dal centro notifiche
+}
+
+export interface CalendarData {
+  token: string; // segreto per l'indirizzo di abbonamento .ics
+  feeds: { id: string; name: string; url: string; color: string }[]; // calendari esterni (iCal)
+}
+
 export type FontScale = "normale" | "grande" | "molto-grande";
 export type Theme = "chiaro" | "scuro";
 export type SearchEngine = "google" | "duckduckgo" | "bing";
@@ -181,11 +209,15 @@ export interface HubState {
   interests: Interests;
   markets: MarketsData;
   portfolios: PortfoliosData;
+  notifications: NotificationsData;
+  calendar: CalendarData;
   settings: {
     theme: Theme;
     fontScale: FontScale;
     searchEngine: SearchEngine;
     userName: string;
+    weatherCity: { name: string; lat: number; lon: number } | null;
+    onboarded: boolean;
   };
   updatedAt: number;
 }

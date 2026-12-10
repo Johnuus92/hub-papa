@@ -1,0 +1,146 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useHub } from "@/lib/store";
+import { formatEur } from "@/lib/budget";
+import { timeAgo } from "@/lib/fetcher";
+import { isDue, parseIso, type AgendaItem } from "@/lib/agenda";
+import { useNotifications } from "./useNotifications";
+import DeadlineForm, { REPEATS } from "./DeadlineForm";
+
+const ICON: Record<AgendaItem["source"], string> = { scadenza: "📅", budget: "💶", cedola: "🏦", promemoria: "⏰" };
+
+function when(date: string, time: string) {
+  const d = parseIso(date);
+  const days = Math.round((d.getTime() - parseIso(new Date().toISOString().slice(0, 10)).getTime()) / 86400000);
+  const rel = days === 0 ? "oggi" : days === 1 ? "domani" : days === -1 ? "ieri" : days > 0 ? `tra ${days} giorni` : `${-days} giorni fa`;
+  return `${d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" })}${time ? ` ${time}` : ""} · ${rel}`;
+}
+
+export default function NotificationsPage() {
+  const { state, update } = useHub();
+  const { groups, media } = useNotifications();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [tab, setTab] = useState<"avvisi" | "scadenze">("avvisi");
+
+  const dismiss = (key: string) =>
+    update((s) => ({ ...s, notifications: { ...s.notifications, dismissed: [...s.notifications.dismissed, key].slice(-2000) } }));
+
+  const markDone = (it: AgendaItem) =>
+    update((s) => {
+      if (it.source === "promemoria" && it.key.startsWith("r:"))
+        return { ...s, reminders: s.reminders.map((r) => (r.id === it.refId ? { ...r, done: true } : r)) };
+      if (it.key.startsWith("s:"))
+        return {
+          ...s,
+          notifications: {
+            ...s.notifications,
+            deadlines: s.notifications.deadlines.map((d) => (d.id === it.refId ? { ...d, done: [...d.done, it.date].slice(-200) } : d)),
+          },
+        };
+      return { ...s, notifications: { ...s.notifications, dismissed: [...s.notifications.dismissed, it.key].slice(-2000) } };
+    });
+
+  const removeDeadline = (id: string) =>
+    update((s) => ({ ...s, notifications: { ...s.notifications, deadlines: s.notifications.deadlines.filter((d) => d.id !== id) } }));
+
+  const empty = groups.every((g) => g.items.length === 0) && media.length === 0;
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[1.8em] font-semibold">Notifiche</h1>
+        <div className="flex gap-2" role="tablist">
+          <button role="tab" aria-selected={tab === "avvisi"} className={`chip ${tab === "avvisi" ? "chip-active" : ""}`} onClick={() => setTab("avvisi")}>Avvisi</button>
+          <button role="tab" aria-selected={tab === "scadenze"} className={`chip ${tab === "scadenze" ? "chip-active" : ""}`} onClick={() => setTab("scadenze")}>Le mie scadenze ({state.notifications.deadlines.length})</button>
+        </div>
+      </header>
+
+      <section className="card">
+        <h2 className="mb-3 text-[1.15em] font-semibold">Aggiungi scadenza o promemoria</h2>
+        <DeadlineForm />
+      </section>
+
+      {tab === "avvisi" && (
+        <>
+          {empty && <p className="text-muted">Nessun avviso. Le scadenze, le cedole dei tuoi titoli e i nuovi video e podcast compariranno qui.</p>}
+          {groups.map((g) =>
+            g.items.length === 0 ? null : (
+              <section key={g.title} className="card">
+                <h2 className={`mb-2 font-semibold ${g.title === "Scaduti" ? "text-critical" : ""}`}>{g.title === "Scaduti" && "⚠ "}{g.title}</h2>
+                <ul className="flex flex-col divide-y divide-line">
+                  {g.items.map((it) => (
+                    <li key={it.key} className={`flex items-start gap-3 py-2 ${it.done ? "opacity-60" : ""}`}>
+                      <span className="text-[1.3em]" aria-hidden>{ICON[it.source]}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className={`font-medium ${it.done ? "line-through" : ""}`}>
+                          {it.title}
+                          {isDue(it) && !it.done && g.title !== "Scaduti" && <span className="ml-2 rounded bg-primary px-1.5 py-0.5 text-[0.7em] font-semibold text-white">AVVISO</span>}
+                        </div>
+                        <div className="text-[0.85em] text-muted">{when(it.date, it.time)}{it.note ? ` · ${it.note}` : ""}</div>
+                      </div>
+                      {it.amount != null && (
+                        <span className={`font-semibold tabular-nums ${it.sign < 0 ? "" : "text-green-700"}`}>{it.sign < 0 ? "−" : it.sign > 0 ? "+" : ""}{formatEur(it.amount)}</span>
+                      )}
+                      {!it.done && (
+                        <button className="btn py-1" onClick={() => markDone(it)} title={it.source === "cedola" || it.source === "budget" ? "Nascondi" : "Segna come fatto"}>
+                          {it.source === "cedola" || it.source === "budget" ? "Ok" : "Fatto"}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ),
+          )}
+          {media.length > 0 && (
+            <section className="card">
+              <h2 className="mb-2 font-semibold">Nuovi video e podcast</h2>
+              <ul className="flex flex-col divide-y divide-line">
+                {media.map((m) => (
+                  <li key={m.key} className="flex items-center gap-3 py-2">
+                    <span aria-hidden>{m.kind === "video" ? "▶️" : "🎧"}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium">{m.title}</div>
+                      <div className="text-[0.85em] text-muted">{m.who} · {timeAgo(m.date)}</div>
+                    </div>
+                    <Link href="/media" className="btn py-1">Apri</Link>
+                    <button className="btn-icon" onClick={() => dismiss(m.key)} aria-label="Nascondi">✕</button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+
+      {tab === "scadenze" && (
+        <section className="card">
+          {state.notifications.deadlines.length === 0 ? <p className="text-muted">Nessuna scadenza inserita.</p> : (
+            <ul className="flex flex-col divide-y divide-line">
+              {state.notifications.deadlines.map((d) => (
+                <li key={d.id} className="py-3">
+                  {editing === d.id ? (
+                    <DeadlineForm edit={d} onDone={() => setEditing(null)} />
+                  ) : (
+                    <div className="flex items-start gap-3">
+                      <div className="flex-1">
+                        <div className="font-medium">{d.title}{d.amount != null && <span className="ml-2 tabular-nums text-muted">{d.kind === "pagamento" ? "−" : d.kind === "incasso" ? "+" : ""}{formatEur(d.amount)}</span>}</div>
+                        <div className="text-[0.85em] text-muted">
+                          {REPEATS.find(([v]) => v === d.repeat)?.[1]} dal {parseIso(d.date).toLocaleDateString("it-IT")}{d.time ? ` alle ${d.time}` : ""} · avviso {d.remindDays === 0 ? "il giorno stesso" : `${d.remindDays} giorni prima`}
+                        </div>
+                      </div>
+                      <button className="btn py-1" onClick={() => setEditing(d.id)}>Modifica</button>
+                      <button className="btn-icon" onClick={() => removeDeadline(d.id)} aria-label={`Elimina ${d.title}`}>✕</button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

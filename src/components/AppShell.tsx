@@ -8,6 +8,9 @@ import { PlayerProvider, usePlayer } from "@/lib/player";
 import PlayerDock from "./PlayerDock";
 import MediaWatcher from "./MediaWatcher";
 import LoginScreen from "./LoginScreen";
+import DeadlineWatcher from "./notifications/DeadlineWatcher";
+import GoogleCalendarSync from "./calendar/GoogleCalendarSync";
+import { useNotifications } from "./notifications/useNotifications";
 
 const FONT_SIZES = { normale: "16px", grande: "18px", "molto-grande": "21px" } as const;
 
@@ -17,7 +20,9 @@ const NAV = [
   { href: "/portafogli", label: "Portafogli" },
   { href: "/notizie", label: "Notizie" },
   { href: "/media", label: "Video e podcast" },
-  { href: "/budget", label: "Budget familiare" },
+  { href: "/budget", label: "Budget" },
+  { href: "/calendario", label: "Calendario" },
+  { href: "/posta", label: "Posta" },
 ];
 
 export default function AppShell({ children }: { children: ReactNode }) {
@@ -64,8 +69,9 @@ function Shell({ children }: { children: ReactNode }) {
               </li>
             );
           })}
+          <li className={user ? "ml-auto" : "ml-auto pr-2"}>{ready && <Bell active={path.startsWith("/notifiche")} />}</li>
           {user && (
-            <li className="ml-auto flex items-center gap-2 py-2 pl-4">
+            <li className=" flex items-center gap-2 py-2 pl-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {avatar && <img src={avatar} alt="" width={28} height={28} className="rounded-full" referrerPolicy="no-referrer" />}
               <span className="hidden max-w-48 truncate text-muted md:inline" title={user.email ?? ""}>{name}</span>
@@ -76,7 +82,26 @@ function Shell({ children }: { children: ReactNode }) {
       </nav>
       <div className={item ? "pb-80" : undefined}>{ready ? children : null}</div>
       {ready && <MediaWatcher />}
+      {ready && <DeadlineWatcher />}
+      {ready && authStatus === "connesso" && <GoogleCalendarSync />}
       <PlayerDock />
     </>
+  );
+}
+
+function Bell({ active }: { active: boolean }) {
+  const { count } = useNotifications();
+  return (
+    <Link
+      href="/notifiche"
+      className={`relative inline-flex items-center gap-1 border-b-2 px-3 py-3 ${active ? "border-primary text-primary" : "border-transparent hover:bg-hover"}`}
+      aria-label={`Notifiche${count ? `, ${count} da vedere` : ""}`}
+    >
+      <span aria-hidden>🔔</span>
+      <span className="hidden lg:inline">Notifiche</span>
+      {count > 0 && (
+        <span className="absolute right-0 top-1.5 min-w-5 rounded-full bg-critical px-1 text-center text-[0.7em] font-bold text-white">{count > 99 ? "99+" : count}</span>
+      )}
+    </Link>
   );
 }

@@ -1,0 +1,76 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useHub } from "@/lib/store";
+import { agenda } from "@/lib/agenda";
+import { apiFetch } from "@/lib/apiFetch";
+import { useGoogleStatus } from "@/lib/google-client";
+import { formatEur } from "@/lib/budget";
+
+type SyncState = { at: number | null; status: "idle" | "sync" | "ok" | "errore"; message: string };
+let syncState: SyncState = { at: null, status: "idle", message: "" };
+const subs = new Set<(s: SyncState) => void>();
+const set = (s: Partial<SyncState>) => {
+  syncState = { ...syncState, ...s };
+  subs.forEach((f) => f(syncState));
+};
+let forceTick = 0;
+const forceSubs = new Set<(n: number) => void>();
+
+export function useCalendarSync() {
+  const [s, setS] = useState(syncState);
+  useEffect(() => {
+    subs.add(setS);
+    return () => {
+      subs.delete(setS);
+    };
+  }, []);
+  return { ...s, syncNow: () => forceSubs.forEach((f) => f(++forceTick)) };
+}
+
+/** Tiene allineato il calendario Google "Hub personale" con scadenze, cedole e promemoria dell'hub. */
+export default function GoogleCalendarSync() {
+  const { state, session } = useHub();
+  const { status } = useGoogleStatus();
+  const [force, setForce] = useState(0);
+  useEffect(() => {
+    forceSubs.add(setForce);
+    return () => {
+      forceSubs.delete(setForce);
+    };
+  }, []);
+
+  const day = new Date().toISOString().slice(0, 10);
+  const items = useMemo(() => {
+    const now = new Date(day + "T12:00:00").getTime();
+    return agenda(state, new Date(now - 30 * 86400000), new Date(now + 365 * 86400000)).map((i) => ({
+      key: i.key,
+      title: `${i.title}${i.amount != null ? ` (${i.sign < 0 ? "−" : i.sign > 0 ? "+" : ""}${formatEur(i.amount)})` : ""}`,
+      date: i.date,
+      time: i.time,
+      description: [i.note, i.done ? "Fatto" : ""].filter(Boolean).join(" · "),
+    }));
+  }, [state, day]);
+  const sig = useMemo(() => JSON.stringify(items), [items]);
+
+  useEffect(() => {
+    if (!status?.connected || !session) return;
+    const storeKey = `hub-gcal-sig:${session.user.id}`;
+    if (force === 0 && localStorage.getItem(storeKey) === sig) return;
+    const t = setTimeout(async () => {
+      set({ status: "sync", message: "" });
+      try {
+        const r = await apiFetch("/api/google/calendar/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: sig === "[]" ? '{"items":[]}' : JSON.stringify({ items }) });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error);
+        localStorage.setItem(storeKey, sig);
+        set({ status: "ok", at: Date.now(), message: `${d.created} aggiunti, ${d.updated} aggiornati, ${d.removed} tolti` });
+      } catch (e) {
+        set({ status: "errore", message: (e as Error).message });
+      }
+    }, force ? 0 : 4000);
+    return () => clearTimeout(t);
+  }, [sig, items, status?.connected, session, force]);
+
+  return null;
+}

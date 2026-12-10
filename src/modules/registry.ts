@@ -11,6 +11,9 @@ import UltimeNotizie from "./UltimeNotizie";
 import Novita from "./Novita";
 import Mercati from "./Mercati";
 import Portafogli from "./Portafogli";
+import Meteo from "./Meteo";
+import Scadenze from "./Scadenze";
+import Posta from "./Posta";
 
 export interface ModuleDef {
   title: string;
@@ -47,6 +50,13 @@ export const MODULES: Record<string, ModuleDef> = {
     defaultSize: "grande",
     Component: LinkRapidi,
   },
+  meteo: {
+    title: "Meteo",
+    description: "Tempo attuale e previsioni dei prossimi giorni",
+    icon: "🌤️",
+    defaultSize: "grande",
+    Component: Meteo,
+  },
   mercati: {
     title: "Mercati",
     description: "Prezzi in scorrimento dei titoli che segui",
@@ -67,6 +77,20 @@ export const MODULES: Record<string, ModuleDef> = {
     icon: "🎬",
     defaultSize: "grande",
     Component: Novita,
+  },
+  scadenze: {
+    title: "Prossime scadenze",
+    description: "Pagamenti, incassi, cedole e promemoria in arrivo",
+    icon: "🔔",
+    defaultSize: "piccolo",
+    Component: Scadenze,
+  },
+  posta: {
+    title: "Posta",
+    description: "Ultimi messaggi Gmail e quanti sono da leggere",
+    icon: "✉️",
+    defaultSize: "piccolo",
+    Component: Posta,
   },
   promemoria: {
     title: "Promemoria",

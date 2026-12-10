@@ -1,0 +1,47 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useHub } from "@/lib/store";
+import { agenda, isDue } from "@/lib/agenda";
+import { formatEur } from "@/lib/budget";
+
+/** Avvisa con una notifica del browser quando una scadenza entra nella sua finestra di avviso. */
+export default function DeadlineWatcher() {
+  const { state, update } = useHub();
+  const router = useRouter();
+  const ref = useRef(state);
+  useEffect(() => {
+    ref.current = state;
+  }, [state]);
+
+  useEffect(() => {
+    function check() {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const s = ref.current;
+      const now = new Date();
+      const notified = new Set(s.notifications.notified);
+      const due = agenda(s, new Date(now.getTime() - 3 * 86400000), new Date(now.getTime() + 15 * 86400000)).filter(
+        (i) => isDue(i, now) && !notified.has(i.key) && !s.notifications.dismissed.includes(i.key),
+      );
+      if (due.length === 0) return;
+      for (const i of due.slice(0, 5)) {
+        const amount = i.amount != null ? ` · ${i.sign < 0 ? "−" : "+"}${formatEur(i.amount)}` : "";
+        const n = new Notification(i.title, { body: `${new Date(i.date + "T12:00").toLocaleDateString("it-IT")}${i.time ? " " + i.time : ""}${amount}`, tag: i.key });
+        n.onclick = () => {
+          window.focus();
+          router.push("/notifiche");
+        };
+      }
+      update((st) => ({ ...st, notifications: { ...st.notifications, notified: [...st.notifications.notified, ...due.map((d) => d.key)].slice(-2000) } }));
+    }
+    const first = setTimeout(check, 5000);
+    const t = setInterval(check, 5 * 60 * 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
+  }, [update, router]);
+
+  return null;
+}

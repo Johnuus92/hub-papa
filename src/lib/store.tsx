@@ -31,6 +31,8 @@ function normalize(saved: Partial<HubState> | null): HubState {
     media: { ...DEFAULT_STATE.media, ...(saved?.media ?? {}) },
     interests: { ...DEFAULT_STATE.interests, ...(saved?.interests ?? {}) },
     markets: { ...DEFAULT_STATE.markets, ...(saved?.markets ?? {}) },
+    notifications: { ...DEFAULT_STATE.notifications, ...(saved?.notifications ?? {}) },
+    calendar: { ...DEFAULT_STATE.calendar, ...(saved?.calendar ?? {}) },
     portfolios: {
       ...DEFAULT_STATE.portfolios,
       ...(saved?.portfolios ?? {}),

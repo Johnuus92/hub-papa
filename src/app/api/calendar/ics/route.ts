@@ -1,0 +1,49 @@
+import { createClient } from "@supabase/supabase-js";
+import { agenda } from "@/lib/agenda";
+import { buildIcs, type IcsEvent } from "@/lib/ics";
+import { DEFAULT_STATE } from "@/lib/defaults";
+import type { HubState } from "@/lib/types";
+
+/**
+ * Calendario in abbonamento per Google Calendar e Apple Calendario.
+ * L'indirizzo contiene un token segreto personale; nessun login necessario.
+ */
+export async function GET(req: Request) {
+  const token = new URL(req.url).searchParams.get("t") ?? "";
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key || token.length < 24) return new Response("Calendario non trovato", { status: 404 });
+
+  const sb = createClient(url, key, { auth: { persistSession: false } });
+  const { data, error } = await sb.rpc("hub_calendar", { p_token: token });
+  if (error || !data) return new Response("Calendario non trovato", { status: 404 });
+
+  const saved = data as Partial<HubState>;
+  const state: HubState = {
+    ...DEFAULT_STATE,
+    ...saved,
+    budget: { ...DEFAULT_STATE.budget, ...saved.budget },
+    notifications: { ...DEFAULT_STATE.notifications, ...saved.notifications },
+    portfolios: { ...DEFAULT_STATE.portfolios, ...saved.portfolios },
+    reminders: saved.reminders ?? [],
+  };
+  const now = Date.now();
+  const items = agenda(state, new Date(now - 60 * 86400000), new Date(now + 400 * 86400000));
+  const eur = (n: number) => n.toLocaleString("it-IT", { style: "currency", currency: "EUR" });
+  const events: IcsEvent[] = items.map((i) => ({
+    uid: `${i.key.replace(/[^\w:-]/g, "")}@hub-personale`,
+    title: `${i.title}${i.amount != null ? ` (${i.sign < 0 ? "−" : i.sign > 0 ? "+" : ""}${eur(i.amount)})` : ""}`,
+    start: i.time ? `${i.date}T${i.time}` : i.date,
+    end: null,
+    allDay: !i.time,
+    description: [i.note, i.done ? "Fatto" : ""].filter(Boolean).join(" · "),
+  }));
+
+  return new Response(buildIcs("Hub personale", events), {
+    headers: {
+      "Content-Type": "text/calendar; charset=utf-8",
+      "Content-Disposition": 'inline; filename="hub.ics"',
+      "Cache-Control": "private, max-age=900",
+    },
+  });
+}
