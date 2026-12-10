@@ -61,7 +61,7 @@ export const DEFAULT_STATE: HubState = {
   notes: "",
   budget: { categories: DEFAULT_CATEGORIES, transactions: [] },
   news: { sources: [], saved: [], hidden: [] },
-  media: { channels: [], podcasts: [], spotify: [], lastVisit: 0, notifiedUntil: 0 },
+  media: { channels: [], podcasts: [], audiobooks: [], spotify: [], lastVisit: 0, notifiedUntil: 0 },
   interests: { sources: {}, words: {} },
   notifications: { deadlines: [], notified: [], dismissed: [], presetVersion: 0, presetsRemoved: [], bills: [] },
   calendar: { token: "", feeds: [] },

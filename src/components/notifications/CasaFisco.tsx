@@ -35,7 +35,7 @@ export default function CasaFisco({ onRemove }: { onRemove: (id: string) => void
       <section className="card">
         <h2 className="font-semibold">Scadenze generali</h2>
         <p className="mb-2 text-[0.9em] text-muted">
-          Le ho inserite io. Ricevi un avviso solo quando si avvicinano, senza riempire le notifiche. Togli quelle che non ti riguardano.
+          Le ho inserite io. Ricevi un avviso solo quando si avvicinano, senza riempire le notifiche. Togli quelle che non ti riguardano, qui o da «Personalizza».
         </p>
         <ul className="flex flex-col divide-y divide-line">
           {presets.map(({ d, next }) => (

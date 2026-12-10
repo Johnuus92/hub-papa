@@ -8,47 +8,25 @@ import { parseSpotifyUrl, usePlayer } from "@/lib/player";
 import type { ChannelInfo, PodcastResult } from "@/lib/feed-types";
 import { isNew, useMedia } from "./useMedia";
 
-type Tab = "youtube" | "podcast" | "spotify";
-
-function askNotifications() {
+export function askNotifications() {
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
 }
 
-export default function MediaPage() {
+/** Segna la visita: le novità restano evidenziate per questa apertura. Restituisce la visita precedente. */
+export function useMarkVisit() {
   const { state, update } = useHub();
-  const [tab, setTab] = useState<Tab>("youtube");
-  const [refresh, setRefresh] = useState(0);
-  const media = useMedia(refresh);
   const [prevVisit] = useState(state.media.lastVisit);
-
-  // Segna la visita: le novità restano evidenziate per questa apertura
   useEffect(() => {
     update((s) => ({ ...s, media: { ...s.media, lastVisit: Date.now() } }));
   }, [update]);
-
-  return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[1.8em] font-semibold">Video e podcast</h1>
-        <div className="flex flex-wrap gap-2" role="tablist">
-          {([["youtube", "YouTube"], ["podcast", "Podcast"], ["spotify", "Spotify"]] as const).map(([k, l]) => (
-            <button key={k} role="tab" aria-selected={tab === k} className={`chip ${tab === k ? "chip-active" : ""}`} onClick={() => setTab(k)}>{l}</button>
-          ))}
-          <button className="btn py-1" onClick={() => setRefresh((r) => r + 1)} disabled={media.loading}>{media.loading ? "Aggiorno…" : "Aggiorna"}</button>
-        </div>
-      </header>
-      <p className="text-muted">Quello che fai partire resta in riproduzione nel lettore in basso a destra, anche quando cambi pagina.</p>
-
-      {tab === "youtube" && <YouTubeTab media={media} since={prevVisit} />}
-      {tab === "podcast" && <PodcastTab media={media} since={prevVisit} />}
-      {tab === "spotify" && <SpotifyTab />}
-    </div>
-  );
+  return prevVisit;
 }
+
+export const PLAYER_HINT = "Quello che fai partire resta in riproduzione nel lettore in basso a destra, anche quando cambi pagina.";
 
 /* ------------------------------ YouTube ------------------------------ */
 
-function YouTubeTab({ media, since }: { media: ReturnType<typeof useMedia>; since: number }) {
+export function YouTubeTab({ media, since }: { media: ReturnType<typeof useMedia>; since: number }) {
   const { state, update } = useHub();
   const { play } = usePlayer();
   const [q, setQ] = useState("");
@@ -136,7 +114,7 @@ function YouTubeTab({ media, since }: { media: ReturnType<typeof useMedia>; sinc
 
 /* ------------------------------ Podcast ------------------------------ */
 
-function PodcastTab({ media, since }: { media: ReturnType<typeof useMedia>; since: number }) {
+export function PodcastTab({ media, since }: { media: ReturnType<typeof useMedia>; since: number }) {
   const { state, update } = useHub();
   const { play } = usePlayer();
   const [q, setQ] = useState("");
@@ -241,7 +219,7 @@ const TYPE_LABEL: Record<string, string> = {
   show: "Podcast", episode: "Puntata", playlist: "Playlist", album: "Album", track: "Brano", artist: "Artista",
 };
 
-function SpotifyTab() {
+export function SpotifyTab() {
   const { state, update } = useHub();
   const { play } = usePlayer();
   const [url, setUrl] = useState("");

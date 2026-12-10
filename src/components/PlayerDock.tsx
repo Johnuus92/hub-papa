@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { usePlayer } from "@/lib/player";
+import { useRef, useState } from "react";
+import { bookItem, usePlayer, type BookPlay } from "@/lib/player";
+import { useHub } from "@/lib/store";
 
 const SPEEDS = [1, 1.25, 1.5, 2];
 
 /** Lettore fisso in basso a destra, visibile in tutte le pagine. Ridotto a icona continua a suonare. */
 export default function PlayerDock() {
-  const { item, close } = usePlayer();
+  const { item, close, play } = usePlayer();
+  const { update } = useHub();
+  const lastSave = useRef(0);
   const [mini, setMini] = useState(false);
   const [big, setBig] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -15,7 +18,27 @@ export default function PlayerDock() {
   if (!item) return null;
 
   const width = big ? "min(720px, calc(100vw - 2rem))" : "min(420px, calc(100vw - 2rem))";
-  const kindLabel = item.kind === "youtube" ? "Video" : item.kind === "spotify" ? "Spotify" : "Podcast";
+  const kindLabel = item.kind === "youtube" ? "Video" : item.kind === "spotify" ? "Spotify" : item.book ? "Audiolibro" : "Podcast";
+  const book = item.kind === "audio" ? item.book : undefined;
+
+  // Salva il punto di ascolto dell'audiolibro (al massimo ogni 10 secondi, e in pausa)
+  const saveProgress = (b: BookPlay, position: number, force = false) => {
+    if (!force && Date.now() - lastSave.current < 10_000) return;
+    lastSave.current = Date.now();
+    update((s) => ({
+      ...s,
+      media: {
+        ...s.media,
+        audiobooks: s.media.audiobooks.map((a) => (a.id === b.id ? { ...a, chapter: b.index, position: Math.floor(position), updatedAt: Date.now() } : a)),
+      },
+    }));
+  };
+  const goChapter = (b: BookPlay, index: number) => {
+    if (index < 0 || index >= b.chapters.length) return;
+    const next = { ...b, index, start: 0 };
+    saveProgress(next, 0, true);
+    play(bookItem(next));
+  };
 
   return (
     <aside
@@ -83,7 +106,29 @@ export default function PlayerDock() {
               ref={(el) => {
                 if (el) el.playbackRate = speed;
               }}
+              onLoadedMetadata={(e) => {
+                if (book?.start) e.currentTarget.currentTime = book.start;
+              }}
+              onTimeUpdate={(e) => book && saveProgress(book, e.currentTarget.currentTime)}
+              onPause={(e) => book && saveProgress(book, e.currentTarget.currentTime, true)}
+              onEnded={() => book && goChapter(book, book.index + 1)}
             />
+            {book && (
+              <div className="flex items-center gap-2 text-[0.9em]">
+                <button className="btn py-0.5" onClick={() => goChapter(book, book.index - 1)} disabled={book.index === 0} aria-label="Capitolo precedente">⏮</button>
+                <select
+                  className="input min-w-0 flex-1 py-1"
+                  value={book.index}
+                  onChange={(e) => goChapter(book, Number(e.target.value))}
+                  aria-label="Capitolo"
+                >
+                  {book.chapters.map((c, i) => (
+                    <option key={i} value={i}>{i + 1}. {c.title}</option>
+                  ))}
+                </select>
+                <button className="btn py-0.5" onClick={() => goChapter(book, book.index + 1)} disabled={book.index >= book.chapters.length - 1} aria-label="Capitolo successivo">⏭</button>
+              </div>
+            )}
             <div className="flex items-center gap-1 text-[0.9em]">
               <span className="mr-1 text-muted">Velocità</span>
               {SPEEDS.map((s) => (

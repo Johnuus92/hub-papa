@@ -5,7 +5,31 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 export type PlayerItem =
   | { kind: "youtube"; videoId: string; title: string; subtitle?: string }
   | { kind: "spotify"; type: string; spotifyId: string; title: string; subtitle?: string }
-  | { kind: "audio"; url: string; title: string; subtitle?: string; artwork?: string | null };
+  | { kind: "audio"; url: string; title: string; subtitle?: string; artwork?: string | null; book?: BookPlay };
+
+/** Audiolibro in riproduzione: capitoli, capitolo attuale e punto da cui ripartire. */
+export interface BookPlay {
+  id: string; // id in libreria
+  title: string;
+  author: string;
+  artwork: string | null;
+  chapters: { title: string; url: string }[];
+  index: number;
+  start: number; // secondi
+}
+
+/** Elemento del lettore per un capitolo di un audiolibro. */
+export function bookItem(book: BookPlay): PlayerItem {
+  const ch = book.chapters[book.index];
+  return {
+    kind: "audio",
+    url: ch.url,
+    title: book.title,
+    subtitle: [/^capitolo\s*\d+$/i.test(ch.title) ? "" : ch.title, `Capitolo ${book.index + 1} di ${book.chapters.length}`, book.author].filter(Boolean).join(" · "),
+    artwork: book.artwork,
+    book,
+  };
+}
 
 interface PlayerCtx {
   item: PlayerItem | null;

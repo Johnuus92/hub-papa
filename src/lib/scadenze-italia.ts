@@ -109,3 +109,17 @@ export function restorePreset(state: HubState, id: string): HubState {
   const n = state.notifications;
   return { ...ensurePresets({ ...state, notifications: { ...n, presetsRemoved: n.presetsRemoved.filter((x) => x !== id), presetVersion: 0 } }) };
 }
+
+/** Attiva o disattiva una scadenza generale (dalle impostazioni). */
+export function togglePreset(state: HubState, id: string, on: boolean): HubState {
+  const n = state.notifications;
+  if (on) return restorePreset(state, id);
+  return {
+    ...state,
+    notifications: {
+      ...n,
+      deadlines: n.deadlines.filter((d) => d.preset !== id),
+      presetsRemoved: [...new Set([...n.presetsRemoved, id])],
+    },
+  };
+}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useHub } from "@/lib/store";
 import { MODULES } from "@/modules/registry";
+import PresetToggles from "@/components/notifications/PresetToggles";
 import type { FontScale, HubState, SearchEngine, Theme } from "@/lib/types";
 
 export default function Personalizza({ onClose }: { onClose: () => void }) {
@@ -107,6 +108,12 @@ export default function Personalizza({ onClose }: { onClose: () => void }) {
             <option value="bing">Bing</option>
           </select>
         </div>
+
+        <section className="mb-8">
+          <h3 className="mb-1 font-semibold">Scadenze automatiche</h3>
+          <p className="mb-2 text-[0.9em] text-muted">Tieni attive solo quelle che ti riguardano: le altre non compaiono né negli avvisi né nel calendario.</p>
+          <PresetToggles />
+        </section>
 
         <section className="mb-8">
           <h3 className="mb-2 font-semibold">Configurazione guidata</h3>

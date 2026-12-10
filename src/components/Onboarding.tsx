@@ -7,6 +7,7 @@ import { getJson } from "@/lib/fetcher";
 import { MODULES } from "@/modules/registry";
 import Meteo from "@/modules/Meteo";
 import SourceManager from "@/components/news/SourceManager";
+import PresetToggles from "@/components/notifications/PresetToggles";
 import type { ChannelInfo, PodcastResult } from "@/lib/feed-types";
 import type { FontScale, HubState, Theme } from "@/lib/types";
 
@@ -16,7 +17,7 @@ const MARKETS: [string, string][] = [
   ["TVC:GOLD", "Oro"], ["TVC:UKOIL", "Petrolio Brent"], ["BITSTAMP:BTCUSD", "Bitcoin"], ["MIL:ENI", "Eni"],
 ];
 
-const STEPS = ["Benvenuto", "Meteo", "Notizie", "Video e podcast", "Mercati", "Pagina iniziale", "Fatto"] as const;
+const STEPS = ["Benvenuto", "Meteo", "Notizie", "Video e podcast", "Mercati", "Scadenze", "Pagina iniziale", "Fatto"] as const;
 
 /** Configurazione guidata al primo accesso. Si può saltare in ogni momento e rifare da Personalizza. */
 export default function Onboarding({ onClose }: { onClose: () => void }) {
@@ -98,7 +99,7 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
           )}
 
           {step === 3 && (
-            <Section intro="Aggiungi i canali YouTube e i podcast che segui: ti avviserò quando escono nuove puntate. Spotify si aggiunge dalla sezione Video e podcast.">
+            <Section intro="Aggiungi i canali YouTube e i podcast che segui: ti avviserò quando escono nuove puntate. Spotify e gli audiolibri si aggiungono dalla sezione Podcast e audiolibri.">
               <ChannelAdder />
               <PodcastAdder />
             </Section>
@@ -111,6 +112,12 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
           )}
 
           {step === 5 && (
+            <Section intro="Ti avviso io delle scadenze di fisco più comuni. Togli la spunta a quelle che non ti riguardano (per esempio l'IMU, se hai solo la prima casa). Puoi cambiarle quando vuoi da «Personalizza».">
+              <PresetToggles />
+            </Section>
+          )}
+
+          {step === 6 && (
             <Section intro="Scegli i riquadri da mostrare nella pagina iniziale. L'ordine lo puoi cambiare dopo da «Personalizza».">
               <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {state.layout.map((slot) => {
@@ -139,7 +146,7 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
             </Section>
           )}
 
-          {step === 6 && (
+          {step === 7 && (
             <Section intro={`Tutto pronto${state.settings.userName ? `, ${state.settings.userName}` : ""}! Ecco cosa puoi fare adesso:`}>
               <ul className="list-disc space-y-1 pl-6">
                 <li><strong>Portafogli</strong>: inserisci titoli e obbligazioni per vedere come vanno e fare stime.</li>

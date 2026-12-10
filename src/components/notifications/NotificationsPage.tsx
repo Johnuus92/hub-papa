@@ -121,7 +121,7 @@ export default function NotificationsPage() {
                       <div className="truncate font-medium">{m.title}</div>
                       <div className="text-[0.85em] text-muted">{m.who} · {timeAgo(m.date)}</div>
                     </div>
-                    <Link href="/media" className="btn py-1">Apri</Link>
+                    <Link href={m.kind === "video" ? "/video" : "/ascolta"} className="btn py-1">Apri</Link>
                     <button className="btn-icon" onClick={() => dismiss(m.key)} aria-label="Nascondi">✕</button>
                   </li>
                 ))}

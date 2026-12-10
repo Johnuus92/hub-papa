@@ -90,9 +90,24 @@ export interface SpotifyItem {
   thumb: string | null;
 }
 
+/** Audiolibro LibriVox in libreria, con il punto in cui si è arrivati. */
+export interface AudiobookSub {
+  id: string;
+  lvId: string; // id LibriVox
+  title: string;
+  author: string;
+  cover: string | null;
+  language: string;
+  chapter: number; // indice del capitolo in ascolto
+  position: number; // secondi nel capitolo
+  chapters: number; // totale capitoli
+  updatedAt: number;
+}
+
 export interface MediaData {
   channels: YtChannel[];
   podcasts: PodcastSub[];
+  audiobooks: AudiobookSub[];
   spotify: SpotifyItem[];
   lastVisit: number; // ultima apertura della pagina Media
   notifiedUntil: number; // ultime notifiche inviate fino a questa data

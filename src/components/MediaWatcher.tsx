@@ -44,7 +44,7 @@ export default function MediaWatcher() {
         const notif = new Notification(n.title, { body: n.body, tag: n.body });
         notif.onclick = () => {
           window.focus();
-          router.push("/media");
+          router.push(n.title.startsWith("Nuovo video") ? "/video" : "/ascolta");
         };
       }
       update((s) => ({ ...s, media: { ...s.media, notifiedUntil: Date.now() } }));

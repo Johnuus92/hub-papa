@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import MediaPage from "@/components/media/MediaPage";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Video e podcast · Hub" };
-
+/** Vecchio indirizzo: ora video e ascolto sono separati. */
 export default function Page() {
-  return <MediaPage />;
+  redirect("/video");
 }
