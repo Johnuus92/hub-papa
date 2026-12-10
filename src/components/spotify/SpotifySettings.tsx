@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { clientId, connectSpotify, disconnectSpotify, redirectUri, setClientId, useSpotify } from "@/lib/spotify";
+import { clientId, connectSpotify, redirectUri, setClientId, useSpotify } from "@/lib/spotify";
+import SpotifyAccount from "./SpotifyAccount";
 
 /** Impostazioni › Spotify: configurazione dell'app (una volta) e collegamento dell'account Premium. */
 export default function SpotifySettings() {
@@ -35,10 +36,7 @@ export default function SpotifySettings() {
         </div>
       </div>
       {s.connected ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <span>✅ Spotify collegato{s.ready ? " · lettore pronto" : ""}</span>
-          <button className="btn py-1" onClick={disconnectSpotify}>Scollega</button>
-        </div>
+        <SpotifyAccount />
       ) : (
         <button className="btn btn-primary self-start" disabled={!s.configured} onClick={() => connectSpotify("/impostazioni#spotify").catch((e: Error) => setErr(e.message))}>
           Collega Spotify

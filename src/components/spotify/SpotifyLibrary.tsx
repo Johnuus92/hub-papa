@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Search } from "lucide-react";
 import { usePlayer } from "@/lib/player";
 import { connectSpotify, liked, sp, useSpotify } from "@/lib/spotify";
+import SpotifyAccount from "./SpotifyAccount";
 
 interface Img {
   url: string;
@@ -98,6 +99,7 @@ export default function SpotifyLibrary() {
 
   return (
     <section className="flex flex-col gap-4">
+      <SpotifyAccount />
       <form onSubmit={search} className="card flex gap-2">
         <div className="relative flex-1">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />

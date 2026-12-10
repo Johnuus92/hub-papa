@@ -67,6 +67,7 @@ export async function connectSpotify(returnTo = window.location.pathname) {
     code_challenge: challenge,
     scope: SCOPES,
     state,
+    show_dialog: "true", // mostra sempre chi è collegato, con «Non sei tu?» per cambiare account
   });
   window.location.href = `https://accounts.spotify.com/authorize?${qs}`;
 }
@@ -96,7 +97,32 @@ export async function finishSpotifyLogin(params: URLSearchParams): Promise<strin
 
 export function disconnectSpotify() {
   localStorage.removeItem(TOKEN_KEY);
+  setLive({ track: null, ready: false, deviceId: null, error: "" });
   emit();
+}
+
+/** Account sbagliato: esce da Spotify in questo browser (finestrella) e poi rifà il collegamento, così si sceglie l'account. */
+export function switchSpotifyAccount(returnTo = window.location.pathname + window.location.search) {
+  disconnectSpotify();
+  const w = window.open("https://accounts.spotify.com/logout", "spotify-logout", "width=480,height=640");
+  setTimeout(() => {
+    try {
+      w?.close();
+    } catch {
+      /* finestra già chiusa */
+    }
+    void connectSpotify(returnTo);
+  }, 2500);
+}
+
+/** Nome dell'account collegato (per mostrare con chi si è dentro). */
+export async function spotifyMe(): Promise<{ name: string; email: string; product: string } | null> {
+  try {
+    const d = await sp<{ display_name?: string; email?: string; product?: string; id: string }>("/me");
+    return { name: d.display_name || d.id, email: d.email ?? "", product: d.product ?? "" };
+  } catch {
+    return null;
+  }
 }
 
 let refreshing: Promise<Token> | null = null;
