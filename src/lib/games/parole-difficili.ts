@@ -1,0 +1,46 @@
+/**
+ * Parole meno comuni per «Parola del giorno» (dal 11 dicembre 2026): 5 lettere a inizio settimana,
+ * 6 lettere da giovedì a domenica. Liste scritte per l'hub, senza accenti.
+ */
+export const PAROLE5_DIFFICILI: string[] = [
+  "abaco", "abuso", "acero", "adagio", "afoso", "agape", "aglio", "agone", "alcova", "alibi", "alloro", "ameba", "ampio", "ancia", "anice",
+  "aorta", "arnia", "arpia", "asola", "aspro", "atomo", "attico", "audace", "avido", "baita", "balzo", "banjo", "baule", "bazar", "beffa", "bieco",
+  "bigio", "bilico", "biroccio", "bivio", "bolla", "bonsai", "borea", "botola", "bozza", "brado", "brina", "bruma", "bulbo", "busta",
+  "cacio", "calco", "calice", "cammeo", "carpa", "cauto", "cedro", "cenno", "cerchio", "cespo", "chela", "ciglio", "cimice", "cinico", "cippo", "ciuco",
+  "clava", "cocca", "coeso", "colmo", "conca", "copia", "cosca", "crepa", "cripta", "croco", "cruna", "cumulo", "dadaismo", "debito", "derby", "dirupo",
+  "dogma", "dolmen", "dosso", "duna", "eclissi", "egida", "elmo", "emblema", "enfasi", "epico", "erede", "esile", "esule", "etere", "ettaro", "fagno",
+  "faina", "falce", "falco", "farsa", "fasto", "fauno", "felce", "feudo", "fiaba", "fiala", "fioco", "fiordo", "flebo", "flotta", "fobia", "fodero",
+  "foiba", "foglio", "fosco", "frana", "fregio", "fumo", "gabbia", "gaffe", "garbo", "gazza", "gelso", "gergo", "gesta", "ghetto", "giara", "gioiello",
+  "glifo", "gogna", "golfo", "gorgo", "grumo", "guano", "guglia", "icona", "idillio", "ilare", "imbuto", "indole", "irto", "ittico", "labbro",
+  "lagna", "lama", "lancia", "lardo", "lasco", "lauto", "lemma", "letargo", "libeccio", "lieto", "limpido", "liuto", "lobo", "loculo", "logoro",
+  "lucro", "luogo", "lusso", "macco", "malva", "mandria", "manto", "mastio", "melma", "menhir", "mesto", "miope", "mirra", "mitra", "monco", "morsa",
+  "mosto", "mummia", "nebbia", "nenia", "nesso", "nicchia", "nimbo", "nodoso", "nomade", "obolo", "ocra", "olmo", "omaggio", "onice", "orafo",
+  "orbita", "orgia", "ostia", "ozono", "palio", "pampa", "parco", "pegno", "pendio", "piega", "pieve", "pigna", "pioppo", "plico", "podio", "poema",
+  "porro", "prisma", "prole", "proto", "pruno", "pube", "pulce", "pupillo", "quarzo", "rabbia", "rampa", "rango", "rauco", "remo", "rena", "retta",
+  "rissa", "roggia", "rospo", "rotolo", "rozzo", "rullo", "rupe", "sagra", "salma", "salsa", "salvia", "sarto", "satiro", "savio", "sbarra", "scafo",
+  "scalpo", "scorza", "sedano", "segale", "selce", "senape", "serto", "sfarzo", "sghembo", "sicomoro", "silos", "sobrio", "soglia", "sordo", "spiga",
+  "stame", "stilo", "stiva", "stola", "strega", "svago", "tarlo", "tasso", "tedio", "tegola", "tempra", "tetro", "tibia", "timbro", "timpano", "tonfo",
+  "torba", "torvo", "tozzo", "trama", "trave", "tribu", "trota", "truffa", "tufo", "tumulo", "turbo", "uggia", "ulivo", "umile", "uncino", "urna",
+  "vacuo", "vanga", "varco", "vello", "verga", "vezzo", "vigile", "viltà", "vimini", "vispo", "vizio", "zampa", "zanna", "zefiro", "zolla",
+].filter((w) => /^[a-z]{5}$/.test(w));
+
+export const PAROLE6: string[] = Array.from(new Set([
+  "abisso", "accordo", "agguato", "alambicco", "albore", "allodola", "altare", "amante", "ambito", "ampolla", "ancora", "angolo", "anfora", "antico", "arazzo", "arbitro",
+  "arcano", "arguto", "arnese", "assalto", "astuto", "atrio", "avorio", "azzardo", "balena", "baleno", "bambu", "barone", "bastone", "battello", "bizzarro", "bolide",
+  "bonaccia", "bottega", "bricco", "broccato", "bufera", "burrone", "cabala", "cadenza", "calesse", "calvario", "cambio", "camino", "candore", "canone", "cantina", "capanna",
+  "capitello", "carato", "cardine", "carovana", "casale", "cascata", "castagno", "catrame", "cavallo", "cedola", "celeste", "cembalo", "cenacolo", "cerume", "cesello", "chiosco",
+  "cifrare", "cipiglio", "cobalto", "cometa", "condor", "conigli", "contea", "corallo", "cornice", "corteo", "cosacco", "covone", "cratere", "credito", "crisma", "cronaca",
+  "cupola", "dattero", "decoro", "deriva", "deserto", "destino", "diaspro", "diluvio", "dimora", "dipinto", "disagio", "dogana", "dottore", "eclisse", "editto", "enigma",
+  "eremita", "ermetico", "eroismo", "esodo", "estuario", "faraone", "farfalla", "fermento", "ferrovia", "fiaccola", "filtro", "fionda", "fiordo", "flauto", "focaccia", "folata",
+  "fonema", "fortuna", "fossile", "fregata", "fulmine", "furore", "gabbiano", "galassia", "galeone", "garofano", "gazebo", "geyser", "giacca", "ginepro", "giullare", "gomitolo",
+  "granito", "grotta", "guanto", "guscio", "idrante", "impero", "incanto", "indizio", "insidia", "inverno", "labirinto", "lacuna", "lamento", "lanterna", "lapide",
+  "lavagna", "legume", "lievito", "limone", "listino", "lucerna", "macigno", "maestro", "magnete", "maniero", "mantice", "marmotta", "martello", "maschera", "mercato", "merluzzo",
+  "metallo", "miraggio", "missiva", "molosso", "monsone", "mosaico", "muschio", "nostromo", "obelisco", "oblio", "oceano", "ombrello", "orbita", "orchidea", "orologio", "ostrica",
+  "padella", "pagoda", "palazzo", "palude", "pantano", "papiro", "parata", "patente", "pellicano", "pendolo", "pepita", "pergola", "piccone", "pirata", "pittore", "platano",
+  "plotone", "polenta", "pollice", "portico", "presagio", "prisma", "profeta", "pugnale", "quadro", "quercia", "rabdomante", "radice", "ramarro", "rapace", "recinto", "reddito",
+  "relitto", "rendita", "ricamo", "rifugio", "rimorso", "riparo", "rondine", "rubino", "ruggine", "sabbia", "saggio", "salice", "sandalo", "sapone", "scalpello", "scirocco",
+  "scrigno", "segreto", "semaforo", "sentiero", "sigillo", "sirena", "slitta", "soffitta", "sorgente", "spezie", "stagno", "statua", "stemma", "steppa", "stivale", "strada",
+  "sudario", "talento", "tamburo", "tappeto", "tarocco", "tartufo", "tempio", "teorema", "torrone", "tracolla", "trincea", "trofeo", "tunnel", "turbine", "uragano", "vallata",
+  "vascello", "vecchio", "veliero", "ventaglio", "vertice", "vetrata", "vipera", "vortice", "zafferano", "zaffiro", "zenzero", "zoccolo",
+  "agrume", "alcova", "alloro", "ancora", "anello", "argine", "attico", "audace", "autore", "badile", "baleno", "barile", "biscia", "bosone", "botola", "brezza", "bronzo", "buccia", "bufalo", "calice", "cammeo", "canapa", "carota", "cavolo", "cembro", "chiave", "cimice", "cinico", "comico", "cotone", "debito", "dirupo", "dolmen", "domino", "elenco", "enfasi", "ettaro", "falena", "fanale", "fenice", "fibbia", "filone", "fodero", "foglia", "foglio", "fregio", "frutto", "funghi", "gabbia", "gelato", "ghetto", "gnocco", "gomena", "grappa", "grillo", "guglia", "imbuto", "indole", "lancia", "lastra", "lupino", "maglia", "mastio", "medusa", "melone", "mulino", "mummia", "nebbia", "nomade", "nuvola", "oliera", "orzata", "ottone", "pancia", "patata", "pavone", "pecora", "pendio", "pepato", "pianta", "pietra", "pinolo", "pioppo", "quarzo", "rabbia", "ramino", "rapina", "regata", "rotolo", "salame", "salvia", "satiro", "sbarra", "scalpo", "scorza", "sedano", "segale", "senape", "sfarzo", "soglia", "spillo", "stampo", "strega", "tegola", "timbro", "timone", "tomaia", "truffa", "tumulo", "uncino", "vimini",
+])).filter((w) => /^[a-z]{6}$/.test(w));

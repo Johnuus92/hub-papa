@@ -2,6 +2,7 @@ import "server-only";
 import { gameDay, pickOfDay } from "@/lib/games/daily";
 import { LUOGHI } from "@/lib/games/luoghi";
 import { CANZONI } from "@/lib/games/canzoni";
+import { photoUrl, photoQueryUrl, type PhotoQuery } from "@/lib/games/wikiPhoto";
 
 const UA = "HubPersonale/1.0 (giochi del giorno)";
 const MAX = 6 * 1024 * 1024;
@@ -27,16 +28,13 @@ async function bytes(url: string, accept: string) {
 /** Foto del luogo del giorno, dalla voce di Wikipedia (larghezza ~1200 px). */
 export async function photoOfDay(day: string) {
   const place = pickOfDay(LUOGHI, "foto", day);
-  const r = await fetch(`https://it.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(place.wiki.replace(/ /g, "_"))}`, {
+  const r = await fetch(photoQueryUrl(place.wiki), {
     headers: { "User-Agent": UA, Accept: "application/json" },
     signal: AbortSignal.timeout(10000),
   });
   if (!r.ok) throw new Error("Foto non disponibile oggi");
-  const d = (await r.json()) as { thumbnail?: { source: string; width: number }; originalimage?: { source: string; width: number } };
-  let src = d.thumbnail?.source ?? d.originalimage?.source;
+  const src = photoUrl((await r.json()) as PhotoQuery);
   if (!src) throw new Error("Foto non disponibile oggi");
-  if (/\/\d+px-/.test(src) && (d.originalimage?.width ?? 0) > 1200) src = src.replace(/\/\d+px-/, "/1200px-");
-  else if (d.originalimage?.source) src = d.originalimage.source;
   const u = new URL(src);
   if (u.hostname !== "upload.wikimedia.org") throw new Error("Origine della foto non ammessa");
   return bytes(u.toString(), "image/*");

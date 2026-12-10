@@ -42,20 +42,26 @@ export function buildIcs(name: string, events: IcsEvent[]): string {
   for (const e of events) {
     lines.push("BEGIN:VEVENT", `UID:${e.uid}`, `DTSTAMP:${now}`);
     if (e.allDay) {
-      const next = new Date(e.start.slice(0, 10) + "T12:00:00Z");
+      const next = new Date((e.end && e.end.slice(0, 10) > e.start.slice(0, 10) ? e.end.slice(0, 10) : e.start.slice(0, 10)) + "T12:00:00Z");
       next.setUTCDate(next.getUTCDate() + 1);
       lines.push(`DTSTART;VALUE=DATE:${ymd(e.start)}`, `DTEND;VALUE=DATE:${ymd(next.toISOString())}`);
     } else {
       const [d, t] = e.start.split("T");
       const start = `${ymd(d)}T${t.replace(/:/g, "").slice(0, 4)}00`;
       lines.push(`DTSTART;TZID=Europe/Rome:${start}`);
-      const endDate = new Date(`${d}T${t.slice(0, 5)}:00`);
-      endDate.setMinutes(endDate.getMinutes() + 30);
       const pad = (n: number) => String(n).padStart(2, "0");
-      lines.push(`DTEND;TZID=Europe/Rome:${ymd(d)}T${pad(endDate.getHours())}${pad(endDate.getMinutes())}00`);
+      if (e.end && e.end.includes("T") && e.end > e.start) {
+        const [ed, et] = e.end.split("T");
+        lines.push(`DTEND;TZID=Europe/Rome:${ymd(ed)}T${et.replace(/:/g, "").slice(0, 4)}00`);
+      } else {
+        const endDate = new Date(`${d}T${t.slice(0, 5)}:00`);
+        endDate.setMinutes(endDate.getMinutes() + 30);
+        lines.push(`DTEND;TZID=Europe/Rome:${ymd(d)}T${pad(endDate.getHours())}${pad(endDate.getMinutes())}00`);
+      }
     }
     lines.push(`SUMMARY:${esc(e.title)}`);
     if (e.description) lines.push(`DESCRIPTION:${esc(e.description)}`);
+    if (e.location) lines.push(`LOCATION:${esc(e.location)}`);
     lines.push("END:VEVENT");
   }
   lines.push("END:VCALENDAR");

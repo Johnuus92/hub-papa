@@ -10,6 +10,9 @@ interface Item {
   date: string;
   time: string;
   description: string;
+  endTime?: string;
+  endDate?: string;
+  location?: string;
 }
 
 /**
@@ -56,21 +59,26 @@ export async function POST(req: Request) {
     const tasks: (() => Promise<void>)[] = [];
 
     for (const [id, i] of wanted) {
-      const sig = `${i.title}|${i.date}|${i.time}|${i.description}`;
+      const sig = `${i.title}|${i.date}|${i.time}|${i.description}|${i.endDate ?? ""}|${i.endTime ?? ""}|${i.location ?? ""}`;
       if (existing.get(id) === sig) continue;
+      const okDate = (d?: string) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= i.date ? d : null);
+      const okTime = (t?: string) => (t && /^\d{2}:\d{2}$/.test(t) ? t : null);
+      const lastDay = okDate(i.endDate) ?? i.date;
       const when = i.time
         ? (() => {
             const s = `${i.date}T${i.time}:00`;
+            const endT = okTime(i.endTime);
+            if (endT && `${lastDay}T${endT}` > `${i.date}T${i.time}`) return { start: { dateTime: s, timeZone: "Europe/Rome" }, end: { dateTime: `${lastDay}T${endT}:00`, timeZone: "Europe/Rome" } };
             const e = new Date(`${i.date}T${i.time}:00Z`);
             e.setUTCMinutes(e.getUTCMinutes() + 30);
             return { start: { dateTime: s, timeZone: "Europe/Rome" }, end: { dateTime: e.toISOString().slice(0, 19), timeZone: "Europe/Rome" } };
           })()
         : (() => {
-            const n = new Date(i.date + "T12:00:00Z");
+            const n = new Date(lastDay + "T12:00:00Z");
             n.setUTCDate(n.getUTCDate() + 1);
             return { start: { date: i.date }, end: { date: n.toISOString().slice(0, 10) } };
           })();
-      const body = JSON.stringify({ id, summary: i.title, description: i.description, ...when, extendedProperties: { private: { sig } }, reminders: { useDefault: true } });
+      const body = JSON.stringify({ id, summary: i.title, description: i.description, location: i.location?.slice(0, 500), ...when, extendedProperties: { private: { sig } }, reminders: { useDefault: true } });
       if (existing.has(id)) {
         tasks.push(async () => { await gapi(u, `${base}/${id}`, { method: "PUT", body }); updated++; });
       } else {

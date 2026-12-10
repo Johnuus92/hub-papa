@@ -8,7 +8,10 @@ export const GOOGLE_SCOPES = [
   "email",
   "https://www.googleapis.com/auth/gmail.readonly",
   "https://www.googleapis.com/auth/calendar",
+  // solo i file creati dall'hub (cartella «Hub personale» su Drive): non vede il resto del Drive
+  "https://www.googleapis.com/auth/drive.file",
 ];
+export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 
 const CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
@@ -71,9 +74,9 @@ export async function linkAccount(u: AuthUser, code: string, redirectUri: string
 }
 
 export async function getLink(u: AuthUser) {
-  const { data, error } = await userClient(u).from("google_links").select("email, refresh_token_enc, hub_calendar_id").eq("user_id", u.id).maybeSingle();
+  const { data, error } = await userClient(u).from("google_links").select("email, refresh_token_enc, hub_calendar_id, scopes").eq("user_id", u.id).maybeSingle();
   if (error) throw new Error(error.message);
-  return data as { email: string | null; refresh_token_enc: string; hub_calendar_id: string | null } | null;
+  return data as { email: string | null; refresh_token_enc: string; hub_calendar_id: string | null; scopes: string | null } | null;
 }
 
 export async function setHubCalendarId(u: AuthUser, id: string) {

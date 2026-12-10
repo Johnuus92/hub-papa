@@ -3,12 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  CalendarPlus, FileText, Search, ShoppingCart, SquareCheckBig, StickyNote, Wallet, type LucideIcon,
+  Calculator, CalendarPlus, FileText, Search, ShoppingCart, SquareCheckBig, StickyNote, Timer, UserPlus, Wallet, type LucideIcon,
 } from "lucide-react";
+import { toggleCalculator } from "@/components/calc/CalcOverlay";
+import { toggleTimer } from "@/components/timer/TimerOverlay";
+import { parseQuick, type Quick, type QuickKind, type SegType } from "@/lib/quick";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
-import { parseAmount } from "@/lib/budget";
-import { newTask, parseWhen, todayIso, type ParsedWhen } from "@/lib/work";
+import { newTask, todayIso } from "@/lib/work";
 import { useProfiles } from "@/lib/people";
 import { useShopping, type Shopping } from "@/lib/shopping/useShopping";
 import type { Profile } from "@/lib/chat";
@@ -25,16 +27,7 @@ const PAGES: [string, string][] = [
   ["/notifiche", "Casa e fisco (scadenze, bollette)"],
 ];
 
-type Kind = "attivita" | "evento" | "nota" | "spesa" | "entrata" | "pagamento" | "compra";
-const PREFIX: [RegExp, Kind][] = [
-  [/^(nuova\s+)?(attivit[aà]|task|da\s+fare|fare)\s+/i, "attivita"],
-  [/^(nuovo\s+)?(evento|appuntamento|promemoria|ricordami(\s+di)?)\s+/i, "evento"],
-  [/^(nuova\s+)?nota\s+/i, "nota"],
-  [/^(compra(re)?|lista(\s+(della\s+)?spesa)?|da\s+comprare)\s+/i, "compra"],
-  [/^(nuova\s+)?spesa\s+/i, "spesa"],
-  [/^(nuova\s+)?entrata\s+/i, "entrata"],
-  [/^(nuova\s+)?(scadenza|pagamento|bolletta)\s+/i, "pagamento"],
-];
+type Kind = QuickKind;
 const KIND_LABEL: Record<Kind, { label: string; Icon: LucideIcon }> = {
   attivita: { label: "Attività", Icon: SquareCheckBig },
   evento: { label: "Evento", Icon: CalendarPlus },
@@ -57,13 +50,6 @@ interface Row {
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const fmtDate = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" });
 
-/** Estrae un importo (25, 25,50, 25€) e lo toglie dal testo. */
-function takeAmount(text: string): { amount: number | null; rest: string } {
-  const m = /(?:^|\s)(\d+(?:[.,]\d{1,2})?)\s?(?:€|euro)?(?=\s|$)/i.exec(text);
-  if (!m) return { amount: null, rest: text };
-  return { amount: parseAmount(m[1]), rest: (text.slice(0, m.index) + " " + text.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim() };
-}
-
 /** Barra «Cerca o crea qualsiasi cosa» (Ctrl+K): cerca in tutto l'hub o crea attività, eventi, note e movimenti. */
 export default function QuickLauncher() {
   const { state, update } = useHub();
@@ -73,6 +59,7 @@ export default function QuickLauncher() {
   const [sel, setSel] = useState(0);
   const [toast, setToast] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const mirror = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -107,8 +94,8 @@ export default function QuickLauncher() {
 
   const { profiles } = useProfiles();
   const shop = useShopping();
-  const parsed = useMemo(() => parseCommand(q, profiles), [q, profiles]);
-  const rows = useMemo(() => buildRows(q, parsed, state, { shop, update, router, done, close }), [q, parsed, state, update, router, shop]); // eslint-disable-line react-hooks/exhaustive-deps -- done/close sono stabili nell'uso
+  const parsed = useMemo(() => parseQuick(q, profiles), [q, profiles]);
+  const rows = useMemo(() => buildRows(q, parsed, state, { shop, update, router, done, close, profiles, setQ: (v: string) => { setQ(v); setSel(0); } }), [q, parsed, state, update, router, shop, profiles]); // eslint-disable-line react-hooks/exhaustive-deps -- done/close sono stabili nell'uso
   const active = Math.min(sel, Math.max(rows.length - 1, 0));
 
   if (!open) return toast ? <Toast text={toast} /> : null;
@@ -125,37 +112,57 @@ export default function QuickLauncher() {
           onMouseDown={(e) => e.stopPropagation()}
         >
           <div className="flex items-center gap-3 border-b border-frame-line px-4 py-3">
-            <Search size={18} className="text-frame-muted" />
-            <input
-              ref={input}
-              value={q}
-              onChange={(e) => {
-                setQ(e.target.value);
-                setSel(0);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") close();
-                else if (e.key === "ArrowDown") {
-                  e.preventDefault();
-                  setSel((s) => Math.min(s + 1, rows.length - 1));
-                } else if (e.key === "ArrowUp") {
-                  e.preventDefault();
-                  setSel((s) => Math.max(s - 1, 0));
-                } else if (e.key === "Enter") rows[active]?.run();
-              }}
-              placeholder="Cerca, oppure scrivi «attività domani 10:00 chiamare il notaio»"
-              className="min-w-0 flex-1 bg-transparent text-[1.05em] outline-none placeholder:text-frame-muted"
-              aria-label="Cerca o crea"
-            />
-            {parsed.kind && <span className="rounded-full bg-accent px-2.5 py-0.5 text-[0.8em] font-semibold text-white">{KIND_LABEL[parsed.kind].label}</span>}
+            <Search size={18} className="shrink-0 text-frame-muted" />
+            <div className="relative min-w-0 flex-1 text-[1.05em]">
+              {/* testo evidenziato dietro al campo: parole chiave, date, orari, luoghi e persone colorati */}
+              <div ref={mirror} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre">
+                <Highlighted text={q} segs={parsed.segs} />
+              </div>
+              <input
+                ref={input}
+                value={q}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setSel(0);
+                }}
+                onScroll={(e) => mirror.current && (mirror.current.scrollLeft = e.currentTarget.scrollLeft)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") close();
+                  else if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setSel((s) => Math.min(s + 1, rows.length - 1));
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setSel((s) => Math.max(s - 1, 0));
+                  } else if (e.key === "Enter") rows[active]?.run();
+                  else if (e.key === "Tab" && parsed.mention && rows[0]?.key.startsWith("who-")) {
+                    e.preventDefault();
+                    rows[0].run();
+                  }
+                }}
+                onKeyUp={(e) => mirror.current && (mirror.current.scrollLeft = e.currentTarget.scrollLeft)}
+                placeholder="Cerca, oppure «evento cena venerdì dalle 20 alle 23 in via Roma 5 @Anna»"
+                className="relative w-full bg-transparent text-transparent caret-[var(--frame-fg)] outline-none placeholder:text-frame-muted"
+                style={{ caretColor: "var(--frame-fg)" }}
+                aria-label="Cerca o crea"
+                spellCheck={false}
+                autoComplete="off"
+                autoFocus
+              />
+            </div>
+            {parsed.kind && <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-[0.8em] font-semibold text-white">{KIND_LABEL[parsed.kind].label}</span>}
             <kbd className="rounded-md bg-frame-hover px-1.5 py-0.5 text-[0.75em] text-frame-muted">esc</kbd>
           </div>
-          {(parsed.when.date || parsed.when.time || parsed.amount != null || parsed.people.length > 0) && (
-            <div className="flex flex-wrap gap-2 border-b border-frame-line px-4 py-2 text-[0.85em]">
-              {parsed.when.date && <span className="rounded-md bg-accent/25 px-2 py-0.5">📅 {fmtDate(parsed.when.date)}</span>}
-              {parsed.when.time && <span className="rounded-md bg-accent/25 px-2 py-0.5">🕒 {parsed.when.time}</span>}
-              {parsed.people.map((x) => <span key={x.user_id} className="rounded-md bg-accent/25 px-2 py-0.5">👤 {x.name}</span>)}
-              {parsed.amount != null && <span className="rounded-md bg-accent/25 px-2 py-0.5">💶 {parsed.amount.toLocaleString("it-IT", { style: "currency", currency: "EUR" })}</span>}
+          {(parsed.kind || parsed.date || parsed.time || parsed.amount != null || parsed.people.length > 0 || parsed.place) && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-frame-line px-4 py-2 text-[0.85em]">
+              {parsed.title && <span className="mr-1 min-w-0 truncate font-semibold">«{parsed.title}»</span>}
+              {parsed.date && <Chip type="data">📅 {fmtDate(parsed.date)}{parsed.endDate ? ` → ${fmtDate(parsed.endDate)}` : ""}</Chip>}
+              {!parsed.date && parsed.endDate && <Chip type="fine">fino a {fmtDate(parsed.endDate)}</Chip>}
+              {parsed.time && <Chip type="ora">🕒 {parsed.time}{parsed.endTime ? `–${parsed.endTime}` : ""}</Chip>}
+              {!parsed.time && parsed.endTime && <Chip type="fine">fino alle {parsed.endTime}</Chip>}
+              {parsed.place && <Chip type="luogo">📍 {parsed.place}</Chip>}
+              {parsed.people.map((x) => <Chip key={x.user_id} type="persona">👤 {x.name}</Chip>)}
+              {parsed.amount != null && <Chip type="importo">💶 {parsed.amount.toLocaleString("it-IT", { style: "currency", currency: "EUR" })}</Chip>}
             </div>
           )}
           <ul className="max-h-[50vh] overflow-y-auto py-2" role="listbox">
@@ -165,6 +172,7 @@ export default function QuickLauncher() {
                 <button
                   className={`flex w-full items-center gap-3 px-4 py-2 text-left ${i === active ? "bg-frame-hover" : ""}`}
                   onMouseEnter={() => setSel(i)}
+                  onMouseDown={(e) => e.preventDefault() /* il campo resta attivo */}
                   onClick={r.run}
                 >
                   <r.Icon size={17} className={r.create ? "text-accent" : "text-frame-muted"} />
@@ -176,13 +184,45 @@ export default function QuickLauncher() {
             ))}
           </ul>
           <div className="border-t border-frame-line px-4 py-2 text-[0.78em] text-frame-muted">
-            Scrivi <b>attività</b>, <b>evento</b>, <b>nota</b>, <b>compra</b> (lista della spesa), <b>spesa</b>, <b>entrata</b> o <b>scadenza</b> seguito dal testo. Date: oggi, domani, venerdì, 12/1 · ore: 10:00 · <b>@nome</b> per invitare qualcuno
+            Inizia con <Mark type="comando">attività</Mark> <Mark type="comando">evento</Mark> <Mark type="comando">nota</Mark> <Mark type="comando">compra</Mark> <Mark type="comando">spesa</Mark> <Mark type="comando">entrata</Mark> <Mark type="comando">scadenza</Mark>, poi il testo.
+            Quando: <Mark type="data">domani</Mark> <Mark type="data">venerdì</Mark> <Mark type="data">12/1</Mark> <Mark type="fine">fino al 15</Mark> · ore: <Mark type="ora">alle 10</Mark> <Mark type="ora">dalle 20 alle 23</Mark> · dove: <Mark type="luogo">in via Roma 5</Mark> <Mark type="luogo">presso…</Mark> · chi: <Mark type="persona">@nome</Mark>
           </div>
         </div>
       </div>
       {toast && <Toast text={toast} />}
     </>
   );
+}
+
+const SEG_STYLE: Record<SegType, string> = {
+  comando: "bg-accent/35 text-frame-fg font-semibold",
+  data: "bg-sky-500/30 text-frame-fg",
+  ora: "bg-sky-500/30 text-frame-fg",
+  fine: "bg-indigo-500/35 text-frame-fg",
+  persona: "bg-pink-500/35 text-frame-fg",
+  luogo: "bg-emerald-500/30 text-frame-fg",
+  importo: "bg-amber-500/35 text-frame-fg",
+};
+
+/** Il testo scritto, con i pezzi riconosciuti evidenziati (stessa larghezza del campo: niente padding). */
+function Highlighted({ text, segs }: { text: string; segs: Quick["segs"] }) {
+  const out: React.ReactNode[] = [];
+  let at = 0;
+  for (const g of segs) {
+    if (g.start < at) continue;
+    if (g.start > at) out.push(<span key={`t${at}`} style={{ color: "var(--frame-fg)" }}>{text.slice(at, g.start)}</span>);
+    out.push(<mark key={`s${g.start}`} className={`rounded ${SEG_STYLE[g.type]}`} style={{ color: "var(--frame-fg)", boxShadow: "0 0 0 2px transparent" }}>{text.slice(g.start, g.end)}</mark>);
+    at = g.end;
+  }
+  if (at < text.length) out.push(<span key={`t${at}`} style={{ color: "var(--frame-fg)" }}>{text.slice(at)}</span>);
+  return <>{out}</>;
+}
+
+function Mark({ type, children }: { type: SegType; children: React.ReactNode }) {
+  return <mark className={`rounded px-1 ${SEG_STYLE[type]}`} style={{ color: "var(--frame-fg)" }}>{children}</mark>;
+}
+function Chip({ type, children }: { type: SegType; children: React.ReactNode }) {
+  return <span className={`rounded-md px-2 py-0.5 ${SEG_STYLE[type]}`} style={{ color: "var(--frame-fg)" }}>{children}</span>;
 }
 
 function Toast({ text }: { text: string }) {
@@ -193,50 +233,13 @@ function Toast({ text }: { text: string }) {
   );
 }
 
-interface Parsed {
-  kind: Kind | null;
-  body: string;
-  when: ParsedWhen;
-  amount: number | null;
-  people: Profile[];
-}
-
-/** «@nome» tagga un utente dell'hub (basta l'inizio del nome). */
-function takePeople(text: string, profiles: Profile[]): { people: Profile[]; rest: string } {
-  const people: Profile[] = [];
-  const rest = text.replace(/@([\p{L}'-]+)/gu, (m, n: string) => {
-    const p = profiles.find((x) => norm(x.name).split(/\s+/).some((w) => w.startsWith(norm(n))));
-    if (!p) return m;
-    if (!people.includes(p)) people.push(p);
-    return "";
-  });
-  return { people, rest: rest.replace(/\s+/g, " ").trim() };
-}
-
-function parseCommand(q: string, profiles: Profile[] = []): Parsed {
-  let kind: Kind | null = null;
-  const tagged = takePeople(q.trim(), profiles);
-  let body = tagged.rest;
-  for (const [re, k] of PREFIX) {
-    if (re.test(body)) {
-      kind = k;
-      body = body.replace(re, "");
-      break;
-    }
-  }
-  let amount: number | null = null;
-  if (kind === "spesa" || kind === "entrata" || kind === "pagamento") {
-    const a = takeAmount(body);
-    amount = a.amount;
-    body = a.rest;
-  }
-  const when = kind === "nota" || kind === "compra" ? { date: null, time: "", rest: body } : parseWhen(body);
-  return { kind, body: when.rest, when, amount, people: tagged.people };
-}
+type Parsed = Quick;
 
 const withWho = (p: Parsed) => (p.people.length ? `, con ${p.people.map((x) => x.name.split(" ")[0]).join(", ")}` : "");
 
 interface Ctx {
+  profiles: Profile[];
+  setQ: (v: string) => void;
   shop: Shopping;
   update: ReturnType<typeof useHub>["update"];
   router: ReturnType<typeof useRouter>;
@@ -244,30 +247,61 @@ interface Ctx {
   close: () => void;
 }
 
-function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router, done, close }: Ctx): Row[] {
+function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router, done, close, profiles, setQ }: Ctx): Row[] {
   const rows: Row[] = [];
   const go = (href: string) => () => {
     close();
     router.push(href);
   };
-  const title = p.body || q.trim();
+  const title = p.title || q.trim();
   const today = todayIso();
+  const people = p.people.map((x) => x.user_id);
+  /** Dopo la creazione si apre il dettaglio, per completare (note, luogo, persone…). */
+  const open = (msg: string, href: string) => {
+    done(msg);
+    router.push(href);
+  };
+
+  // «@…» in scrittura: si propongono le persone taggabili
+  if (p.mention) {
+    const n = norm(p.mention.text);
+    const list = profiles.filter((x) => !n || norm(x.name).split(/\s+/).some((w) => w.startsWith(n)));
+    for (const x of list.slice(0, 8))
+      rows.push({
+        key: `who-${x.user_id}`,
+        label: x.name,
+        hint: "Tagga",
+        Icon: UserPlus,
+        run: () => setQ(q.slice(0, p.mention!.start) + "@" + x.name.split(" ")[0] + " "),
+      });
+    if (!list.length) rows.push({ key: "who-none", label: profiles.length ? "Nessuna persona con questo nome" : "Non ci sono ancora altre persone nell'hub", Icon: UserPlus, run: () => {} });
+  }
 
   const create: Record<Kind, () => void> = {
     attivita: () => {
-      update((s) => ({ ...s, work: { ...s.work, tasks: [newTask({ title, due: p.when.date, time: p.when.time, people: p.people.map((x) => x.user_id) }), ...s.work.tasks] } }));
-      done(`Attività aggiunta${p.when.date ? ` per ${fmtDate(p.when.date)}` : ""}${withWho(p)}`);
+      const t = newTask({ title, due: p.date ?? p.endDate, time: p.time, people, note: p.place ? `📍 ${p.place}` : "" });
+      update((s) => ({ ...s, work: { ...s.work, tasks: [t, ...s.work.tasks] } }));
+      open(`Attività aggiunta${t.due ? ` per ${fmtDate(t.due)}` : ""}${withWho(p)}`, `/attivita?id=${t.id}`);
     },
     evento: () => {
-      const date = p.when.date ?? today;
+      const date = p.date ?? today;
+      const id = newId();
       update((s) => ({
         ...s,
         notifications: {
           ...s.notifications,
-          deadlines: [...s.notifications.deadlines, { id: newId(), title, kind: "promemoria", amount: null, date, time: p.when.time, repeat: "no", remindDays: 0, note: "", done: [], people: p.people.map((x) => x.user_id) }],
+          deadlines: [
+            ...s.notifications.deadlines,
+            {
+              id, title, kind: "promemoria", amount: null, date, time: p.time, repeat: "no", remindDays: 0, note: "", done: [], people,
+              ...(p.endDate ? { endDate: p.endDate } : {}),
+              ...(p.endTime ? { endTime: p.endTime } : {}),
+              ...(p.place ? { location: p.place } : {}),
+            },
+          ],
         },
       }));
-      done(`Evento aggiunto al calendario: ${fmtDate(date)}${p.when.time ? ` alle ${p.when.time}` : ""}${withWho(p)}`);
+      open(`Evento aggiunto: ${fmtDate(date)}${p.time ? ` alle ${p.time}` : ""}${withWho(p)}`, `/calendario?evento=${id}&giorno=${date}`);
     },
     nota: () => {
       const id = newId();
@@ -286,21 +320,22 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
         const listId = shop.lists[0]?.id ?? (await shop.createList("Spesa"));
         if (!listId) return;
         for (const part of title.split(/[,;]/)) if (part.trim()) shop.addItem(listId, part);
-        done(`Aggiunto alla lista «${shop.lists[0]?.title ?? "Spesa"}»`);
+        open(`Aggiunto alla lista «${shop.lists[0]?.title ?? "Spesa"}»`, "/spesa");
       })();
     },
     spesa: () => addTxn("spesa"),
     entrata: () => addTxn("entrata"),
     pagamento: () => {
-      const date = p.when.date ?? today;
+      const date = p.date ?? p.endDate ?? today;
+      const id = newId();
       update((s) => ({
         ...s,
         notifications: {
           ...s.notifications,
-          deadlines: [...s.notifications.deadlines, { id: newId(), title, kind: "pagamento", amount: p.amount, date, time: p.when.time, repeat: "no", remindDays: 3, note: "", done: [], category: "altro" }],
+          deadlines: [...s.notifications.deadlines, { id, title, kind: "pagamento", amount: p.amount, date, time: p.time, repeat: "no", remindDays: 3, note: "", done: [], category: "altro", ...(people.length ? { people } : {}) }],
         },
       }));
-      done(`Scadenza aggiunta: ${fmtDate(date)}`);
+      open(`Scadenza aggiunta: ${fmtDate(date)}`, `/calendario?evento=${id}&giorno=${date}`);
     },
   };
   function addTxn(kind: "spesa" | "entrata") {
@@ -311,11 +346,12 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
     if (!cat) return;
     update((s) => ({
       ...s,
-      budget: { ...s.budget, transactions: [...s.budget.transactions, { id: newId(), date: p.when.date ?? today, kind, categoryId: cat.id, amount: p.amount!, note: title }] },
+      budget: { ...s.budget, transactions: [...s.budget.transactions, { id: newId(), date: p.date ?? today, kind, categoryId: cat.id, amount: p.amount!, note: title }] },
     }));
-    done(`${kind === "spesa" ? "Spesa" : "Entrata"} registrata in «${cat.name}»`);
+    open(`${kind === "spesa" ? "Spesa" : "Entrata"} registrata in «${cat.name}»`, "/budget");
   }
 
+  if (p.mention) return rows;
   if (p.kind) {
     const k = KIND_LABEL[p.kind];
     const needsAmount = (p.kind === "spesa" || p.kind === "entrata") && p.amount == null;
@@ -326,12 +362,14 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
 
   const term = norm(q.trim());
   if (term) {
-    rows.push({ key: "c-task", label: `Crea attività: ${title}`, hint: p.when.date ? fmtDate(p.when.date) + (p.when.time ? ` ${p.when.time}` : "") : undefined, Icon: SquareCheckBig, run: create.attivita, create: true });
-    if (p.when.date) rows.push({ key: "c-event", label: `Crea evento: ${title}`, Icon: CalendarPlus, run: create.evento, create: true });
+    rows.push({ key: "c-task", label: `Crea attività: ${title}`, hint: p.date ? fmtDate(p.date) + (p.time ? ` ${p.time}` : "") : undefined, Icon: SquareCheckBig, run: create.attivita, create: true });
+    if (p.date) rows.push({ key: "c-event", label: `Crea evento: ${title}`, Icon: CalendarPlus, run: create.evento, create: true });
   }
   const match = (s: string) => !term || norm(s).includes(term);
   const add = (r: Row) => rows.length < 40 && rows.push(r);
 
+  if (match("calcolatrice")) add({ key: "tool-calc", label: "Calcolatrice", hint: "Apri", Icon: Calculator, run: () => (close(), toggleCalculator()) });
+  if (match("timer") || match("pomodoro") || match("cronometro")) add({ key: "tool-timer", label: "Timer e pomodoro", hint: "Apri", Icon: Timer, run: () => (close(), toggleTimer()) });
   PAGES.filter(([, l]) => match(l)).slice(0, term ? 5 : 13).forEach(([href, l]) => add({ key: `p${href}${l}`, label: l, hint: "Vai", Icon: FileText, run: go(href) }));
   if (!term) return rows;
   state.work.tasks.filter((t) => match(t.title) || t.tags.some(match)).slice(0, 6).forEach((t) =>

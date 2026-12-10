@@ -52,9 +52,9 @@ export function pickOfDay<T>(list: T[], game: GameId, day: string): T {
 }
 
 export const GAMES: Record<GameId, { title: string; icon: string; desc: string; max: string }> = {
-  parola: { title: "Parola del giorno", icon: "🔤", desc: "Indovina la parola di 5 lettere in 6 tentativi.", max: "6 tentativi" },
+  parola: { title: "Parola del giorno", icon: "🔤", desc: "Indovina la parola di 5 o 6 lettere in 6 tentativi.", max: "6 tentativi" },
   sudoku: { title: "Sudoku", icon: "🔢", desc: "Un sudoku nuovo ogni giorno: facile a inizio settimana, difficile nel weekend.", max: "a tempo" },
-  cruciverba: { title: "Mini cruciverba", icon: "✏️", desc: "Un piccolo cruciverba con definizioni in italiano.", max: "a tempo" },
+  cruciverba: { title: "Cruciverba del giorno", icon: "✏️", desc: "Un cruciverba con definizioni in italiano: più ricco e difficile verso il weekend.", max: "a tempo" },
   foto: { title: "Indovina il luogo", icon: "📸", desc: "Una foto sfocata di un luogo famoso: si schiarisce a ogni tentativo.", max: "6 tentativi" },
   canzone: { title: "Indovina la canzone", icon: "🎵", desc: "Ascolta l'inizio di una canzone famosa: ogni tentativo ne sblocchi un pezzo in più.", max: "6 tentativi" },
 };

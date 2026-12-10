@@ -253,6 +253,11 @@ export interface Deadline {
   preset?: string; // id della scadenza generale inserita dall'hub (es. "730")
   opens?: string; // inizio della finestra per la prima occorrenza (es. 730: si può fare da… fino a date)
   people?: string[]; // utenti dell'hub taggati (id): la vedono nel loro calendario
+  endDate?: string; // evento su più giorni: ultimo giorno (YYYY-MM-DD)
+  endTime?: string; // ora di fine (HH:MM)
+  location?: string; // indirizzo o luogo
+  geo?: { lat: number; lon: number }; // coordinate del luogo, per la mappa
+  skip?: string[]; // occorrenze tolte da un evento che si ripete
 }
 
 /** Dati di una fornitura luce o gas, per confrontare le offerte del mercato libero. */
@@ -312,6 +317,7 @@ export interface HubState {
     weatherCity: { name: string; lat: number; lon: number } | null;
     onboarded: boolean;
     newsRefreshMin: number; // aggiornamento automatico delle notizie, in minuti
+    driveSync?: boolean; // copia automatica di calendario, attività, note e spesa su Google Drive
   };
   updatedAt: number;
 }

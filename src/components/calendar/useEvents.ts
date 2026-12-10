@@ -22,6 +22,7 @@ export interface CalEvent {
   done?: boolean;
   important?: boolean;
   href?: string;
+  googleUid?: string; // evento di Google Calendar (si può eliminare)
 }
 
 export const HUB_COLORS: Record<string, string> = { scadenza: "#ec4647", budget: "#f47230", cedola: "#008a17", promemoria: "#6a4ce2", attivita: "#3b82f6", nota: "#a16207", condiviso: "#db2777" };
@@ -57,20 +58,22 @@ export function useCalendarEvents(from: Date, to: Date, refresh = 0) {
       const task = i.key.startsWith("t:") ? tasks.get(i.refId) : undefined;
       if (i.key.startsWith("x:"))
         return { key: i.key, title: i.title, date: i.date, time: i.time, end: "", source: "Condiviso con te", kind: "hub", color: HUB_COLORS.condiviso, detail: i.note, refId: i.refId, done: i.done, important: false } satisfies CalEvent;
+      const isDeadline = i.key.startsWith("s:") || i.key.startsWith("m:");
+      const occ = i.key.startsWith("m:") ? i.key.split(":")[2] : i.date;
       return {
         key: i.key,
-        title: `${i.title}${i.amount != null ? ` ${i.sign < 0 ? "−" : "+"}${formatEur(i.amount)}` : ""}`,
+        title: `${i.title}${i.amount != null ? ` ${i.sign < 0 ? "−" : "+"}${formatEur(i.amount)}` : ""}${i.day ? ` (${i.day[0]}/${i.day[1]})` : ""}`,
         date: i.date,
         time: i.time,
-        end: "",
+        end: i.endTime ?? "",
         source: task ? (task.habit ? "Abitudine" : "Attività") : { scadenza: "Scadenza", budget: "Budget", cedola: "Cedola", promemoria: "Promemoria" }[i.source],
         kind: task ? "attivita" : "hub",
         color: task ? HUB_COLORS.attivita : HUB_COLORS[i.source],
-        detail: i.note,
+        detail: [i.location ? `📍 ${i.location}` : "", i.note].filter(Boolean).join(" · ") || undefined,
         refId: i.refId,
         done: i.done,
         important: task ? task.priority >= 2 : i.source === "scadenza" && !i.discreet,
-        href: task ? `/attivita?id=${task.id}` : "/notifiche",
+        href: task ? `/attivita?id=${task.id}` : isDeadline ? `/calendario?evento=${i.refId}&giorno=${occ}` : "/notifiche",
       } satisfies CalEvent;
     });
     for (const n of state.work.notes) {
@@ -85,7 +88,7 @@ export function useCalendarEvents(from: Date, to: Date, refresh = 0) {
     for (const e of ext.results.google ?? []) {
       // gli eventi che l'hub stesso copia su Google non vanno mostrati due volte
       if (e.calendar === "Hub personale") continue;
-      out.push({ key: `g:${e.uid}`, title: e.title, ...toLocal(e), source: e.calendar ?? "Google", kind: "esterno", color: e.color ?? "#257de0", detail: e.location });
+      out.push({ key: `g:${e.uid}`, title: e.title, ...toLocal(e), source: e.calendar ?? "Google", kind: "esterno", color: e.color ?? "#257de0", detail: e.location, googleUid: e.uid });
     }
     return out.sort((a, b) => (a.date + (a.time || "00:00")).localeCompare(b.date + (b.time || "00:00")));
   }, [state, ext.results, fromIso, toIso]);

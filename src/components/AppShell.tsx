@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Bell, BriefcaseBusiness, CalendarDays, ChartCandlestick, Headphones, Mail, Newspaper, NotebookPen,
+  Bell, BriefcaseBusiness, Calculator, Timer, CalendarDays, ChartCandlestick, Headphones, Mail, Newspaper, NotebookPen,
   Gamepad2, MessageCircle, Package, PanelLeft, Search, ShoppingCart, Settings, SquareCheckBig, SquarePlay, Sun, Wallet, type LucideIcon,
 } from "lucide-react";
 import { useHub } from "@/lib/store";
@@ -21,6 +21,9 @@ import { useNotifications } from "./notifications/useNotifications";
 import ChatWatcher from "./chat/ChatWatcher";
 import SharedWatcher from "./people/SharedWatcher";
 import { totalUnread, useUnread } from "@/lib/chat";
+import CalcOverlay, { toggleCalculator } from "./calc/CalcOverlay";
+import { DriveWatcher } from "./settings/DriveSync";
+import TimerOverlay, { TimerButton, TimerEngine, toggleTimer } from "./timer/TimerOverlay";
 
 const FONT_SIZES = { normale: "16px", grande: "18px", "molto-grande": "21px" } as const;
 
@@ -129,7 +132,16 @@ function Shell({ children }: { children: ReactNode }) {
             <kbd className="hidden rounded-md bg-frame px-1.5 py-0.5 text-[0.75em] sm:inline">Ctrl K</kbd>
           </button>
         </div>
-        <div className="shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
+          <TimerButton />
+          <button
+            onClick={toggleCalculator}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-frame-hover text-frame-muted hover:text-frame-fg"
+            aria-label="Calcolatrice"
+            title="Calcolatrice"
+          >
+            <Calculator size={18} />
+          </button>
           <UserMenu name={name || state.settings.userName || "Utente"} email={user?.email ?? ""} avatar={avatar} onSignOut={user ? signOut : undefined} />
         </div>
       </header>
@@ -154,7 +166,11 @@ function Shell({ children }: { children: ReactNode }) {
       {ready && <ChatWatcher />}
       {ready && <SharedWatcher />}
       {ready && authStatus === "connesso" && <GoogleCalendarSync />}
+      {ready && authStatus === "connesso" && state.settings.driveSync && <DriveWatcher />}
       {ready && <QuickLauncher />}
+      {ready && <CalcOverlay />}
+      {ready && <TimerOverlay />}
+      {ready && <TimerEngine />}
       {ready && !state.settings.onboarded && !path.startsWith("/google") && <Onboarding onClose={() => {}} />}
       <PlayerDock />
     </div>
@@ -191,7 +207,19 @@ function SideNav({ path }: { path: string }) {
           </ul>
         </div>
       ))}
-      <ul className="border-t border-frame-line pt-3">
+      <ul className="flex flex-col gap-0.5 border-t border-frame-line pt-3">
+        <li>
+          <button onClick={toggleCalculator} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-frame-muted hover:bg-frame-hover hover:text-frame-fg">
+            <Calculator size={18} />
+            Calcolatrice
+          </button>
+        </li>
+        <li>
+          <button onClick={toggleTimer} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-frame-muted hover:bg-frame-hover hover:text-frame-fg">
+            <Timer size={18} />
+            Timer e pomodoro
+          </button>
+        </li>
         <li>
           <Link
             href="/impostazioni"

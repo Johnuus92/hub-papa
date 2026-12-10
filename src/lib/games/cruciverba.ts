@@ -1,5 +1,10 @@
 import { rng, shuffle } from "./daily";
 import { DEFINIZIONI } from "./definizioni";
+import { DEFINIZIONI_DIFFICILI } from "./definizioni-difficili";
+
+/** Dal 11 dicembre 2026 definizioni più difficili, schema più grande e più parole verso il weekend. */
+const HARD_FROM = "2026-12-11";
+const WORDS_BY_WEEKDAY = [16, 10, 11, 12, 13, 14, 15]; // domenica … sabato
 
 export interface Entry {
   num: number;
@@ -26,13 +31,15 @@ interface Placed {
   across: boolean;
 }
 
-const SIZE = 13;
-const TARGET = 9;
 
 /** Genera un cruciverba "a incrocio" dalle parole del giorno (stesso giorno = stesso schema per tutti). */
 export function crosswordOfDay(day: string): Crossword {
   const rand = rng(`cruciverba:${day}`);
-  const pool = shuffle(DEFINIZIONI.filter(([w]) => w.length >= 3 && w.length <= 8), rand);
+  const hard = day >= HARD_FROM;
+  const SIZE = hard ? 15 : 13;
+  const TARGET = hard ? WORDS_BY_WEEKDAY[new Date(day + "T12:00:00Z").getUTCDay()] : 9;
+  const source = hard ? DEFINIZIONI_DIFFICILI : DEFINIZIONI;
+  const pool = shuffle(source.filter(([w]) => w.length >= 3 && w.length <= (hard ? 12 : 8)), rand);
   const grid: (string | null)[][] = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
   const placed: Placed[] = [];
   const get = (r: number, c: number) => (r >= 0 && c >= 0 && r < SIZE && c < SIZE ? grid[r][c] : null);
@@ -67,7 +74,7 @@ export function crosswordOfDay(day: string): Crossword {
   put({ word: first[0], clue: first[1], r: Math.floor(SIZE / 2), c: Math.floor((SIZE - first[0].length) / 2), across: true });
   const used = new Set([first[0]]);
 
-  for (let round = 0; round < 3 && placed.length < TARGET; round++) {
+  for (let round = 0; round < 4 && placed.length < TARGET; round++) {
     for (const [word, clue] of pool) {
       if (placed.length >= TARGET) break;
       if (used.has(word)) continue;
@@ -129,7 +136,7 @@ export function crosswordOfDay(day: string): Crossword {
       for (const p of ps) entries.push({ num: n, dir: p.across ? "orizzontale" : "verticale", row: r, col: c, answer: p.word, clue: p.clue });
     }
   const letters = cells.filter(Boolean).length;
-  return { rows, cols, cells, numbers, entries, par: Math.max(180, letters * 9) };
+  return { rows, cols, cells, numbers, entries, par: Math.max(180, letters * (hard ? 12 : 9)) };
 }
 
 /** Indici delle caselle di una definizione. */

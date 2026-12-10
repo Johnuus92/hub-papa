@@ -30,3 +30,17 @@ export async function POST(req: Request) {
     return fail(e, 502);
   }
 }
+
+/** Elimina un evento di Google Calendar (uid = "idCalendario|idEvento", come restituito dall'elenco). */
+export async function DELETE(req: Request) {
+  try {
+    const u = await requireSignedIn(req);
+    const { uid } = (await req.json()) as { uid?: string };
+    const [cal, ev] = (uid ?? "").split("|");
+    if (!cal || !ev) throw new Error("Evento non valido");
+    await gapi(u, `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal)}/events/${encodeURIComponent(ev)}`, { method: "DELETE" });
+    return Response.json({ ok: true });
+  } catch (e) {
+    return fail(e, 502);
+  }
+}

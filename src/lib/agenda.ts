@@ -16,6 +16,10 @@ export interface AgendaItem {
   refId: string; // id dell'oggetto di origine
   done: boolean;
   discreet?: boolean; // scadenze generali: compaiono solo quando è il momento di avvisare
+  endTime?: string; // ora di fine (sul primo giorno, o l'unico)
+  endDate?: string; // ultimo giorno di un evento su più giorni
+  location?: string;
+  day?: [number, number]; // evento su più giorni: giorno n di m
 }
 
 const MONTHS_STEP: Record<Repeat, number> = { no: 0, settimanale: 0, mensile: 1, bimestrale: 2, trimestrale: 3, quadrimestrale: 4, semestrale: 6, annuale: 12, biennale: 24 };
@@ -70,7 +74,37 @@ export function agenda(state: HubState, from: Date, to: Date): AgendaItem[] {
         discreet: !!d.preset,
       });
     }
+    const span = d.endDate && d.endDate > d.date ? Math.round((parseIso(d.endDate).getTime() - parseIso(d.date).getTime()) / 86400000) : 0;
+    const skip = new Set(d.skip ?? []);
+    if (span > 0) {
+      // i giorni successivi di un evento lungo (il primo giorno è aggiunto più sotto, come sempre)
+      for (const occ of occurrences(d, new Date(from.getTime() - span * 86400000), to)) {
+        if (skip.has(occ)) continue;
+        for (let i = 1; i <= span; i++) {
+          const date = iso(new Date(parseIso(occ).getTime() + i * 86400000));
+          if (date < iso(from) || date > iso(to)) continue;
+          items.push({
+            key: `m:${d.id}:${occ}:${date}`,
+            source: d.kind === "promemoria" ? "promemoria" : "scadenza",
+            title: d.title,
+            date,
+            time: "",
+            amount: null,
+            sign: 0,
+            remindDays: null,
+            note: d.note,
+            refId: d.id,
+            done: d.done.includes(occ),
+            discreet: !!d.preset,
+            location: d.location,
+            endTime: i === span ? d.endTime : undefined,
+            day: [i + 1, span + 1],
+          });
+        }
+      }
+    }
     for (const date of occurrences(d, from, to)) {
+      if (skip.has(date)) continue;
       items.push({
         key: `s:${d.id}:${date}`,
         source: d.kind === "promemoria" ? "promemoria" : "scadenza",
@@ -84,6 +118,10 @@ export function agenda(state: HubState, from: Date, to: Date): AgendaItem[] {
         refId: d.id,
         done: d.done.includes(date),
         discreet: !!d.preset,
+        endTime: span ? undefined : d.endTime,
+        endDate: span ? d.endDate && iso(new Date(parseIso(date).getTime() + span * 86400000)) : undefined,
+        location: d.location,
+        day: span ? [1, span + 1] : undefined,
       });
     }
   }

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import EventDetail from "./EventDetail";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { iso, parseIso } from "@/lib/agenda";
@@ -43,6 +45,25 @@ export default function CalendarPage() {
   const [selected, setSelected] = useState(todayIso());
   const [refresh, setRefresh] = useState(0);
   const today = todayIso();
+  const params = useSearchParams();
+  const router = useRouter();
+  const openId = params.get("evento");
+  const closeDetail = () => router.replace("/calendario", { scroll: false });
+  // aperto da un link con il giorno: il calendario si posiziona lì
+  const [seenDay, setSeenDay] = useState<string | null>(null);
+  const linkDay = params.get("giorno");
+  if (linkDay && linkDay !== seenDay && /^\d{4}-\d{2}-\d{2}$/.test(linkDay)) {
+    setSeenDay(linkDay);
+    setAnchor(linkDay);
+    setSelected(linkDay);
+  }
+  const [googleMsg, setGoogleMsg] = useState("");
+  async function deleteGoogle(e: CalEvent) {
+    if (!e.googleUid) return;
+    const r = await apiFetch("/api/google/calendar/event", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ uid: e.googleUid }) });
+    setGoogleMsg(r.ok ? `«${e.title}» eliminato da Google Calendar.` : ((await r.json().catch(() => ({}))) as { error?: string }).error ?? "Non riesco a eliminarlo.");
+    setRefresh((x) => x + 1);
+  }
 
   const a = parseIso(anchor);
   const first = new Date(a.getFullYear(), a.getMonth(), 1, 12);
@@ -110,19 +131,26 @@ export default function CalendarPage() {
             {dayEvents.length === 0 ? <p className="text-muted">Niente in programma.</p> : (
               <ul className="flex flex-col gap-2">
                 {dayEvents.map((e) => (
-                  <li key={e.key} className="flex gap-2">
+                  <li key={e.key} className="group flex gap-2">
                     <span className="mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
-                    <div className={e.done ? "line-through opacity-60" : ""}>
+                    <div className={`min-w-0 flex-1 ${e.done ? "line-through opacity-60" : ""}`}>
                       <div className="font-medium">
                         {e.time && <span className="tabular-nums">{e.time}{e.end && `–${e.end}`} · </span>}
                         {e.href ? <Link href={e.href} className="hover:underline">{e.title}</Link> : e.title}
                       </div>
                       <div className="text-[0.85em] text-muted">{e.source}{e.detail ? ` · ${e.detail}` : ""}</div>
                     </div>
+                    {e.href?.startsWith("/calendario?evento=") && (
+                      <Link href={e.href} className="btn-icon h-8 w-8 shrink-0 opacity-60 hover:opacity-100" aria-label={`Apri o elimina ${e.title}`} title="Apri per modificare o eliminare">
+                        <Trash2 size={15} />
+                      </Link>
+                    )}
+                    {e.googleUid && <DeleteGoogle e={e} onDelete={deleteGoogle} />}
                   </li>
                 ))}
               </ul>
             )}
+            {googleMsg && <p className="mt-2 text-[0.88em]" role="status">{googleMsg}</p>}
             <NewEvent date={selected} />
           </section>
 
@@ -144,7 +172,23 @@ export default function CalendarPage() {
           <Feeds />
         </aside>
       </div>
+      {openId && <EventDetail id={openId} day={linkDay} onClose={closeDetail} />}
     </div>
+  );
+}
+
+/** Eliminare un evento di Google Calendar chiede una conferma (non si può annullare). */
+function DeleteGoogle({ e, onDelete }: { e: CalEvent; onDelete: (e: CalEvent) => void }) {
+  const [ask, setAsk] = useState(false);
+  return ask ? (
+    <span className="flex shrink-0 items-center gap-1 text-[0.82em]">
+      <button className="rounded-md bg-red-600 px-2 py-1 font-semibold text-white" onClick={() => onDelete(e)}>Elimina</button>
+      <button className="rounded-md px-2 py-1 hover:bg-hover" onClick={() => setAsk(false)}>No</button>
+    </span>
+  ) : (
+    <button className="btn-icon h-8 w-8 shrink-0 opacity-60 hover:opacity-100" onClick={() => setAsk(true)} aria-label={`Elimina ${e.title} da Google Calendar`} title="Elimina da Google Calendar">
+      <Trash2 size={15} />
+    </button>
   );
 }
 
@@ -276,6 +320,7 @@ function EventBlock({ e, tall = false }: { e: CalEvent; tall?: boolean }) {
 
 function NewEvent({ date }: { date: string }) {
   const { update } = useHub();
+  const router = useRouter();
   const { status } = useGoogleStatus();
   const [title, setTitle] = useState("");
   const [time, setTime] = useState("");
@@ -291,15 +336,17 @@ function NewEvent({ date }: { date: string }) {
       const d = await r.json();
       setMsg(r.ok ? "Aggiunto a Google Calendar." : d.error);
     } else {
+      const id = newId();
       update((s) => ({
         ...s,
         notifications: {
           ...s.notifications,
-          deadlines: [...s.notifications.deadlines, { id: newId(), title: title.trim(), kind: "promemoria", amount: null, date, time, repeat: "no", remindDays: 0, note: "", done: [], people }],
+          deadlines: [...s.notifications.deadlines, { id, title: title.trim(), kind: "promemoria", amount: null, date, time, repeat: "no", remindDays: 0, note: "", done: [], people }],
         },
       }));
-      setMsg(people.length ? "Aggiunto, e condiviso con le persone scelte." : "Aggiunto ai promemoria dell'hub.");
+      setMsg("");
       setPeople([]);
+      router.replace(`/calendario?evento=${id}&giorno=${date}`, { scroll: false });
     }
     setTitle("");
     setTime("");

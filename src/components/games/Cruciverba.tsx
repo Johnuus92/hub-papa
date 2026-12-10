@@ -47,7 +47,7 @@ export default function Cruciverba() {
           solved: true,
           attempts: null,
           seconds: secs,
-          share: `Mini cruciverba n° ${dayNumber(day)} · completato in ${fmtTime(secs)}${p.hints ? ` con ${p.hints} aiut${p.hints === 1 ? "o" : "i"}` : ""} ✏️`,
+          share: `Cruciverba del giorno n° ${dayNumber(day)} · completato in ${fmtTime(secs)}${p.hints ? ` con ${p.hints} aiut${p.hints === 1 ? "o" : "i"}` : ""} ✏️`,
         });
       }
     },

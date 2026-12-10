@@ -43,12 +43,16 @@ export default function GoogleCalendarSync() {
   const day = new Date().toISOString().slice(0, 10);
   const items = useMemo(() => {
     const now = new Date(day + "T12:00:00").getTime();
-    return agenda(state, new Date(now - 30 * 86400000), new Date(now + 365 * 86400000)).map((i) => ({
+    // i giorni successivi di un evento lungo non si copiano: l'evento su Google ha già la sua data di fine
+    return agenda(state, new Date(now - 30 * 86400000), new Date(now + 365 * 86400000)).filter((i) => !i.key.startsWith("m:")).map((i) => ({
       key: i.key,
       title: `${i.title}${i.amount != null ? ` (${i.sign < 0 ? "−" : i.sign > 0 ? "+" : ""}${formatEur(i.amount)})` : ""}`,
       date: i.date,
       time: i.time,
       description: [i.note, i.done ? "Fatto" : ""].filter(Boolean).join(" · "),
+      ...(i.endTime ? { endTime: i.endTime } : {}),
+      ...(i.endDate ? { endDate: i.endDate } : {}),
+      ...(i.location ? { location: i.location } : {}),
     }));
   }, [state, day]);
   const sig = useMemo(() => JSON.stringify(items), [items]);

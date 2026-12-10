@@ -7,6 +7,7 @@ export interface GoogleStatus {
   configured: boolean;
   connected: boolean;
   email: string | null;
+  drive?: boolean; // permesso per la cartella «Hub personale» su Google Drive
 }
 
 let cached: GoogleStatus | null = null;

@@ -8,6 +8,7 @@ import Meteo from "@/modules/Meteo";
 import SourceManager from "@/components/news/SourceManager";
 import PresetToggles from "@/components/notifications/PresetToggles";
 import ConnectGoogle from "@/components/google/ConnectGoogle";
+import DriveSync from "./DriveSync";
 import { ChannelAdder, MarketPicker, PodcastAdder } from "@/components/Onboarding";
 import type { FontScale, HubState, SearchEngine, Theme } from "@/lib/types";
 
@@ -20,6 +21,7 @@ const SECTIONS = [
   ["meteo", "Meteo"],
   ["scadenze", "Scadenze automatiche"],
   ["collegamenti", "Account Google"],
+  ["sincronizzazione", "Sincronizzazione"],
   ["dati", "Dati e backup"],
 ] as const;
 
@@ -173,6 +175,10 @@ export default function SettingsPage() {
 
           <Section id="collegamenti" title="Account Google" intro="Collega Gmail e Google Calendar per vederli nell'hub.">
             <ConnectGoogle what="la posta e il calendario" />
+          </Section>
+
+          <Section id="sincronizzazione" title="Sincronizzazione" intro="Dove finiscono calendario, attività, note e lista della spesa, oltre all'hub.">
+            <DriveSync />
           </Section>
 
           <Section id="dati" title="Dati e backup">

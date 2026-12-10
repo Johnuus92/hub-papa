@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/server/auth";
-import { getLink, googleConfigured, unlink } from "@/lib/server/google";
+import { DRIVE_SCOPE, getLink, googleConfigured, unlink } from "@/lib/server/google";
 import { fail } from "@/lib/server/respond";
 
 export async function GET(req: Request) {
@@ -7,7 +7,7 @@ export async function GET(req: Request) {
     const u = await requireUser(req);
     if (!u || !googleConfigured()) return Response.json({ configured: false, connected: false, email: null });
     const link = await getLink(u);
-    return Response.json({ configured: true, connected: !!link, email: link?.email ?? null });
+    return Response.json({ configured: true, connected: !!link, email: link?.email ?? null, drive: !!link?.scopes?.includes(DRIVE_SCOPE) });
   } catch (e) {
     return fail(e);
   }

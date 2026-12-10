@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { photoUrl, photoQueryUrl, type PhotoQuery } from "@/lib/games/wikiPhoto";
 import { dayNumber, normalizeAnswer, pickOfDay, pointsByAttempts } from "@/lib/games/daily";
 import { LUOGHI } from "@/lib/games/luoghi";
 import { useGame } from "@/lib/games/useGame";
@@ -16,6 +17,19 @@ const NAMES = LUOGHI.map((l) => l.name).sort((a, b) => a.localeCompare(b, "it"))
 export default function Foto() {
   const { day, progress, save, result, finish } = useGame<P>("foto", () => ({ guesses: [] }));
   const [imgErr, setImgErr] = useState(false);
+  // Se il nostro server non riesce a prendere la foto, la chiede direttamente il browser a Wikipedia.
+  const [direct, setDirect] = useState<string | null>(null);
+  const onImgError = () => {
+    if (direct || !place) return setImgErr(true);
+    fetch(photoQueryUrl(place.wiki), { headers: { Accept: "application/json" } })
+      .then((r) => (r.ok ? (r.json() as Promise<PhotoQuery>) : Promise.reject()))
+      .then((d) => {
+        const u = photoUrl(d);
+        if (u) setDirect(u);
+        else setImgErr(true);
+      })
+      .catch(() => setImgErr(true));
+  };
   const place = day ? pickOfDay(LUOGHI, "foto", day) : null;
   const guesses = progress?.guesses ?? [];
   const over = !!result;
@@ -55,7 +69,7 @@ export default function Foto() {
         <div className="relative flex aspect-[16/9] max-h-[52vh] w-full items-center justify-center overflow-hidden rounded-2xl bg-surface">
           {day && !imgErr ? (
             // eslint-disable-next-line @next/next/no-img-element -- immagine servita dal nostro server, già ridimensionata
-            <img src={`/api/giochi/foto?day=${day}`} alt={over ? place?.name ?? "" : "Luogo misterioso"} className="h-full w-full object-cover transition-[filter] duration-700" style={{ filter: `blur(${blur}px)`, transform: blur ? "scale(1.08)" : undefined }} onError={() => setImgErr(true)} />
+            <img src={direct ?? `/api/giochi/foto?day=${day}`} alt={over ? place?.name ?? "" : "Luogo misterioso"} className="h-full w-full object-cover transition-[filter] duration-700" style={{ filter: `blur(${blur}px)`, transform: blur ? "scale(1.08)" : undefined }} referrerPolicy="no-referrer" onError={onImgError} />
           ) : (
             <p className="p-6 text-center text-muted">{imgErr ? "La foto di oggi non si carica. Riprova più tardi." : "Carico la foto…"}</p>
           )}
