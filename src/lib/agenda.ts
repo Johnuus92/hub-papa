@@ -1,5 +1,6 @@
 import { upcomingCoupons, positions } from "./finance";
 import type { Deadline, HubState, Repeat } from "./types";
+import { nextDue } from "./work";
 
 /** Un evento dell'agenda dell'hub (scadenza, movimento futuro, cedola, promemoria). */
 export interface AgendaItem {
@@ -129,23 +130,34 @@ export function agenda(state: HubState, from: Date, to: Date): AgendaItem[] {
     }
   }
 
-  for (const r of state.reminders) {
-    if (!r.due) continue;
-    const date = r.due.slice(0, 10);
-    if (date < fromIso || date > toIso) continue;
-    items.push({
-      key: `r:${r.id}`,
-      source: "promemoria",
-      title: r.text,
-      date,
-      time: r.due.slice(11, 16),
-      amount: null,
-      sign: 0,
-      remindDays: 0,
-      note: "",
-      refId: r.id,
-      done: r.done,
-    });
+  // attività con una data (le ripetute: tutte le occorrenze future)
+  for (const t of state.work?.tasks ?? []) {
+    if (!t.due) continue;
+    const dates: string[] = [];
+    if (t.repeat === "no") dates.push(t.due);
+    else {
+      let d: string | null = t.due;
+      for (let i = 0; d && d <= toIso && i < 400; i++) {
+        dates.push(d);
+        d = nextDue(t, d);
+      }
+    }
+    for (const date of dates) {
+      if (date < fromIso || date > toIso) continue;
+      items.push({
+        key: `t:${t.id}:${date}`,
+        source: "promemoria",
+        title: t.title,
+        date,
+        time: t.time,
+        amount: null,
+        sign: 0,
+        remindDays: t.habit ? null : 0,
+        note: t.tags.join(", "),
+        refId: t.id,
+        done: t.status === "fatta" || t.history.includes(date),
+      });
+    }
   }
 
   return items.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));

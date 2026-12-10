@@ -62,7 +62,7 @@ export default function SettingsPage() {
 
   return (
     <div className="page">
-      <h1 className="mb-6 text-[1.8em] font-semibold">Impostazioni</h1>
+      <h1 className="page-title mb-6">Impostazioni</h1>
       <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
         <nav aria-label="Sezioni delle impostazioni" className="lg:sticky lg:top-24 lg:self-start">
           <ul className="flex gap-1 overflow-x-auto lg:flex-col">

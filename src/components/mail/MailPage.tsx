@@ -68,7 +68,7 @@ export default function MailPage() {
   return (
     <div className="page flex flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[1.8em] font-semibold">Posta{status?.connected && unread > 0 ? ` · ${unread} da leggere` : ""}</h1>
+        <h1 className="page-title">Posta{status?.connected && unread > 0 ? ` · ${unread} da leggere` : ""}</h1>
         {status?.connected && (
           <div className="flex gap-2">
             <a className="btn" href="https://mail.google.com/mail/u/0/#inbox?compose=new" target="_blank" rel="noopener noreferrer">✉️ Scrivi</a>

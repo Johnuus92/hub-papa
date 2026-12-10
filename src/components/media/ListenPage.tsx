@@ -15,7 +15,7 @@ export default function ListenPage() {
   return (
     <div className="page flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[1.8em] font-semibold">Podcast e audiolibri</h1>
+        <h1 className="page-title">Podcast e audiolibri</h1>
         <div className="flex flex-wrap gap-2" role="tablist">
           {([["podcast", "Podcast"], ["audiolibri", "Audiolibri"], ["spotify", "Spotify"]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={`chip ${tab === k ? "chip-active" : ""}`} onClick={() => setTab(k)}>{l}</button>

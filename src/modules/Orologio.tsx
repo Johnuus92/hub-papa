@@ -67,16 +67,16 @@ export default function Orologio() {
   });
 
   return (
-    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <div className="flex flex-col gap-4">
       <div>
         <div className="text-[2.5em] font-semibold leading-none tabular-nums">{time}</div>
         <div className="mt-1 capitalize text-muted">{date}</div>
       </div>
-      <ul className="grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-3">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-6 gap-y-1">
         {EXCHANGES.map((ex) => {
           const open = isOpen(ex, now);
           return (
-            <li key={ex.name} className="flex items-center gap-2">
+            <li key={ex.name} className="flex items-center gap-2 whitespace-nowrap">
               <span
                 className={`inline-block h-3 w-3 rounded-full ${open ? "bg-green-600" : "bg-gray-400"}`}
                 aria-hidden

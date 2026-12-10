@@ -19,11 +19,11 @@ export default function LoginScreen() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="card w-full max-w-md text-center">
+    <main className="flex min-h-screen items-center justify-center bg-frame px-4 text-foreground">
+      <div className="w-full max-w-md rounded-3xl bg-background p-8 text-center shadow-2xl">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.png" alt="" width={96} height={96} className="mx-auto mb-4 rounded-2xl" />
-        <h1 className="mb-2 text-[1.8em] font-semibold">Hub personale</h1>
+        <h1 className="mb-2 text-[2em] font-bold tracking-tight">Hub personale</h1>
         <p className="mb-6 text-muted">Mercati, portafogli, notizie, video e budget in un unico posto. Ogni persona ha i propri dati.</p>
         <button className="btn w-full gap-3 py-3 text-[1.05em]" onClick={go} disabled={busy}>
           <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden>

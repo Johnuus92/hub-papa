@@ -20,6 +20,57 @@ export interface Reminder {
   notified?: boolean;
 }
 
+/** Attività (stile lista di cose da fare): sottoattività, priorità, ripetizione, abitudini. */
+export interface Subtask {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export type TaskStatus = "da-fare" | "in-corso" | "fatta";
+export type Priority = 0 | 1 | 2 | 3; // nessuna, bassa, media, alta
+
+export interface Task {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  priority: Priority;
+  due: string | null; // YYYY-MM-DD
+  time: string; // HH:MM o ""
+  repeat: Repeat | "giornaliera";
+  habit: boolean; // abitudine: si conta la serie di giorni
+  history: string[]; // date (YYYY-MM-DD) in cui un'attività ripetuta è stata fatta
+  tags: string[];
+  subtasks: Subtask[];
+  note: string;
+  createdAt: number;
+  doneAt: number | null;
+  notified?: boolean;
+}
+
+/** Nota: testo in stile markdown con cartella, etichette e collegamenti. */
+export interface NoteDoc {
+  id: string;
+  title: string;
+  icon: string; // emoji
+  folder: string; // "" = nessuna cartella
+  tags: string[];
+  body: string;
+  date: string | null; // collegata a un giorno del calendario
+  assetId: string | null; // collegata a un titolo del portafoglio
+  pinned: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface Workspace {
+  tasks: Task[];
+  notes: NoteDoc[];
+  folders: string[];
+  tagColors: Record<string, string>;
+  migrated: boolean; // promemoria e appunti vecchi già convertiti
+}
+
 export type TxnKind = "entrata" | "spesa";
 
 export interface BudgetCategory {
@@ -237,6 +288,7 @@ export interface HubState {
   links: QuickLink[];
   reminders: Reminder[];
   notes: string;
+  work: Workspace;
   budget: BudgetData;
   news: NewsData;
   media: MediaData;

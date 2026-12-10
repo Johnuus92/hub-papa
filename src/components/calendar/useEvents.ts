@@ -1,0 +1,98 @@
+"use client";
+
+import { useMemo } from "react";
+import { useHub } from "@/lib/store";
+import { agenda, iso } from "@/lib/agenda";
+import { useMultiJson } from "@/lib/fetcher";
+import { useGoogleStatus } from "@/lib/google-client";
+import { formatEur } from "@/lib/budget";
+import type { IcsEvent } from "@/lib/ics";
+
+export interface CalEvent {
+  key: string;
+  title: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM o ""
+  end: string; // HH:MM o ""
+  source: string;
+  kind: "attivita" | "nota" | "hub" | "esterno";
+  color: string;
+  detail?: string;
+  refId?: string;
+  done?: boolean;
+  important?: boolean;
+  href?: string;
+}
+
+export const HUB_COLORS: Record<string, string> = { scadenza: "#ec4647", budget: "#f47230", cedola: "#008a17", promemoria: "#6a4ce2", attivita: "#3b82f6", nota: "#a16207" };
+export const FEED_COLORS = ["#257de0", "#00b894", "#ee7fac", "#f2a600"];
+
+const hm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+function toLocal(e: IcsEvent): { date: string; time: string; end: string } {
+  if (e.allDay) return { date: e.start.slice(0, 10), time: "", end: "" };
+  const s = new Date(e.start);
+  const en = e.end ? new Date(e.end) : null;
+  return { date: iso(s), time: hm(s), end: en && iso(en) === iso(s) ? hm(en) : "" };
+}
+
+/** Tutto ciò che c'è in calendario tra `from` e `to`: hub (scadenze, attività, note) + calendari esterni + Google. */
+export function useCalendarEvents(from: Date, to: Date, refresh = 0) {
+  const { state } = useHub();
+  const { status } = useGoogleStatus();
+  const fromIso = iso(from);
+  const toIso = iso(to);
+  const range = `from=${fromIso}&to=${iso(new Date(to.getTime() + 86400000))}`;
+
+  const entries = useMemo(() => {
+    const e = state.calendar.feeds.map((f) => ({ key: f.id, url: `/api/ics?url=${encodeURIComponent(f.url)}&${range}` }));
+    if (status?.connected) e.push({ key: "google", url: `/api/google/calendar?${range}` });
+    return e;
+  }, [state.calendar.feeds, status?.connected, range]);
+  const ext = useMultiJson<(IcsEvent & { calendar?: string; color?: string | null })[]>(entries, refresh);
+
+  const events = useMemo(() => {
+    const tasks = new Map(state.work.tasks.map((t) => [t.id, t]));
+    const out: CalEvent[] = agenda(state, new Date(fromIso + "T00:00:00"), new Date(toIso + "T23:59:59")).map((i) => {
+      const task = i.key.startsWith("t:") ? tasks.get(i.refId) : undefined;
+      return {
+        key: i.key,
+        title: `${i.title}${i.amount != null ? ` ${i.sign < 0 ? "−" : "+"}${formatEur(i.amount)}` : ""}`,
+        date: i.date,
+        time: i.time,
+        end: "",
+        source: task ? (task.habit ? "Abitudine" : "Attività") : { scadenza: "Scadenza", budget: "Budget", cedola: "Cedola", promemoria: "Promemoria" }[i.source],
+        kind: task ? "attivita" : "hub",
+        color: task ? HUB_COLORS.attivita : HUB_COLORS[i.source],
+        detail: i.note,
+        refId: i.refId,
+        done: i.done,
+        important: task ? task.priority >= 2 : i.source === "scadenza" && !i.discreet,
+        href: task ? `/attivita?id=${task.id}` : "/notifiche",
+      } satisfies CalEvent;
+    });
+    for (const n of state.work.notes) {
+      if (!n.date || n.date < fromIso || n.date > toIso) continue;
+      out.push({ key: `n:${n.id}`, title: `${n.icon} ${n.title || "Senza titolo"}`, date: n.date, time: "", end: "", source: "Nota", kind: "nota", color: HUB_COLORS.nota, refId: n.id, href: `/note?id=${n.id}` });
+    }
+    state.calendar.feeds.forEach((f, idx) => {
+      for (const e of ext.results[f.id] ?? []) {
+        out.push({ key: `${f.id}:${e.uid}`, title: e.title, ...toLocal(e), source: f.name, kind: "esterno", color: f.color || FEED_COLORS[idx % FEED_COLORS.length], detail: e.location });
+      }
+    });
+    for (const e of ext.results.google ?? []) {
+      // gli eventi che l'hub stesso copia su Google non vanno mostrati due volte
+      if (e.calendar === "Hub personale") continue;
+      out.push({ key: `g:${e.uid}`, title: e.title, ...toLocal(e), source: e.calendar ?? "Google", kind: "esterno", color: e.color ?? "#257de0", detail: e.location });
+    }
+    return out.sort((a, b) => (a.date + (a.time || "00:00")).localeCompare(b.date + (b.time || "00:00")));
+  }, [state, ext.results, fromIso, toIso]);
+
+  const byDay = useMemo(() => {
+    const m = new Map<string, CalEvent[]>();
+    for (const e of events) m.set(e.date, [...(m.get(e.date) ?? []), e]);
+    return m;
+  }, [events]);
+
+  return { events, byDay, loading: ext.loading, errors: ext.errors };
+}

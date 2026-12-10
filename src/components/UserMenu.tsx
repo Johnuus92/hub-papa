@@ -45,7 +45,7 @@ export default function UserMenu({ name, email, avatar, onSignOut }: { name: str
   return (
     <div ref={ref} className="relative shrink-0">
       <button
-        className={`flex h-10 items-center gap-2 rounded-lg pl-1 pr-2 hover:bg-hover ${open ? "bg-hover" : ""}`}
+        className={`flex h-10 items-center gap-2 rounded-full pl-1 pr-3 text-frame-fg hover:bg-frame-hover ${open ? "bg-frame-hover" : ""}`}
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -58,10 +58,10 @@ export default function UserMenu({ name, email, avatar, onSignOut }: { name: str
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-[0.8em] font-semibold text-white">{initials || "?"}</span>
         )}
         <span className="hidden max-w-44 truncate font-medium md:inline">{name}</span>
-        <span aria-hidden className="text-muted">▾</span>
+        <span aria-hidden className="text-frame-muted">▾</span>
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-12 w-72 overflow-hidden rounded-xl border border-line bg-surface shadow-xl">
+        <div role="menu" className="absolute right-0 top-12 z-50 w-72 overflow-hidden rounded-2xl border border-line bg-background text-foreground shadow-2xl">
           <div className="border-b border-line px-4 py-3">
             <div className="truncate font-semibold">{name}</div>
             {email && <div className="truncate text-[0.85em] text-muted">{email}</div>}

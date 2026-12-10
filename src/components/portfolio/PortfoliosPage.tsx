@@ -49,7 +49,7 @@ export default function PortfoliosPage() {
   return (
     <div className="page flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[1.8em] font-semibold">Portafogli</h1>
+        <h1 className="page-title">Portafogli</h1>
         <div className="flex flex-wrap items-center gap-2">
           <select className="input w-auto" value={current ? sel : "tutti"} onChange={(e) => setSel(e.target.value)} aria-label="Portafoglio">
             <option value="tutti">Tutti i portafogli</option>

@@ -93,9 +93,9 @@ export const MODULES: Record<string, ModuleDef> = {
     Component: Posta,
   },
   promemoria: {
-    title: "Promemoria",
-    description: "Cose da fare con data, ora e avviso",
-    icon: "⏰",
+    title: "Attività di oggi",
+    description: "Cose da fare oggi e scadute, con inserimento veloce",
+    icon: "✅",
     defaultSize: "piccolo",
     Component: Promemoria,
   },
@@ -121,8 +121,8 @@ export const MODULES: Record<string, ModuleDef> = {
     Component: BudgetMese,
   },
   note: {
-    title: "Appunti",
-    description: "Note veloci salvate automaticamente",
+    title: "Note",
+    description: "Note fissate e modificate di recente",
     icon: "📝",
     defaultSize: "piccolo",
     Component: Note,

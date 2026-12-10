@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  Bell, BriefcaseBusiness, CalendarDays, ChartCandlestick, Headphones, Mail, Newspaper, NotebookPen,
+  PanelLeft, Search, Settings, SquareCheckBig, SquarePlay, Sun, Wallet, type LucideIcon,
+} from "lucide-react";
 import { useHub } from "@/lib/store";
 import { PlayerProvider, usePlayer } from "@/lib/player";
 import PlayerDock from "./PlayerDock";
@@ -10,22 +14,41 @@ import MediaWatcher from "./MediaWatcher";
 import LoginScreen from "./LoginScreen";
 import Onboarding from "./Onboarding";
 import UserMenu from "./UserMenu";
+import QuickLauncher, { openLauncher } from "./launcher/QuickLauncher";
 import DeadlineWatcher from "./notifications/DeadlineWatcher";
 import GoogleCalendarSync from "./calendar/GoogleCalendarSync";
 import { useNotifications } from "./notifications/useNotifications";
 
 const FONT_SIZES = { normale: "16px", grande: "18px", "molto-grande": "21px" } as const;
 
-const NAV = [
-  { href: "/", label: "Home" },
-  { href: "/borsa", label: "Borsa" },
-  { href: "/portafogli", label: "Portafogli" },
-  { href: "/notizie", label: "Notizie" },
-  { href: "/video", label: "Video" },
-  { href: "/ascolta", label: "Podcast e audiolibri" },
-  { href: "/budget", label: "Budget" },
-  { href: "/calendario", label: "Calendario" },
-  { href: "/posta", label: "Posta" },
+type NavItem = { href: string; label: string; Icon: LucideIcon; badge?: boolean };
+const NAV: { title?: string; items: NavItem[] }[] = [
+  {
+    items: [
+      { href: "/", label: "Oggi", Icon: Sun },
+      { href: "/calendario", label: "Calendario", Icon: CalendarDays },
+      { href: "/attivita", label: "Attività", Icon: SquareCheckBig },
+      { href: "/note", label: "Note", Icon: NotebookPen },
+      { href: "/notifiche", label: "Notifiche", Icon: Bell, badge: true },
+    ],
+  },
+  {
+    title: "Finanza",
+    items: [
+      { href: "/borsa", label: "Borsa", Icon: ChartCandlestick },
+      { href: "/portafogli", label: "Portafogli", Icon: BriefcaseBusiness },
+      { href: "/budget", label: "Budget", Icon: Wallet },
+    ],
+  },
+  {
+    title: "Informazione",
+    items: [
+      { href: "/notizie", label: "Notizie", Icon: Newspaper },
+      { href: "/video", label: "Video", Icon: SquarePlay },
+      { href: "/ascolta", label: "Podcast e audiolibri", Icon: Headphones },
+      { href: "/posta", label: "Posta", Icon: Mail },
+    ],
+  },
 ];
 
 export default function AppShell({ children }: { children: ReactNode }) {
@@ -40,6 +63,8 @@ function Shell({ children }: { children: ReactNode }) {
   const { item } = usePlayer();
   const { state, ready, authStatus, session, signOut } = useHub();
   const path = usePathname();
+  const [sidebar, setSidebar] = useState(true);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -47,9 +72,17 @@ function Shell({ children }: { children: ReactNode }) {
     root.style.fontSize = FONT_SIZES[state.settings.fontScale];
   }, [state.settings.theme, state.settings.fontScale]);
 
+  // chiude la barra laterale su schermi piccoli quando si cambia pagina
+  const [lastPath, setLastPath] = useState(path);
+  if (lastPath !== path) {
+    setLastPath(path);
+    setMobileOpen(false);
+  }
+
   if (authStatus === "verifica") return null;
   // pagine pubbliche (richieste da Google per la schermata di consenso)
-  if (path === "/privacy" || path === "/termini") return <main className="mx-auto max-w-3xl px-4 py-8">{children}</main>;
+  if (path === "/privacy" || path === "/termini")
+    return <main className="mx-auto min-h-screen max-w-3xl bg-background px-4 py-8 text-foreground">{children}</main>;
   if (authStatus === "ospite") return <LoginScreen />;
 
   const user = session?.user;
@@ -57,59 +90,103 @@ function Shell({ children }: { children: ReactNode }) {
   const avatar = user?.user_metadata?.avatar_url as string | undefined;
 
   return (
-    <>
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1920px] items-center gap-4 px-5 md:px-8 xl:gap-8 xl:px-12">
-          <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Hub personale, pagina iniziale">
+    <div className="flex h-screen flex-col overflow-hidden bg-frame text-frame-fg">
+      <header className="flex h-14 shrink-0 items-center gap-3 px-3">
+        <div className={`flex shrink-0 items-center gap-2 ${sidebar ? "lg:w-[236px]" : ""}`}>
+          <button
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-frame-hover text-frame-muted hover:text-frame-fg"
+            onClick={() => (window.matchMedia("(min-width: 1024px)").matches ? setSidebar((s) => !s) : setMobileOpen((o) => !o))}
+            aria-label="Mostra o nascondi il menu"
+          >
+            <PanelLeft size={18} />
+          </button>
+          <Link href="/" className="flex items-center gap-2" aria-label="Hub personale, oggi">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="" width={36} height={36} className="rounded-lg" />
-            <span className="hidden text-[1.1em] font-semibold tracking-tight 2xl:inline">Hub personale</span>
+            <img src="/logo.png" alt="" width={30} height={30} className="rounded-lg" />
+            <span className="hidden font-semibold tracking-tight sm:inline">Hub personale</span>
           </Link>
-          <nav className="min-w-0 flex-1" aria-label="Sezioni">
-            <ul className="flex h-16 items-stretch gap-0.5 overflow-x-auto">
-              {NAV.map((n) => {
-                const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
-                return (
-                  <li key={n.href} className="flex">
-                    <Link
-                      href={n.href}
-                      aria-current={active ? "page" : undefined}
-                      className={`flex items-center whitespace-nowrap border-b-2 px-3 font-medium ${active ? "border-primary text-primary" : "border-transparent text-foreground/80 hover:bg-hover hover:text-foreground"}`}
-                    >
-                      {n.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-          {ready && <Bell active={path.startsWith("/notifiche")} />}
+        </div>
+        <div className="flex min-w-0 flex-1 justify-center">
+          <button
+            onClick={openLauncher}
+            className="flex h-10 w-full max-w-xl items-center gap-2 rounded-full bg-frame-hover px-4 text-frame-muted hover:text-frame-fg"
+            aria-label="Cerca o crea qualsiasi cosa"
+          >
+            <Search size={17} />
+            <span className="flex-1 truncate text-left">Cerca o crea qualsiasi cosa…</span>
+            <kbd className="hidden rounded-md bg-frame px-1.5 py-0.5 text-[0.75em] sm:inline">Ctrl K</kbd>
+          </button>
+        </div>
+        <div className="shrink-0">
           <UserMenu name={name || state.settings.userName || "Utente"} email={user?.email ?? ""} avatar={avatar} onSignOut={user ? signOut : undefined} />
         </div>
       </header>
-      <div className={item ? "pb-80" : undefined}>{ready ? children : null}</div>
+
+      <div className="flex min-h-0 flex-1">
+        {mobileOpen && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setMobileOpen(false)} />}
+        <aside
+          className={`z-40 w-[248px] shrink-0 overflow-y-auto px-3 pb-4 ${
+            mobileOpen ? "fixed bottom-0 left-0 top-14 bg-frame" : "hidden"
+          } ${sidebar ? "lg:static lg:block" : "lg:hidden"}`}
+          aria-label="Sezioni"
+        >
+          {ready && <SideNav path={path} />}
+        </aside>
+        <main id="contenuto" className={`mb-2 mr-2 min-w-0 flex-1 overflow-y-auto rounded-2xl bg-background text-foreground ${sidebar ? "ml-2 lg:ml-0" : "ml-2"}`}>
+          <div className={item ? "pb-80" : undefined}>{ready ? children : null}</div>
+        </main>
+      </div>
+
       {ready && <MediaWatcher />}
       {ready && <DeadlineWatcher />}
       {ready && authStatus === "connesso" && <GoogleCalendarSync />}
+      {ready && <QuickLauncher />}
       {ready && !state.settings.onboarded && !path.startsWith("/google") && <Onboarding onClose={() => {}} />}
       <PlayerDock />
-    </>
+    </div>
   );
 }
 
-function Bell({ active }: { active: boolean }) {
+function SideNav({ path }: { path: string }) {
   const { count } = useNotifications();
   return (
-    <Link
-      href="/notifiche"
-      className={`relative inline-flex h-10 items-center gap-1.5 rounded-lg px-3 ${active ? "bg-primary/10 text-primary" : "hover:bg-hover"}`}
-      aria-label={`Notifiche${count ? `, ${count} da vedere` : ""}`}
-    >
-      <span aria-hidden>🔔</span>
-      <span className="hidden 2xl:inline">Notifiche</span>
-      {count > 0 && (
-        <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-critical px-1 text-center text-[0.7em] font-bold text-white">{count > 99 ? "99+" : count}</span>
-      )}
-    </Link>
+    <nav className="flex flex-col gap-5 pt-1">
+      {NAV.map((g, gi) => (
+        <div key={gi}>
+          {g.title && <div className="mb-1 px-3 text-[0.78em] font-medium text-frame-muted">{g.title}</div>}
+          <ul className="flex flex-col gap-0.5">
+            {g.items.map(({ href, label, Icon, badge }) => {
+              const active = href === "/" ? path === "/" : path.startsWith(href);
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2 ${active ? "bg-frame-hover font-semibold text-frame-fg" : "text-frame-muted hover:bg-frame-hover hover:text-frame-fg"}`}
+                  >
+                    <Icon size={18} className={active && href === "/" ? "text-accent" : ""} />
+                    <span className="flex-1 truncate">{label}</span>
+                    {badge && count > 0 && (
+                      <span className="min-w-5 rounded-full bg-accent px-1.5 text-center text-[0.72em] font-bold text-white">{count > 99 ? "99+" : count}</span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+      <ul className="border-t border-frame-line pt-3">
+        <li>
+          <Link
+            href="/impostazioni"
+            className={`flex items-center gap-3 rounded-xl px-3 py-2 ${path.startsWith("/impostazioni") ? "bg-frame-hover font-semibold text-frame-fg" : "text-frame-muted hover:bg-frame-hover hover:text-frame-fg"}`}
+          >
+            <Settings size={18} />
+            Impostazioni
+          </Link>
+        </li>
+      </ul>
+    </nav>
   );
 }

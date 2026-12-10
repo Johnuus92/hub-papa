@@ -9,6 +9,7 @@ import { isDue, parseIso, type AgendaItem } from "@/lib/agenda";
 import { useNotifications } from "./useNotifications";
 import DeadlineForm, { REPEATS } from "./DeadlineForm";
 import CasaFisco from "./CasaFisco";
+import { completeTask } from "@/lib/work";
 
 const ICON: Record<AgendaItem["source"], string> = { scadenza: "📅", budget: "💶", cedola: "🏦", promemoria: "⏰" };
 
@@ -30,8 +31,8 @@ export default function NotificationsPage() {
 
   const markDone = (it: AgendaItem) =>
     update((s) => {
-      if (it.source === "promemoria" && it.key.startsWith("r:"))
-        return { ...s, reminders: s.reminders.map((r) => (r.id === it.refId ? { ...r, done: true } : r)) };
+      if (it.key.startsWith("t:"))
+        return { ...s, work: { ...s.work, tasks: s.work.tasks.map((t) => (t.id === it.refId ? completeTask(t, it.date) : t)) } };
       if (it.key.startsWith("s:"))
         return {
           ...s,
@@ -61,7 +62,7 @@ export default function NotificationsPage() {
   return (
     <div className="page flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[1.8em] font-semibold">Notifiche</h1>
+        <h1 className="page-title">Notifiche</h1>
         <div className="flex gap-2" role="tablist">
           <button role="tab" aria-selected={tab === "avvisi"} className={`chip ${tab === "avvisi" ? "chip-active" : ""}`} onClick={() => setTab("avvisi")}>Avvisi</button>
           <button role="tab" aria-selected={tab === "scadenze"} className={`chip ${tab === "scadenze" ? "chip-active" : ""}`} onClick={() => setTab("scadenze")}>Le mie scadenze ({state.notifications.deadlines.filter((d) => !d.preset).length})</button>

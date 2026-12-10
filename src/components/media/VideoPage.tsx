@@ -11,7 +11,7 @@ export default function VideoPage() {
   return (
     <div className="page flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[1.8em] font-semibold">Video</h1>
+        <h1 className="page-title">Video</h1>
         <button className="btn py-1" onClick={() => setRefresh((r) => r + 1)} disabled={media.loading}>{media.loading ? "Aggiorno…" : "Aggiorna"}</button>
       </header>
       <p className="text-muted">{PLAYER_HINT}</p>

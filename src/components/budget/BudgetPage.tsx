@@ -42,7 +42,7 @@ export default function BudgetPage() {
   return (
     <div className="page flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[1.8em] font-semibold">Budget familiare</h1>
+        <h1 className="page-title">Budget familiare</h1>
         <div className="flex gap-2" role="tablist" aria-label="Vista">
           {(["mese", "anno", "categorie"] as const).map((v) => (
             <button key={v} role="tab" aria-selected={view === v} className={`chip ${view === v ? "chip-active" : ""}`} onClick={() => setView(v)}>

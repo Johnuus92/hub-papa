@@ -1,33 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import TodayHero from "@/components/today/TodayHero";
 import { useHub } from "@/lib/store";
 import { MODULES } from "@/modules/registry";
 import Link from "next/link";
 
-function greeting(name: string) {
-  const h = new Date().getHours();
-  const base = h < 13 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera";
-  return name ? `${base}, ${name}` : base;
-}
-
 export default function Dashboard() {
   const { state } = useHub();
-  const [hello, setHello] = useState("");
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- dipende dall'ora locale
-    setHello(greeting(state.settings.userName));
-  }, [state.settings.userName]);
-
-
   const visible = state.layout.filter((s) => s.visible && MODULES[s.id]);
 
   return (
     <div className="page">
-      <header className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-[1.8em] font-semibold">{hello}</h1>
-        <Link href="/impostazioni#riquadri" className="btn">⚙️ Personalizza la pagina</Link>
+      <TodayHero />
+      <header className="mt-10 mb-4 flex items-center justify-between gap-4">
+        <h2 className="text-[1.4em] font-bold tracking-tight">I tuoi riquadri</h2>
+        <Link href="/impostazioni#riquadri" className="btn">Personalizza</Link>
       </header>
 
       {visible.length === 0 ? (

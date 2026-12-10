@@ -43,7 +43,7 @@ export default function PlayerDock() {
   return (
     <aside
       aria-label="Lettore"
-      className="fixed bottom-4 right-4 z-40 overflow-hidden rounded-xl border border-line bg-surface shadow-2xl"
+      className="fixed bottom-4 right-4 z-40 overflow-hidden rounded-2xl border border-line bg-background shadow-2xl"
       style={{ width }}
     >
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">

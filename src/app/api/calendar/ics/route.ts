@@ -1,3 +1,4 @@
+import { migrateWork } from "@/lib/work";
 import { createClient } from "@supabase/supabase-js";
 import { agenda } from "@/lib/agenda";
 import { buildIcs, type IcsEvent } from "@/lib/ics";
@@ -19,14 +20,15 @@ export async function GET(req: Request) {
   if (error || !data) return new Response("Calendario non trovato", { status: 404 });
 
   const saved = data as Partial<HubState>;
-  const state: HubState = {
+  const state: HubState = migrateWork({
     ...DEFAULT_STATE,
     ...saved,
     budget: { ...DEFAULT_STATE.budget, ...saved.budget },
     notifications: { ...DEFAULT_STATE.notifications, ...saved.notifications },
     portfolios: { ...DEFAULT_STATE.portfolios, ...saved.portfolios },
     reminders: saved.reminders ?? [],
-  };
+    work: { ...DEFAULT_STATE.work, ...saved.work },
+  } as HubState);
   const now = Date.now();
   const items = agenda(state, new Date(now - 60 * 86400000), new Date(now + 400 * 86400000));
   const eur = (n: number) => n.toLocaleString("it-IT", { style: "currency", currency: "EUR" });

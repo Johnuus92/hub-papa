@@ -60,7 +60,7 @@ export default function BorsaPage() {
   return (
     <div className="page flex flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[1.8em] font-semibold">Borsa e analisi tecnica</h1>
+        <h1 className="page-title">Borsa e analisi tecnica</h1>
         <div className="flex flex-wrap items-center gap-2">
           <select className="input w-auto" value={m.style} onChange={(e) => set({ style: e.target.value })} aria-label="Tipo di grafico">
             {STYLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}

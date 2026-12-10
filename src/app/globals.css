@@ -1,33 +1,49 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f3f5f8;
-  --surface: #ffffff;
-  --foreground: #1a1d23;
-  --muted: #5b6472;
-  --line: #d9dee6;
-  --hover: #eef2f7;
-  --primary: #1d4ed8;
+  /* cornice scura (barra laterale e barra in alto), come Woday */
+  --frame: #131315;
+  --frame-fg: #ececee;
+  --frame-muted: #9a9aa2;
+  --frame-hover: #26262a;
+  --frame-line: #2a2a2e;
+  /* pannelli chiari */
+  --background: #fbfaf8;
+  --surface: #f3f2ef;
+  --field: #ffffff;
+  --foreground: #18181b;
+  --muted: #74747c;
+  --line: #e6e4df;
+  --hover: #ebe9e5;
+  --primary: #16a34a;
   --primary-fg: #ffffff;
+  --accent: #f04a24;
   --series-1: #257de0;
   --series-2: #f47230;
   --series-3: #00b894;
-  --critical: #c62828;
+  --critical: #e5372b;
 }
 
 [data-theme="scuro"] {
-  --background: #0f1218;
-  --surface: #181c24;
-  --foreground: #e8eaee;
-  --muted: #9aa3b2;
-  --line: #2c3340;
-  --hover: #222834;
-  --primary: #3b82f6;
+  --frame: #0b0b0c;
+  --frame-fg: #ececee;
+  --frame-muted: #8e8e96;
+  --frame-hover: #1f1f23;
+  --frame-line: #232327;
+  --background: #17171a;
+  --surface: #222226;
+  --field: #1b1b1f;
+  --foreground: #f2f2f4;
+  --muted: #a1a1aa;
+  --line: #303036;
+  --hover: #2b2b30;
+  --primary: #1fa855;
   --primary-fg: #ffffff;
+  --accent: #ff5a36;
   --series-1: #338ced;
   --series-2: #e76624;
   --series-3: #00a888;
-  --critical: #ef5350;
+  --critical: #ff5a4f;
 }
 
 @theme inline {
@@ -38,45 +54,65 @@
   --color-line: var(--line);
   --color-hover: var(--hover);
   --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
   --color-series-3: var(--series-3);
   --color-critical: var(--critical);
+  --color-frame: var(--frame);
+  --color-frame-fg: var(--frame-fg);
+  --color-frame-muted: var(--frame-muted);
+  --color-frame-hover: var(--frame-hover);
+  --color-frame-line: var(--frame-line);
+  --color-field: var(--field);
+  --color-accent: var(--accent);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
-  background: var(--background);
+  background: var(--frame);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   line-height: 1.5;
 }
 
 @layer components {
-  /* contenitore di pagina: larghezza da sito web, con margini laterali */
+  /* contenitore di pagina dentro il pannello */
   .page {
-    @apply mx-auto w-full max-w-[1920px] px-5 py-6 md:px-8 xl:px-12;
+    @apply mx-auto w-full max-w-[1800px] px-6 py-7 md:px-10;
+  }
+  .page-title {
+    @apply text-[2.1em] font-bold leading-tight tracking-tight;
   }
   .card {
-    @apply rounded-xl border border-line bg-surface p-5 shadow-sm;
+    @apply rounded-2xl bg-surface p-5;
   }
   .input {
-    @apply rounded-lg border border-line bg-surface px-3 py-2 text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/30;
+    @apply rounded-xl border border-line bg-field px-3 py-2 text-foreground outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/25;
   }
   .btn {
-    @apply inline-flex items-center justify-center rounded-lg border border-line bg-surface px-4 py-2 font-medium hover:bg-hover focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full border border-transparent bg-hover px-4 py-2 font-medium text-foreground hover:brightness-95 focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-40;
   }
   .btn-primary {
-    @apply border-primary bg-primary text-white hover:bg-primary/90;
+    @apply bg-primary text-primary-fg hover:brightness-110;
   }
   .btn-icon {
-    @apply inline-flex h-8 w-8 items-center justify-center rounded-md border border-line bg-surface hover:bg-hover disabled:opacity-30;
+    @apply inline-flex h-8 w-8 items-center justify-center rounded-full bg-hover hover:brightness-95 disabled:opacity-30;
   }
   .chip {
-    @apply rounded-full border border-line px-3 py-1 hover:bg-hover;
+    @apply rounded-full bg-hover px-3 py-1 text-[0.95em] hover:brightness-95;
   }
   .chip-active {
-    @apply border-primary bg-primary text-white hover:bg-primary/90;
+    @apply bg-foreground text-background hover:brightness-110;
   }
+  .tag {
+    @apply inline-flex items-center rounded-md px-1.5 py-0.5 text-[0.75em] font-medium;
+  }
+}
+
+/* finestre sopra la cornice scura: testo dei pannelli */
+[role="dialog"],
+aside[aria-label="Lettore"] {
+  color: var(--foreground);
 }

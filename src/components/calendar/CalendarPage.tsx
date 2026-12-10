@@ -1,148 +1,107 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
-import { agenda, iso, parseIso } from "@/lib/agenda";
+import { iso, parseIso } from "@/lib/agenda";
 import { apiFetch } from "@/lib/apiFetch";
-import { useMultiJson } from "@/lib/fetcher";
 import { useGoogleStatus } from "@/lib/google-client";
-import { formatEur, todayIso } from "@/lib/budget";
-import type { IcsEvent } from "@/lib/ics";
+import { todayIso } from "@/lib/budget";
 import ConnectGoogle from "@/components/google/ConnectGoogle";
 import { useCalendarSync } from "./GoogleCalendarSync";
-
-interface CalEvent {
-  key: string;
-  title: string;
-  date: string; // YYYY-MM-DD
-  time: string;
-  source: string;
-  color: string;
-  detail?: string;
-}
+import { FEED_COLORS, useCalendarEvents, type CalEvent } from "./useEvents";
 
 const WEEKDAYS = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
-const HUB_COLORS: Record<string, string> = { scadenza: "#ec4647", budget: "#f47230", cedola: "#008a17", promemoria: "#6a4ce2" };
-const FEED_COLORS = ["#257de0", "#00b894", "#ee7fac", "#f2a600"];
+type View = "mese" | "settimana" | "3giorni";
+const VIEWS: { id: View; label: string }[] = [
+  { id: "mese", label: "Mese" },
+  { id: "settimana", label: "Settimana" },
+  { id: "3giorni", label: "3 giorni" },
+];
+const HOUR_PX = 52;
 
-function toLocal(e: IcsEvent): { date: string; time: string } {
-  if (e.allDay) return { date: e.start.slice(0, 10), time: "" };
-  const d = e.start.endsWith("Z") || /[+-]\d{2}:\d{2}$/.test(e.start) ? new Date(e.start) : new Date(e.start);
-  return { date: iso(d), time: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` };
-}
+const addDays = (d: Date, n: number) => {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+};
+const mondayOf = (d: Date) => addDays(d, -((d.getDay() + 6) % 7));
+const minutes = (t: string) => {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + (m || 0);
+};
 
 export default function CalendarPage() {
-  const { state, update, cloudEnabled } = useHub();
+  const { state } = useHub();
   const { status } = useGoogleStatus();
   const sync = useCalendarSync();
-  const [month, setMonth] = useState(() => todayIso().slice(0, 7));
+  const [view, setView] = useState<View>("mese");
+  const [anchor, setAnchor] = useState(todayIso()); // giorno di riferimento della vista
   const [selected, setSelected] = useState(todayIso());
   const [refresh, setRefresh] = useState(0);
+  const today = todayIso();
 
-  const [y, m] = month.split("-").map(Number);
-  const first = new Date(y, m - 1, 1, 12);
-  const gridStart = new Date(first);
-  gridStart.setDate(1 - ((first.getDay() + 6) % 7));
-  const days = Array.from({ length: 42 }, (_, i) => {
-    const d = new Date(gridStart);
-    d.setDate(gridStart.getDate() + i);
-    return d;
-  });
-  const from = days[0];
-  const to = days[41];
-  const range = `from=${iso(from)}&to=${iso(new Date(to.getTime() + 86400000))}`;
-
-  const entries = useMemo(() => {
-    const e = state.calendar.feeds.map((f) => ({ key: f.id, url: `/api/ics?url=${encodeURIComponent(f.url)}&${range}` }));
-    if (status?.connected) e.push({ key: "google", url: `/api/google/calendar?${range}` });
-    return e;
-  }, [state.calendar.feeds, status?.connected, range]);
-  const ext = useMultiJson<(IcsEvent & { calendar?: string; color?: string | null })[]>(entries, refresh);
-
-  const events = useMemo(() => {
-    const out: CalEvent[] = agenda(state, from, to).map((i) => ({
-      key: i.key,
-      title: `${i.title}${i.amount != null ? ` ${i.sign < 0 ? "−" : "+"}${formatEur(i.amount)}` : ""}`,
-      date: i.date,
-      time: i.time,
-      source: { scadenza: "Scadenza", budget: "Budget", cedola: "Cedola", promemoria: "Promemoria" }[i.source],
-      color: HUB_COLORS[i.source],
-      detail: i.note,
-    }));
-    state.calendar.feeds.forEach((f, idx) => {
-      for (const e of ext.results[f.id] ?? []) {
-        const l = toLocal(e);
-        out.push({ key: `${f.id}:${e.uid}`, title: e.title, ...l, source: f.name, color: f.color || FEED_COLORS[idx % FEED_COLORS.length], detail: e.location });
-      }
-    });
-    for (const e of ext.results.google ?? []) {
-      const l = toLocal(e);
-      out.push({ key: `g:${e.uid}`, title: e.title, ...l, source: e.calendar ?? "Google", color: e.color ?? "#257de0", detail: e.location });
+  const a = parseIso(anchor);
+  const first = new Date(a.getFullYear(), a.getMonth(), 1, 12);
+  const days = useMemo(() => {
+    if (view === "mese") {
+      const start = mondayOf(first);
+      return Array.from({ length: 42 }, (_, i) => addDays(start, i));
     }
-    return out.sort((a, b) => (a.date + (a.time || "00:00")).localeCompare(b.date + (b.time || "00:00")));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- from/to derivano da month
-  }, [state, ext.results, month]);
+    const start = view === "settimana" ? mondayOf(a) : a;
+    return Array.from({ length: view === "settimana" ? 7 : 3 }, (_, i) => addDays(start, i));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dipende da anchor e view
+  }, [anchor, view]);
 
-  const byDay = useMemo(() => {
-    const m = new Map<string, CalEvent[]>();
-    for (const e of events) m.set(e.date, [...(m.get(e.date) ?? []), e]);
-    return m;
-  }, [events]);
+  const { byDay, loading, errors } = useCalendarEvents(days[0], days[days.length - 1], refresh);
 
   const shift = (n: number) => {
-    const d = new Date(y, m - 1 + n, 1);
-    setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+    if (view === "mese") setAnchor(iso(new Date(a.getFullYear(), a.getMonth() + n, 1, 12)));
+    else setAnchor(iso(addDays(a, n * (view === "settimana" ? 7 : 3))));
   };
-  const today = todayIso();
+  const goToday = () => {
+    setAnchor(today);
+    setSelected(today);
+  };
+  const title =
+    view === "mese"
+      ? first.toLocaleDateString("it-IT", { month: "long", year: "numeric" })
+      : `${days[0].toLocaleDateString("it-IT", { day: "numeric", month: "short" })} – ${days[days.length - 1].toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" })}`;
   const dayEvents = byDay.get(selected) ?? [];
 
   return (
     <div className="page flex flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[1.8em] font-semibold">Calendario</h1>
-        <div className="flex items-center gap-2">
-          <button className="btn-icon h-10 w-10" onClick={() => shift(-1)} aria-label="Mese precedente">◀</button>
-          <div className="min-w-44 text-center text-[1.2em] font-semibold capitalize">{first.toLocaleDateString("it-IT", { month: "long", year: "numeric" })}</div>
-          <button className="btn-icon h-10 w-10" onClick={() => shift(1)} aria-label="Mese successivo">▶</button>
-          <button className="btn py-1" onClick={() => { setMonth(today.slice(0, 7)); setSelected(today); }}>Oggi</button>
-          <button className="btn py-1" onClick={() => setRefresh((r) => r + 1)} disabled={ext.loading}>{ext.loading ? "Aggiorno…" : "Aggiorna"}</button>
+        <div className="flex flex-wrap items-baseline gap-4">
+          <h1 className="page-title">Calendario</h1>
+          <span className="text-[1.25em] font-semibold capitalize text-muted">{title}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-full bg-hover p-1" role="tablist" aria-label="Vista">
+            {VIEWS.map((v) => (
+              <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => { setView(v.id); setAnchor(selected); }} className={`rounded-full px-3 py-1 text-[0.9em] ${view === v.id ? "bg-background font-semibold shadow-sm" : "text-muted"}`}>
+                {v.label}
+              </button>
+            ))}
+          </div>
+          <button className="btn-icon h-9 w-9" onClick={() => shift(-1)} aria-label="Indietro"><ChevronLeft size={18} /></button>
+          <button className="btn py-1" onClick={goToday}>Oggi</button>
+          <button className="btn-icon h-9 w-9" onClick={() => shift(1)} aria-label="Avanti"><ChevronRight size={18} /></button>
+          <button className="btn py-1" onClick={() => setRefresh((r) => r + 1)} disabled={loading}>{loading ? "Aggiorno…" : "Aggiorna"}</button>
         </div>
       </header>
-      {Object.keys(ext.errors).length > 0 && (
-        <p className="text-[0.9em] text-critical">⚠ Non riesco a leggere: {Object.keys(ext.errors).map((k) => (k === "google" ? "Google Calendar" : state.calendar.feeds.find((f) => f.id === k)?.name)).join(", ")}</p>
+      {Object.keys(errors).length > 0 && (
+        <p className="text-[0.9em] text-critical">⚠ Non riesco a leggere: {Object.keys(errors).map((k) => (k === "google" ? "Google Calendar" : state.calendar.feeds.find((f) => f.id === k)?.name)).join(", ")}</p>
       )}
 
       <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
-        <section className="card p-2">
-          <div className="grid grid-cols-7 text-center text-[0.85em] text-muted">
-            {WEEKDAYS.map((w) => <div key={w} className="py-1">{w}</div>)}
-          </div>
-          <div className="grid grid-cols-7 gap-1">
-            {days.map((d) => {
-              const k = iso(d);
-              const ev = byDay.get(k) ?? [];
-              const out = d.getMonth() !== m - 1;
-              return (
-                <button
-                  key={k}
-                  onClick={() => setSelected(k)}
-                  className={`flex min-h-24 flex-col gap-0.5 rounded-lg border p-1 text-left align-top ${selected === k ? "border-primary" : "border-line"} ${out ? "opacity-50" : ""} hover:bg-hover`}
-                  aria-label={`${d.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}, ${ev.length} eventi`}
-                >
-                  <span className={`self-start rounded-full px-1.5 text-[0.85em] ${k === today ? "bg-primary font-bold text-white" : ""}`}>{d.getDate()}</span>
-                  {ev.slice(0, 3).map((e) => (
-                    <span key={e.key} className="flex items-center gap-1 truncate text-[0.72em] leading-tight">
-                      <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: e.color }} />
-                      <span className="truncate">{e.time && `${e.time} `}{e.title}</span>
-                    </span>
-                  ))}
-                  {ev.length > 3 && <span className="text-[0.72em] text-muted">+{ev.length - 3} altri</span>}
-                </button>
-              );
-            })}
-          </div>
-        </section>
+        {view === "mese" ? (
+          <MonthGrid days={days} month={first.getMonth()} byDay={byDay} selected={selected} today={today} onSelect={setSelected} />
+        ) : (
+          <TimeGrid days={days} byDay={byDay} selected={selected} today={today} onSelect={setSelected} />
+        )}
 
         <aside className="flex flex-col gap-4">
           <section className="card">
@@ -152,8 +111,11 @@ export default function CalendarPage() {
                 {dayEvents.map((e) => (
                   <li key={e.key} className="flex gap-2">
                     <span className="mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
-                    <div>
-                      <div className="font-medium">{e.time && <span className="tabular-nums">{e.time} · </span>}{e.title}</div>
+                    <div className={e.done ? "line-through opacity-60" : ""}>
+                      <div className="font-medium">
+                        {e.time && <span className="tabular-nums">{e.time}{e.end && `–${e.end}`} · </span>}
+                        {e.href ? <Link href={e.href} className="hover:underline">{e.title}</Link> : e.title}
+                      </div>
                       <div className="text-[0.85em] text-muted">{e.source}{e.detail ? ` · ${e.detail}` : ""}</div>
                     </div>
                   </li>
@@ -177,11 +139,137 @@ export default function CalendarPage() {
             )}
           </section>
 
-          <Subscribe cloud={cloudEnabled} />
-          <Feeds update={update} />
+          <Subscribe />
+          <Feeds />
         </aside>
       </div>
     </div>
+  );
+}
+
+function EventChip({ e }: { e: CalEvent }) {
+  return (
+    <span className={`flex items-center gap-1 truncate text-[0.74em] leading-tight ${e.done ? "line-through opacity-50" : ""}`}>
+      <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: e.color }} />
+      <span className="truncate">{e.time && `${e.time} `}{e.title}</span>
+    </span>
+  );
+}
+
+function MonthGrid({ days, month, byDay, selected, today, onSelect }: { days: Date[]; month: number; byDay: Map<string, CalEvent[]>; selected: string; today: string; onSelect: (d: string) => void }) {
+  return (
+    <section className="card p-2">
+      <div className="grid grid-cols-7 text-center text-[0.85em] text-muted">
+        {WEEKDAYS.map((w) => <div key={w} className="py-1">{w}</div>)}
+      </div>
+      <div className="grid grid-cols-7 gap-1">
+        {days.map((d) => {
+          const k = iso(d);
+          const ev = byDay.get(k) ?? [];
+          return (
+            <button
+              key={k}
+              onClick={() => onSelect(k)}
+              className={`flex min-h-28 flex-col gap-0.5 rounded-xl p-1.5 text-left align-top ${selected === k ? "bg-background ring-2 ring-primary" : "bg-background/60"} ${d.getMonth() !== month ? "opacity-45" : ""} hover:bg-hover`}
+              aria-label={`${d.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}, ${ev.length} eventi`}
+            >
+              <span className={`mb-0.5 self-start rounded-full px-1.5 text-[0.85em] ${k === today ? "bg-accent font-bold text-white" : ""}`}>{d.getDate()}</span>
+              {ev.slice(0, 4).map((e) => <EventChip key={e.key} e={e} />)}
+              {ev.length > 4 && <span className="text-[0.72em] text-muted">+{ev.length - 4} altri</span>}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/** Vista a colonne con griglia oraria (settimana o 3 giorni), come Woday. */
+function TimeGrid({ days, byDay, selected, today, onSelect }: { days: Date[]; byDay: Map<string, CalEvent[]>; selected: string; today: string; onSelect: (d: string) => void }) {
+  const keys = days.map(iso);
+  const timed = keys.flatMap((k) => (byDay.get(k) ?? []).filter((e) => e.time));
+  const startH = Math.min(7, ...timed.map((e) => Math.floor(minutes(e.time) / 60)));
+  const endH = Math.max(22, ...timed.map((e) => Math.ceil(minutes(e.end || e.time) / 60) + 1));
+  const hours = Array.from({ length: Math.min(24, endH) - startH }, (_, i) => startH + i);
+  const cols = { gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(0, 1fr))` };
+  const [nowMin] = useState(() => new Date().getHours() * 60 + new Date().getMinutes());
+
+  return (
+    <section className="card overflow-hidden p-0">
+      <div className="grid border-b border-line" style={cols}>
+        <div />
+        {days.map((d, i) => (
+          <button key={keys[i]} onClick={() => onSelect(keys[i])} className={`flex flex-col items-center gap-0.5 py-2 hover:bg-hover ${selected === keys[i] ? "bg-hover" : ""}`}>
+            <span className="text-[0.8em] uppercase text-muted">{d.toLocaleDateString("it-IT", { weekday: "short" })}</span>
+            <span className={`flex h-8 min-w-8 items-center justify-center rounded-full px-1 text-[1.15em] font-semibold ${keys[i] === today ? "bg-accent text-white" : ""}`}>{d.getDate()}</span>
+          </button>
+        ))}
+      </div>
+      <div className="grid border-b border-line" style={cols}>
+        <div className="px-1 py-1.5 text-right text-[0.7em] text-muted">tutto il giorno</div>
+        {keys.map((k) => (
+          <div key={k} className="flex min-h-8 flex-col gap-0.5 border-l border-line p-1">
+            {(byDay.get(k) ?? []).filter((e) => !e.time).map((e) => <EventBlock key={e.key} e={e} />)}
+          </div>
+        ))}
+      </div>
+      <div className="max-h-[70vh] overflow-y-auto">
+        <div className="relative grid" style={cols}>
+          <div>
+            {hours.map((h) => (
+              <div key={h} className="pr-2 text-right text-[0.72em] tabular-nums text-muted" style={{ height: HOUR_PX }}>{String(h).padStart(2, "0")}:00</div>
+            ))}
+          </div>
+          {keys.map((k) => {
+            const ev = (byDay.get(k) ?? []).filter((e) => e.time);
+            // colonne affiancate per gli eventi sovrapposti
+            const lanes: number[] = [];
+            const placed = ev.map((e) => {
+              const s = minutes(e.time);
+              const en = e.end ? Math.max(minutes(e.end), s + 20) : s + 45;
+              let lane = lanes.findIndex((end) => end <= s);
+              if (lane < 0) lane = lanes.push(en) - 1;
+              else lanes[lane] = en;
+              return { e, s, en, lane };
+            });
+            const n = Math.max(1, lanes.length);
+            return (
+              <div key={k} className="relative border-l border-line" onClick={() => onSelect(k)}>
+                {hours.map((h) => <div key={h} className="border-t border-line/70" style={{ height: HOUR_PX }} />)}
+                {k === today && nowMin >= startH * 60 && (
+                  <div className="pointer-events-none absolute right-0 left-0 z-10 border-t-2 border-accent" style={{ top: ((nowMin - startH * 60) / 60) * HOUR_PX }} />
+                )}
+                {placed.map(({ e, s, en, lane }) => (
+                  <div
+                    key={e.key}
+                    className="absolute overflow-hidden px-0.5"
+                    style={{ top: ((s - startH * 60) / 60) * HOUR_PX + 1, height: Math.max(22, ((en - s) / 60) * HOUR_PX - 2), left: `${(lane / n) * 100}%`, width: `${100 / n}%` }}
+                  >
+                    <EventBlock e={e} tall />
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function EventBlock({ e, tall = false }: { e: CalEvent; tall?: boolean }) {
+  const body = (
+    <>
+      <div className="truncate font-medium">{e.title}</div>
+      {tall && <div className="truncate opacity-75">{e.time}{e.end && `–${e.end}`} · {e.source}</div>}
+    </>
+  );
+  const cls = `block h-full rounded-lg border-l-[3px] px-1.5 py-0.5 text-[0.74em] leading-tight ${e.done ? "line-through opacity-50" : ""}`;
+  const style = { borderColor: e.color, background: `color-mix(in srgb, ${e.color} 16%, var(--background))` };
+  return e.href ? (
+    <Link href={e.href} className={`${cls} hover:brightness-95`} style={style} title={e.title} onClick={(ev) => ev.stopPropagation()}>{body}</Link>
+  ) : (
+    <div className={cls} style={style} title={`${e.title}${e.detail ? ` · ${e.detail}` : ""}`}>{body}</div>
   );
 }
 
@@ -233,8 +321,8 @@ function NewEvent({ date }: { date: string }) {
   );
 }
 
-function Subscribe({ cloud }: { cloud: boolean }) {
-  const { state, update } = useHub();
+function Subscribe() {
+  const { state, update, cloudEnabled: cloud } = useHub();
   const [copied, setCopied] = useState(false);
   const token = state.calendar.token;
   const url = token && typeof window !== "undefined" ? `${window.location.origin}/api/calendar/ics?t=${token}` : "";
@@ -271,8 +359,8 @@ function Subscribe({ cloud }: { cloud: boolean }) {
   );
 }
 
-function Feeds({ update }: { update: ReturnType<typeof useHub>["update"] }) {
-  const { state } = useHub();
+function Feeds() {
+  const { state, update } = useHub();
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const add = (e: FormEvent) => {

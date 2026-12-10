@@ -38,7 +38,7 @@ export default function NewsPage() {
   return (
     <div className="page flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[1.8em] font-semibold">Notizie</h1>
+        <h1 className="page-title">Notizie</h1>
         <div className="flex gap-2" role="tablist">
           {([["flusso", "Notizie"], ["salvati", `Salvati (${state.news.saved.length})`], ["fonti", "Le mie fonti"]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={`chip ${tab === k ? "chip-active" : ""}`} onClick={() => setTab(k)}>{l}</button>

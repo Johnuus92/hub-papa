@@ -46,7 +46,7 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-labelledby="ob-title"
         tabIndex={-1}
-        className="flex max-h-[92vh] w-full max-w-2xl flex-col rounded-2xl bg-surface shadow-2xl outline-none"
+        className="flex max-h-[92vh] w-full max-w-2xl flex-col rounded-2xl bg-background shadow-2xl outline-none"
         onKeyDown={(e) => e.key === "Escape" && finish()}
       >
         <header className="flex items-center gap-3 border-b border-line px-6 py-4">

@@ -22,7 +22,12 @@ export default function DeadlineWatcher() {
       const now = new Date();
       const notified = new Set(s.notifications.notified);
       const due = agenda(s, new Date(now.getTime() - 3 * 86400000), new Date(now.getTime() + 15 * 86400000)).filter(
-        (i) => isDue(i, now) && !notified.has(i.key) && !s.notifications.dismissed.includes(i.key),
+        (i) =>
+          isDue(i, now) &&
+          !notified.has(i.key) &&
+          !s.notifications.dismissed.includes(i.key) &&
+          // attività con orario: avviso all'ora indicata
+          !(i.key.startsWith("t:") && i.time && new Date(`${i.date}T${i.time}`) > now),
       );
       if (due.length === 0) return;
       for (const i of due.slice(0, 5)) {
@@ -36,7 +41,7 @@ export default function DeadlineWatcher() {
       update((st) => ({ ...st, notifications: { ...st.notifications, notified: [...st.notifications.notified, ...due.map((d) => d.key)].slice(-2000) } }));
     }
     const first = setTimeout(check, 5000);
-    const t = setInterval(check, 5 * 60 * 1000);
+    const t = setInterval(check, 60 * 1000);
     return () => {
       clearTimeout(first);
       clearInterval(t);
