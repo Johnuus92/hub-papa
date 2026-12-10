@@ -88,6 +88,7 @@ export default function PlayerDock() {
             className="block border-0"
           />
         )}
+        {item.kind === "spotify" && <SpotifyHelp type={item.type} id={item.spotifyId} />}
         {item.kind === "audio" && (
           <div className="flex flex-col gap-2 p-3">
             <div className="flex items-center gap-3">
@@ -141,5 +142,33 @@ export default function PlayerDock() {
         )}
       </div>
     </aside>
+  );
+}
+
+/**
+ * Spotify fa ascoltare i brani interi nel lettore incorporato solo se in questo browser si è entrati su Spotify
+ * (e il browser non blocca i cookie di spotify.com). Altrimenti sono anteprime di 30 secondi.
+ */
+function SpotifyHelp({ type, id }: { type: string; id: string }) {
+  const [open, setOpen] = useState(false);
+  const login = () => {
+    window.open("https://accounts.spotify.com/it/login?continue=https%3A%2F%2Fopen.spotify.com%2F", "spotify-login", "width=480,height=720");
+  };
+  return (
+    <div className="border-t border-line px-3 py-2 text-[0.85em]">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <button className="underline" onClick={() => setOpen((o) => !o)}>Senti solo 30 secondi?</button>
+        <a className="underline" href={`spotify:${type}:${id}`}>Apri nell&apos;app Spotify</a>
+      </div>
+      {open && (
+        <ol className="mt-2 list-decimal pl-5 text-muted">
+          <li>
+            <button className="font-semibold text-foreground underline" onClick={login}>Accedi a Spotify</button> in questo browser (anche con l&apos;account gratuito), poi chiudi la finestrella.
+          </li>
+          <li>Se usi Chrome: Impostazioni › Privacy › Cookie di terze parti › «Siti autorizzati» › aggiungi <b>[*.]spotify.com</b>.</li>
+          <li>Ricarica la pagina dell&apos;hub e premi di nuovo play.</li>
+        </ol>
+      )}
+    </div>
   );
 }
