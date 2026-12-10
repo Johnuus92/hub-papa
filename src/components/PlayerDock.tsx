@@ -1,8 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { bookItem, usePlayer, type BookPlay } from "@/lib/player";
 import { useHub } from "@/lib/store";
+import { controls, useSpotify } from "@/lib/spotify";
+import SpotifyPlayer from "./spotify/SpotifyPlayer";
 
 const SPEEDS = [1, 1.25, 1.5, 2];
 
@@ -14,6 +16,16 @@ export default function PlayerDock() {
   const [mini, setMini] = useState(false);
   const [big, setBig] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const spotify = useSpotify();
+  const [embed, setEmbed] = useState(false); // con Spotify collegato si può tornare al lettore incorporato
+
+  // se il lettore si chiude o passa a un video/podcast, Spotify si mette in pausa
+  const isSpotify = item?.kind === "spotify";
+  const wasSpotify = useRef(false);
+  useEffect(() => {
+    if (wasSpotify.current && !isSpotify && !spotify.paused) void controls.current?.toggle();
+    wasSpotify.current = isSpotify;
+  }, [isSpotify, spotify.paused]);
 
   if (!item) return null;
 
@@ -76,7 +88,15 @@ export default function PlayerDock() {
             />
           </div>
         )}
-        {item.kind === "spotify" && (
+        {item.kind === "spotify" && spotify.connected && !embed && (
+          <>
+            <SpotifyPlayer type={item.type} id={item.spotifyId} />
+            <div className="border-t border-line px-3 py-1.5 text-right text-[0.78em]">
+              <button className="text-muted underline" onClick={() => setEmbed(true)}>Usa il lettore incorporato</button>
+            </div>
+          </>
+        )}
+        {item.kind === "spotify" && (!spotify.connected || embed) && (
           <iframe
             key={item.spotifyId}
             src={`https://open.spotify.com/embed/${item.type}/${item.spotifyId}?utm_source=generator`}
@@ -88,7 +108,7 @@ export default function PlayerDock() {
             className="block border-0"
           />
         )}
-        {item.kind === "spotify" && <SpotifyHelp type={item.type} id={item.spotifyId} />}
+        {item.kind === "spotify" && (!spotify.connected || embed) && <SpotifyHelp type={item.type} id={item.spotifyId} />}
         {item.kind === "audio" && (
           <div className="flex flex-col gap-2 p-3">
             <div className="flex items-center gap-3">
@@ -158,6 +178,7 @@ function SpotifyHelp({ type, id }: { type: string; id: string }) {
     <div className="border-t border-line px-3 py-2 text-[0.85em]">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <button className="underline" onClick={() => setOpen((o) => !o)}>Senti solo 30 secondi?</button>
+        <a className="underline" href="/impostazioni#spotify">Collega Spotify Premium all&apos;hub</a>
         <a className="underline" href={`spotify:${type}:${id}`}>Apri nell&apos;app Spotify</a>
       </div>
       {open && (

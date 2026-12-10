@@ -23,6 +23,7 @@ import SharedWatcher from "./people/SharedWatcher";
 import { totalUnread, useUnread } from "@/lib/chat";
 import CalcOverlay, { toggleCalculator } from "./calc/CalcOverlay";
 import { DriveWatcher } from "./settings/DriveSync";
+import SpotifyEngine from "./spotify/SpotifyEngine";
 import TimerOverlay, { TimerButton, TimerEngine, toggleTimer } from "./timer/TimerOverlay";
 
 const FONT_SIZES = { normale: "16px", grande: "18px", "molto-grande": "21px" } as const;
@@ -171,6 +172,7 @@ function Shell({ children }: { children: ReactNode }) {
       {ready && <CalcOverlay />}
       {ready && <TimerOverlay />}
       {ready && <TimerEngine />}
+      {ready && <SpotifyEngine />}
       {ready && !state.settings.onboarded && !path.startsWith("/google") && <Onboarding onClose={() => {}} />}
       <PlayerDock />
     </div>

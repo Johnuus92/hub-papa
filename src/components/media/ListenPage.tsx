@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import SpotifyLibrary from "@/components/spotify/SpotifyLibrary";
 import { useMedia } from "./useMedia";
 import { PLAYER_HINT, PodcastTab, SpotifyTab, useMarkVisit } from "./tabs";
 import AudiobooksTab from "./AudiobooksTab";
@@ -12,6 +13,11 @@ export default function ListenPage() {
   const [refresh, setRefresh] = useState(0);
   const media = useMedia(refresh);
   const since = useMarkVisit();
+  useEffect(() => {
+    // ritorno dal collegamento di Spotify: si apre la scheda giusta
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lettura dell'indirizzo al primo caricamento
+    if (new URLSearchParams(window.location.search).get("tab") === "spotify") setTab("spotify");
+  }, []);
   return (
     <div className="page flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -28,7 +34,13 @@ export default function ListenPage() {
       <p className="text-muted">{PLAYER_HINT}</p>
       {tab === "podcast" && <PodcastTab media={media} since={since} />}
       {tab === "audiolibri" && <AudiobooksTab />}
-      {tab === "spotify" && <SpotifyTab />}
+      {tab === "spotify" && (
+        <>
+          <SpotifyLibrary />
+          <h2 className="mt-2 text-[1.1em] font-semibold">Contenuti salvati</h2>
+          <SpotifyTab />
+        </>
+      )}
     </div>
   );
 }

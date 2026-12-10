@@ -1,0 +1,207 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
+/**
+ * Spotify per intero dentro l'hub (serve Spotify Premium):
+ * - accesso con PKCE direttamente dal browser (nessun segreto sul server);
+ * - riproduzione con il «Web Playback SDK» ufficiale: l'hub diventa un dispositivo Spotify («Hub personale»);
+ * - comandi e ricerca con la Web API.
+ * L'app va registrata (gratis) su developer.spotify.com: vedi docs/spotify.md.
+ */
+const TOKEN_KEY = "hub:spotify:token";
+const VERIFIER_KEY = "hub:spotify:verifier";
+const CLIENT_KEY = "hub:spotify:client";
+const SCOPES = [
+  "streaming",
+  "user-read-email",
+  "user-read-private",
+  "user-read-playback-state",
+  "user-modify-playback-state",
+  "user-read-currently-playing",
+  "user-read-recently-played",
+  "user-library-read",
+  "playlist-read-private",
+  "playlist-read-collaborative",
+].join(" ");
+
+interface Token {
+  access: string;
+  refresh: string;
+  exp: number;
+}
+
+export const redirectUri = () => `${window.location.origin}/spotify/collegato`;
+
+/** Client ID: dalla variabile NEXT_PUBLIC_SPOTIFY_CLIENT_ID, oppure inserito a mano nelle impostazioni. */
+export function clientId(): string {
+  return process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID || (typeof window !== "undefined" ? localStorage.getItem(CLIENT_KEY) ?? "" : "");
+}
+export function setClientId(id: string) {
+  if (id.trim()) localStorage.setItem(CLIENT_KEY, id.trim());
+  else localStorage.removeItem(CLIENT_KEY);
+  emit();
+}
+
+function b64url(bytes: ArrayBuffer | Uint8Array) {
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let s = "";
+  arr.forEach((b) => (s += String.fromCharCode(b)));
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Porta alla pagina di consenso di Spotify; si torna su /spotify/collegato. */
+export async function connectSpotify(returnTo = window.location.pathname) {
+  const id = clientId();
+  if (!id) throw new Error("Manca il Client ID dell'app Spotify (vedi Impostazioni › Spotify)");
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  const state = b64url(crypto.getRandomValues(new Uint8Array(12)));
+  sessionStorage.setItem(VERIFIER_KEY, JSON.stringify({ verifier, state, returnTo }));
+  const qs = new URLSearchParams({
+    client_id: id,
+    response_type: "code",
+    redirect_uri: redirectUri(),
+    code_challenge_method: "S256",
+    code_challenge: challenge,
+    scope: SCOPES,
+    state,
+  });
+  window.location.href = `https://accounts.spotify.com/authorize?${qs}`;
+}
+
+async function tokenRequest(body: Record<string, string>): Promise<Token> {
+  const r = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: clientId(), ...body }),
+  });
+  const d = (await r.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string; expires_in?: number; error_description?: string; error?: string };
+  if (!r.ok || !d.access_token) throw new Error(d.error_description ?? d.error ?? "Accesso a Spotify non riuscito");
+  return { access: d.access_token, refresh: d.refresh_token ?? body.refresh_token ?? "", exp: Date.now() + ((d.expires_in ?? 3600) - 60) * 1000 };
+}
+
+/** Completa l'accesso (pagina /spotify/collegato). Restituisce la pagina da cui si era partiti. */
+export async function finishSpotifyLogin(params: URLSearchParams): Promise<string> {
+  const saved = JSON.parse(sessionStorage.getItem(VERIFIER_KEY) ?? "null") as { verifier: string; state: string; returnTo: string } | null;
+  if (params.get("error")) throw new Error(params.get("error") === "access_denied" ? "Accesso annullato" : `Spotify: ${params.get("error")}`);
+  if (!saved || saved.state !== params.get("state")) throw new Error("Richiesta scaduta: riprova a collegare Spotify");
+  const t = await tokenRequest({ grant_type: "authorization_code", code: params.get("code") ?? "", redirect_uri: redirectUri(), code_verifier: saved.verifier });
+  localStorage.setItem(TOKEN_KEY, JSON.stringify(t));
+  sessionStorage.removeItem(VERIFIER_KEY);
+  emit();
+  return saved.returnTo || "/ascolta";
+}
+
+export function disconnectSpotify() {
+  localStorage.removeItem(TOKEN_KEY);
+  emit();
+}
+
+let refreshing: Promise<Token> | null = null;
+/** Token valido (si rinnova da solo). Null se non collegato o se Spotify chiede di rifare l'accesso. */
+export async function accessToken(): Promise<string | null> {
+  const raw = localStorage.getItem(TOKEN_KEY);
+  if (!raw) return null;
+  const t = JSON.parse(raw) as Token;
+  if (t.exp > Date.now()) return t.access;
+  try {
+    refreshing ??= tokenRequest({ grant_type: "refresh_token", refresh_token: t.refresh }).finally(() => (refreshing = null));
+    const n = await refreshing;
+    localStorage.setItem(TOKEN_KEY, JSON.stringify(n));
+    return n.access;
+  } catch {
+    // il rinnovo scade dopo qualche mese: bisogna ricollegarsi
+    disconnectSpotify();
+    return null;
+  }
+}
+
+/** Chiamata alla Web API di Spotify. */
+export async function sp<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = await accessToken();
+  if (!token) throw new Error("Spotify non collegato");
+  const r = await fetch(`https://api.spotify.com/v1${path}`, { ...init, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(init.headers ?? {}) } });
+  if (r.status === 204 || r.status === 202) return undefined as T;
+  const d = (await r.json().catch(() => ({}))) as { error?: { message?: string; reason?: string } };
+  if (!r.ok) {
+    const reason = d.error?.reason === "PREMIUM_REQUIRED" ? "Serve un account Spotify Premium" : d.error?.message;
+    throw new Error(reason ?? `Spotify ${r.status}`);
+  }
+  return d as T;
+}
+
+/* --------------------------- stato condiviso --------------------------- */
+
+export interface SpotifyTrack {
+  uri: string;
+  name: string;
+  artists: string;
+  album: string;
+  image: string | null;
+}
+export interface SpotifyLive {
+  connected: boolean;
+  configured: boolean;
+  ready: boolean; // il lettore dell'hub è pronto
+  deviceId: string | null;
+  paused: boolean;
+  position: number; // ms, al momento `at`
+  at: number;
+  duration: number;
+  track: SpotifyTrack | null;
+  error: string;
+  volume: number;
+}
+
+let live: SpotifyLive = { connected: false, configured: false, ready: false, deviceId: null, paused: true, position: 0, at: 0, duration: 0, track: null, error: "", volume: 0.8 };
+const subs = new Set<() => void>();
+function emit() {
+  live = { ...live, connected: typeof window !== "undefined" && !!localStorage.getItem(TOKEN_KEY), configured: !!clientId() };
+  subs.forEach((f) => f());
+}
+export function setLive(p: Partial<SpotifyLive>) {
+  live = { ...live, ...p };
+  subs.forEach((f) => f());
+}
+const SERVER: SpotifyLive = live;
+let inited = false;
+function getLive() {
+  if (!inited && typeof window !== "undefined") {
+    inited = true;
+    live = { ...live, connected: !!localStorage.getItem(TOKEN_KEY), configured: !!clientId() };
+  }
+  return live;
+}
+export function useSpotify(): SpotifyLive {
+  return useSyncExternalStore(
+    (cb) => {
+      subs.add(cb);
+      return () => subs.delete(cb);
+    },
+    getLive,
+    () => SERVER,
+  );
+}
+
+/* ----------------------------- comandi ----------------------------- */
+
+export interface Controls {
+  toggle: () => Promise<void>;
+  next: () => Promise<void>;
+  prev: () => Promise<void>;
+  seek: (ms: number) => Promise<void>;
+  volume: (v: number) => Promise<void>;
+  activate: () => void;
+}
+export const controls: { current: Controls | null } = { current: null };
+
+/** Fa partire qualcosa sul lettore dell'hub: brano/episodio (uris) oppure album, playlist, podcast, artista (context). */
+export async function playOnHub(type: string, id: string) {
+  const dev = live.deviceId;
+  if (!dev) throw new Error("Il lettore Spotify dell'hub non è ancora pronto");
+  controls.current?.activate();
+  const uri = `spotify:${type}:${id}`;
+  const body = type === "track" || type === "episode" ? { uris: [uri] } : { context_uri: uri };
+  await sp(`/me/player/play?device_id=${encodeURIComponent(dev)}`, { method: "PUT", body: JSON.stringify(body) });
+}
