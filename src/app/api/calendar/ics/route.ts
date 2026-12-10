@@ -1,5 +1,6 @@
 import { migrateWork } from "@/lib/work";
 import { createClient } from "@supabase/supabase-js";
+import { jobAgenda } from "@/lib/job";
 import { agenda } from "@/lib/agenda";
 import { buildIcs, type IcsEvent } from "@/lib/ics";
 import { DEFAULT_STATE } from "@/lib/defaults";
@@ -41,6 +42,10 @@ export async function GET(req: Request) {
     location: i.location,
     description: [i.note, i.done ? "Fatto" : ""].filter(Boolean).join(" · "),
   }));
+
+  const iso = (t: number) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Europe/Rome" });
+  for (const j of jobAgenda(state.job, iso(now - 60 * 86400000), iso(now + 400 * 86400000), { forSync: true }))
+    events.push({ uid: `${j.key.replace(/[^\w:-]/g, "")}@hub-personale`, title: j.title, start: j.time ? `${j.date}T${j.time}` : j.date, end: j.time && j.endTime ? `${j.date}T${j.endTime}` : null, allDay: !j.time, description: j.note, location: j.location });
 
   return new Response(buildIcs("Hub personale", events), {
     headers: {

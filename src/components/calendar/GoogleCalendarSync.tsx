@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useHub } from "@/lib/store";
 import { agenda } from "@/lib/agenda";
+import { jobAgenda } from "@/lib/job";
 import { apiFetch } from "@/lib/apiFetch";
 import { useGoogleStatus } from "@/lib/google-client";
 import { formatEur } from "@/lib/budget";
@@ -53,7 +54,18 @@ export default function GoogleCalendarSync() {
       ...(i.endTime ? { endTime: i.endTime } : {}),
       ...(i.endDate ? { endDate: i.endDate } : {}),
       ...(i.location ? { location: i.location } : {}),
-    }));
+    })).concat(
+      // lavoro: ferie e permessi sempre, i turni solo se richiesto
+      jobAgenda(state.job, new Date(now - 30 * 86400000).toLocaleDateString("en-CA"), new Date(now + 365 * 86400000).toLocaleDateString("en-CA"), { forSync: true }).map((j) => ({
+        key: j.key,
+        title: j.title,
+        date: j.date,
+        time: j.time,
+        description: j.note,
+        ...(j.endTime ? { endTime: j.endTime } : {}),
+        ...(j.location ? { location: j.location } : {}),
+      })),
+    );
   }, [state, day]);
   const sig = useMemo(() => JSON.stringify(items), [items]);
 

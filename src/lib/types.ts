@@ -309,6 +309,8 @@ export interface HubState {
   shared: SharedData;
   shopping: ShoppingData;
   parcels: ParcelsData;
+  job: JobData;
+  pages: PagesData;
   settings: {
     theme: Theme;
     fontScale: FontScale;
@@ -318,6 +320,7 @@ export interface HubState {
     onboarded: boolean;
     newsRefreshMin: number; // aggiornamento automatico delle notizie, in minuti
     driveSync?: boolean; // copia automatica di calendario, attività, note e spesa su Google Drive
+    hiddenNav?: string[]; // sezioni del menu nascoste (href)
   };
   updatedAt: number;
 }
@@ -395,4 +398,60 @@ export interface ShoppingData {
 export interface ParcelsData {
   manual: { key: string; title: string; carrier: string | null; tracking: string; added: string }[];
   hidden: string[];
+}
+
+/** Lavoro: orario settimanale, ferie e permessi. */
+export interface WorkSlot {
+  start: string; // HH:MM
+  end: string;
+}
+export type LeaveType = "ferie" | "permesso" | "malattia" | "festivo" | "smart" | "trasferta" | "straordinario";
+export interface LeaveEntry {
+  id: string;
+  type: LeaveType;
+  date: string; // YYYY-MM-DD
+  endDate?: string; // ultimo giorno (per più giorni)
+  start?: string; // ore (permesso, straordinario): HH:MM
+  end?: string;
+  note: string;
+}
+export interface JobData {
+  enabled: boolean;
+  name: string; // es. "Lavoro", "Ufficio"
+  week: WorkSlot[][]; // indice 0 = domenica … 6 = sabato; [] = giorno libero
+  location: string;
+  showInCalendar: boolean;
+  syncShifts: boolean; // copia anche i turni su Google Calendar / abbonamento (ferie e permessi vanno sempre)
+  leaves: boolean; // sezione Ferie e permessi
+  entries: LeaveEntry[];
+  holidays: boolean; // festività nazionali italiane non lavorative
+  patron: string; // santo patrono "MM-DD" ("" = nessuno)
+  allowance: { ferieDays: number; permessoHours: number; carryFerie: number; carryPermesso: number; year: number };
+}
+
+/** Pagine personali (stile Notion): blocchi di testo, liste e tabelle. */
+export type ColumnType = "testo" | "numero" | "data" | "si-no" | "scelta" | "euro";
+export interface PageColumn {
+  id: string;
+  name: string;
+  type: ColumnType;
+  options?: string[]; // per "scelta"
+}
+export type PageBlock =
+  | { id: string; kind: "titolo"; text: string }
+  | { id: string; kind: "testo"; text: string }
+  | { id: string; kind: "lista"; items: { id: string; text: string; done: boolean }[] }
+  | { id: string; kind: "tabella"; columns: PageColumn[]; rows: { id: string; cells: Record<string, string | number | boolean | null> }[] }
+  | { id: string; kind: "link"; url: string; label: string };
+export interface CustomPage {
+  id: string;
+  title: string;
+  icon: string;
+  blocks: PageBlock[];
+  inMenu: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+export interface PagesData {
+  list: CustomPage[];
 }

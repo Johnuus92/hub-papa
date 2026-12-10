@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useHub } from "@/lib/store";
 import { agenda, iso } from "@/lib/agenda";
+import { jobAgenda } from "@/lib/job";
 import { useMultiJson } from "@/lib/fetcher";
 import { useGoogleStatus } from "@/lib/google-client";
 import { formatEur } from "@/lib/budget";
@@ -76,6 +77,8 @@ export function useCalendarEvents(from: Date, to: Date, refresh = 0) {
         href: task ? `/attivita?id=${task.id}` : isDeadline ? `/calendario?evento=${i.refId}&giorno=${occ}` : "/notifiche",
       } satisfies CalEvent;
     });
+    for (const j of jobAgenda(state.job, fromIso, toIso))
+      out.push({ key: j.key, title: j.title, date: j.date, time: j.time, end: j.endTime ?? "", source: j.key.startsWith("h:") ? "Festività" : state.job.name || "Lavoro", kind: "hub", color: j.color, detail: [j.location ? `📍 ${j.location}` : "", j.note].filter(Boolean).join(" · ") || undefined, refId: j.refId, href: "/lavoro" });
     for (const n of state.work.notes) {
       if (!n.date || n.date < fromIso || n.date > toIso) continue;
       out.push({ key: `n:${n.id}`, title: `${n.icon} ${n.title || "Senza titolo"}`, date: n.date, time: "", end: "", source: "Nota", kind: "nota", color: HUB_COLORS.nota, refId: n.id, href: `/note?id=${n.id}` });

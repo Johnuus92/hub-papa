@@ -9,12 +9,16 @@ import SourceManager from "@/components/news/SourceManager";
 import PresetToggles from "@/components/notifications/PresetToggles";
 import ConnectGoogle from "@/components/google/ConnectGoogle";
 import DriveSync from "./DriveSync";
+import MenuSettings from "./MenuSettings";
+import JobSettings from "@/components/job/JobSettings";
 import SpotifySettings from "@/components/spotify/SpotifySettings";
 import { ChannelAdder, MarketPicker, PodcastAdder } from "@/components/Onboarding";
 import type { FontScale, HubState, SearchEngine, Theme } from "@/lib/types";
 
 const SECTIONS = [
   ["profilo", "Profilo e aspetto"],
+  ["menu", "Menu e sezioni"],
+  ["lavoro", "Lavoro"],
   ["riquadri", "Pagina iniziale"],
   ["notizie", "Notizie"],
   ["media", "Video e podcast"],
@@ -106,6 +110,14 @@ export default function SettingsPage() {
                 <option value="bing">Bing</option>
               </select>
             </div>
+          </Section>
+
+          <Section id="menu" title="Menu e sezioni" intro="Togli dal menu le sezioni che non usi: non vengono cancellate e restano raggiungibili con Ctrl+K.">
+            <MenuSettings />
+          </Section>
+
+          <Section id="lavoro" title="Lavoro" intro="Orario di lavoro nel calendario, ferie, permessi e festività. Chi non ne ha bisogno lo lascia spento.">
+            <JobSettings />
           </Section>
 
           <Section id="riquadri" title="Pagina iniziale" intro="Scegli quali riquadri mostrare, in che ordine e quanto larghi.">

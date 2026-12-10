@@ -24,7 +24,8 @@ const PAGES: [string, string][] = [
   ["/borsa", "Borsa e analisi tecnica"], ["/portafogli", "Portafogli"], ["/budget", "Budget familiare"], ["/notizie", "Notizie"],
   ["/video", "Video"], ["/ascolta", "Podcast e audiolibri"], ["/posta", "Posta"], ["/spesa", "Lista della spesa"], ["/spedizioni", "Spedizioni"], ["/giochi", "Giochi del giorno"], ["/chat", "Chat e WhatsApp"], ["/impostazioni", "Impostazioni"],
   ["/impostazioni#scadenze", "Impostazioni › Scadenze automatiche"], ["/impostazioni#riquadri", "Impostazioni › Pagina iniziale"],
-  ["/notifiche", "Casa e fisco (scadenze, bollette)"],
+  ["/notifiche", "Casa e fisco (scadenze, bollette)"], ["/lavoro", "Ferie e permessi"], ["/pagine", "Pagine personali"],
+  ["/impostazioni#lavoro", "Impostazioni › Lavoro e orario"], ["/impostazioni#menu", "Impostazioni › Menu e sezioni"], ["/impostazioni#spotify", "Impostazioni › Spotify"],
 ];
 
 type Kind = QuickKind;
@@ -36,6 +37,8 @@ const KIND_LABEL: Record<Kind, { label: string; Icon: LucideIcon }> = {
   entrata: { label: "Entrata", Icon: Wallet },
   pagamento: { label: "Scadenza", Icon: CalendarPlus },
   compra: { label: "Lista della spesa", Icon: ShoppingCart },
+  ferie: { label: "Ferie", Icon: CalendarPlus },
+  permesso: { label: "Permesso", Icon: CalendarPlus },
 };
 
 interface Row {
@@ -323,6 +326,8 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
         open(`Aggiunto alla lista «${shop.lists[0]?.title ?? "Spesa"}»`, "/spesa");
       })();
     },
+    ferie: () => addLeave("ferie"),
+    permesso: () => addLeave("permesso"),
     spesa: () => addTxn("spesa"),
     entrata: () => addTxn("entrata"),
     pagamento: () => {
@@ -338,6 +343,19 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
       open(`Scadenza aggiunta: ${fmtDate(date)}`, `/calendario?evento=${id}&giorno=${date}`);
     },
   };
+  function addLeave(type: "ferie" | "permesso") {
+    const date = p.date ?? today;
+    update((s) => ({
+      ...s,
+      job: {
+        ...s.job,
+        enabled: true,
+        leaves: true,
+        entries: [...s.job.entries, { id: newId(), type, date, ...(p.endDate && p.endDate > date ? { endDate: p.endDate } : {}), ...(type === "permesso" && p.time && p.endTime ? { start: p.time, end: p.endTime } : {}), note: p.title }],
+      },
+    }));
+    open(`${type === "ferie" ? "Ferie" : "Permesso"}: ${fmtDate(date)}${p.endDate ? ` → ${fmtDate(p.endDate)}` : ""}`, "/lavoro");
+  }
   function addTxn(kind: "spesa" | "entrata") {
     if (p.amount == null) return;
     const cats = state.budget.categories.filter((c) => c.kind === kind);
@@ -355,6 +373,14 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
   if (p.kind) {
     const k = KIND_LABEL[p.kind];
     const needsAmount = (p.kind === "spesa" || p.kind === "entrata") && p.amount == null;
+    if ((p.kind === "ferie" || p.kind === "permesso") && (p.date || p.endDate)) {
+      rows.push({ key: "create", label: `Segna ${k.label.toLowerCase()}: ${fmtDate(p.date ?? today)}${p.endDate ? ` → ${fmtDate(p.endDate)}` : ""}${p.time && p.endTime ? ` ${p.time}–${p.endTime}` : ""}${p.title ? ` · ${p.title}` : ""}`, hint: "Invio", Icon: k.Icon, run: create[p.kind], create: true });
+      return rows;
+    }
+    if (p.kind === "ferie" || p.kind === "permesso") {
+      rows.push({ key: "help", label: "Scrivi quando, es. «ferie dal 27 al 30 dicembre» o «permesso venerdì dalle 14 alle 16»", Icon: k.Icon, run: () => {} });
+      return rows;
+    }
     if (title && !needsAmount) rows.push({ key: "create", label: p.kind === "compra" ? `Aggiungi alla lista della spesa: ${title}` : `Crea ${k.label.toLowerCase()}: ${title}`, hint: "Invio", Icon: k.Icon, run: create[p.kind], create: true });
     else rows.push({ key: "help", label: needsAmount ? "Scrivi anche l'importo, es. «spesa 25 benzina»" : "Scrivi il testo…", Icon: k.Icon, run: () => {} });
     return rows;
@@ -377,6 +403,9 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
   );
   state.work.notes.filter((n) => match(n.title) || match(n.body) || n.tags.some(match)).slice(0, 6).forEach((n) =>
     add({ key: `n${n.id}`, label: `${n.icon} ${n.title}`, hint: "Nota", Icon: StickyNote, run: go(`/note?id=${n.id}`) }),
+  );
+  state.pages.list.filter((pg) => match(pg.title)).slice(0, 5).forEach((pg) =>
+    add({ key: `pg${pg.id}`, label: `${pg.icon} ${pg.title || "Senza titolo"}`, hint: "Pagina", Icon: FileText, run: go(`/pagine?id=${pg.id}`) }),
   );
   state.notifications.deadlines.filter((d) => match(d.title)).slice(0, 5).forEach((d) =>
     add({ key: `d${d.id}`, label: d.title, hint: `Scadenza · ${fmtDate(d.date)}`, Icon: CalendarPlus, run: go(d.preset ? "/notifiche" : "/notifiche") }),

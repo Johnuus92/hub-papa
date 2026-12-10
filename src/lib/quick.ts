@@ -5,7 +5,7 @@
  * più i pezzi di testo riconosciuti (per evidenziarli mentre si scrive).
  */
 
-export type QuickKind = "attivita" | "evento" | "nota" | "spesa" | "entrata" | "pagamento" | "compra";
+export type QuickKind = "attivita" | "evento" | "nota" | "spesa" | "entrata" | "pagamento" | "compra" | "ferie" | "permesso";
 export type SegType = "comando" | "data" | "ora" | "fine" | "persona" | "importo" | "luogo";
 export interface Seg {
   start: number;
@@ -39,6 +39,8 @@ const COMMANDS: [RegExp, QuickKind][] = [
   [/^(nuova\s+)?spesa\s/, "spesa"],
   [/^(nuova\s+)?entrata\s/, "entrata"],
   [/^(nuova\s+)?(scadenza|pagamento|bolletta)\s/, "pagamento"],
+  [/^(giorn[oi]\s+di\s+)?ferie(\s|$)/, "ferie"],
+  [/^permesso(\s|$)/, "permesso"],
 ];
 
 const WEEKDAYS = ["domenica", "lunedi", "martedi", "mercoledi", "giovedi", "venerdi", "sabato"];

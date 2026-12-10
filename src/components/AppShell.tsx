@@ -3,10 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import {
-  Bell, BriefcaseBusiness, Calculator, Timer, CalendarDays, ChartCandlestick, Headphones, Mail, Newspaper, NotebookPen,
-  Gamepad2, MessageCircle, Package, PanelLeft, Search, ShoppingCart, Settings, SquareCheckBig, SquarePlay, Sun, Wallet, type LucideIcon,
-} from "lucide-react";
+import { Calculator, Timer, PanelLeft, Search, Settings } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { PlayerProvider, usePlayer } from "@/lib/player";
 import PlayerDock from "./PlayerDock";
@@ -28,44 +25,7 @@ import TimerOverlay, { TimerButton, TimerEngine, toggleTimer } from "./timer/Tim
 
 const FONT_SIZES = { normale: "16px", grande: "18px", "molto-grande": "21px" } as const;
 
-type NavItem = { href: string; label: string; Icon: LucideIcon; badge?: "notifiche" | "chat" };
-const NAV: { title?: string; items: NavItem[] }[] = [
-  {
-    items: [
-      { href: "/", label: "Oggi", Icon: Sun },
-      { href: "/calendario", label: "Calendario", Icon: CalendarDays },
-      { href: "/attivita", label: "Attività", Icon: SquareCheckBig },
-      { href: "/note", label: "Note", Icon: NotebookPen },
-      { href: "/spesa", label: "Lista della spesa", Icon: ShoppingCart },
-      { href: "/spedizioni", label: "Spedizioni", Icon: Package },
-      { href: "/notifiche", label: "Notifiche", Icon: Bell, badge: "notifiche" },
-    ],
-  },
-  {
-    title: "Finanza",
-    items: [
-      { href: "/borsa", label: "Borsa", Icon: ChartCandlestick },
-      { href: "/portafogli", label: "Portafogli", Icon: BriefcaseBusiness },
-      { href: "/budget", label: "Budget", Icon: Wallet },
-    ],
-  },
-  {
-    title: "Informazione",
-    items: [
-      { href: "/notizie", label: "Notizie", Icon: Newspaper },
-      { href: "/video", label: "Video", Icon: SquarePlay },
-      { href: "/ascolta", label: "Podcast e audiolibri", Icon: Headphones },
-      { href: "/posta", label: "Posta", Icon: Mail },
-    ],
-  },
-  {
-    title: "Tempo libero",
-    items: [
-      { href: "/giochi", label: "Giochi del giorno", Icon: Gamepad2 },
-      { href: "/chat", label: "Chat", Icon: MessageCircle, badge: "chat" },
-    ],
-  },
-];
+import { NAV, visibleNav } from "@/lib/nav";
 
 export default function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -180,16 +140,17 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 function SideNav({ path }: { path: string }) {
+  const { state } = useHub();
   const { count: notif } = useNotifications();
   const chat = totalUnread(useUnread());
   return (
     <nav className="flex flex-col gap-5 pt-1">
-      {NAV.map((g, gi) => (
+      {visibleNav(NAV, state).map((g, gi) => (
         <div key={gi}>
           {g.title && <div className="mb-1 px-3 text-[0.78em] font-medium text-frame-muted">{g.title}</div>}
           <ul className="flex flex-col gap-0.5">
-            {g.items.map(({ href, label, Icon, badge }) => {
-              const active = href === "/" ? path === "/" : path.startsWith(href);
+            {g.items.map(({ href, label, Icon, badge, emoji }) => {
+              const active = href === "/" ? path === "/" : path === href || path.startsWith(href + "/") || (href.includes("?") && path + "?" === href.split("?")[0] + "?");
               return (
                 <li key={href}>
                   <Link
@@ -197,7 +158,7 @@ function SideNav({ path }: { path: string }) {
                     aria-current={active ? "page" : undefined}
                     className={`flex items-center gap-3 rounded-xl px-3 py-2 ${active ? "bg-frame-hover font-semibold text-frame-fg" : "text-frame-muted hover:bg-frame-hover hover:text-frame-fg"}`}
                   >
-                    <Icon size={18} className={active && href === "/" ? "text-accent" : ""} />
+                    {emoji ? <span className="w-[18px] text-center leading-none">{emoji}</span> : <Icon size={18} className={active && href === "/" ? "text-accent" : ""} />}
                     <span className="flex-1 truncate">{label}</span>
                     {badge && (badge === "chat" ? chat : notif) > 0 && (
                       <span className="min-w-5 rounded-full bg-accent px-1.5 text-center text-[0.72em] font-bold text-white">{(badge === "chat" ? chat : notif) > 99 ? "99+" : badge === "chat" ? chat : notif}</span>
