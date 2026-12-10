@@ -35,7 +35,7 @@ export default function Page() {
       </p>
       <h2 className="text-[1.2em] font-semibold">Cancellazione</h2>
       <p>
-        L&apos;utente può scollegare Google in qualsiasi momento ed esportare i propri dati da &laquo;Personalizza&raquo;. Per cancellare l&apos;account e
+        L&apos;utente può scollegare Google in qualsiasi momento ed esportare i propri dati da &laquo;Impostazioni&raquo;. Per cancellare l&apos;account e
         tutti i dati basta chiederlo al gestore del sito.
       </p>
     </article>

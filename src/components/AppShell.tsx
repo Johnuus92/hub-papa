@@ -9,6 +9,7 @@ import PlayerDock from "./PlayerDock";
 import MediaWatcher from "./MediaWatcher";
 import LoginScreen from "./LoginScreen";
 import Onboarding from "./Onboarding";
+import UserMenu from "./UserMenu";
 import DeadlineWatcher from "./notifications/DeadlineWatcher";
 import GoogleCalendarSync from "./calendar/GoogleCalendarSync";
 import { useNotifications } from "./notifications/useNotifications";
@@ -57,33 +58,35 @@ function Shell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <nav className="border-b border-line bg-surface" aria-label="Sezioni">
-        <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4">
-          {NAV.map((n) => {
-            const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
-            return (
-              <li key={n.href}>
-                <Link
-                  href={n.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`inline-block whitespace-nowrap border-b-2 px-4 py-3 font-medium ${active ? "border-primary text-primary" : "border-transparent hover:bg-hover"}`}
-                >
-                  {n.label}
-                </Link>
-              </li>
-            );
-          })}
-          <li className={user ? "ml-auto" : "ml-auto pr-2"}>{ready && <Bell active={path.startsWith("/notifiche")} />}</li>
-          {user && (
-            <li className=" flex items-center gap-2 py-2 pl-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {avatar && <img src={avatar} alt="" width={28} height={28} className="rounded-full" referrerPolicy="no-referrer" />}
-              <span className="hidden max-w-48 truncate text-muted md:inline" title={user.email ?? ""}>{name}</span>
-              <button className="btn py-1" onClick={signOut}>Esci</button>
-            </li>
-          )}
-        </ul>
-      </nav>
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-[1920px] items-center gap-4 px-5 md:px-8 xl:gap-8 xl:px-12">
+          <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Hub personale, pagina iniziale">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="" width={36} height={36} className="rounded-lg" />
+            <span className="hidden text-[1.1em] font-semibold tracking-tight 2xl:inline">Hub personale</span>
+          </Link>
+          <nav className="min-w-0 flex-1" aria-label="Sezioni">
+            <ul className="flex h-16 items-stretch gap-0.5 overflow-x-auto">
+              {NAV.map((n) => {
+                const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
+                return (
+                  <li key={n.href} className="flex">
+                    <Link
+                      href={n.href}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex items-center whitespace-nowrap border-b-2 px-3 font-medium ${active ? "border-primary text-primary" : "border-transparent text-foreground/80 hover:bg-hover hover:text-foreground"}`}
+                    >
+                      {n.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          {ready && <Bell active={path.startsWith("/notifiche")} />}
+          <UserMenu name={name || state.settings.userName || "Utente"} email={user?.email ?? ""} avatar={avatar} onSignOut={user ? signOut : undefined} />
+        </div>
+      </header>
       <div className={item ? "pb-80" : undefined}>{ready ? children : null}</div>
       {ready && <MediaWatcher />}
       {ready && <DeadlineWatcher />}
@@ -99,13 +102,13 @@ function Bell({ active }: { active: boolean }) {
   return (
     <Link
       href="/notifiche"
-      className={`relative inline-flex items-center gap-1 border-b-2 px-3 py-3 ${active ? "border-primary text-primary" : "border-transparent hover:bg-hover"}`}
+      className={`relative inline-flex h-10 items-center gap-1.5 rounded-lg px-3 ${active ? "bg-primary/10 text-primary" : "hover:bg-hover"}`}
       aria-label={`Notifiche${count ? `, ${count} da vedere` : ""}`}
     >
       <span aria-hidden>🔔</span>
-      <span className="hidden lg:inline">Notifiche</span>
+      <span className="hidden 2xl:inline">Notifiche</span>
       {count > 0 && (
-        <span className="absolute right-0 top-1.5 min-w-5 rounded-full bg-critical px-1 text-center text-[0.7em] font-bold text-white">{count > 99 ? "99+" : count}</span>
+        <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-critical px-1 text-center text-[0.7em] font-bold text-white">{count > 99 ? "99+" : count}</span>
       )}
     </Link>
   );

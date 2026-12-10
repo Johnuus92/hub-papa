@@ -36,7 +36,7 @@ export default function NewsPage() {
   const errorList = Object.entries(errors);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6">
+    <div className="page flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-[1.8em] font-semibold">Notizie</h1>
         <div className="flex gap-2" role="tablist">
@@ -123,7 +123,7 @@ export default function NewsPage() {
               {loading && items.length === 0 ? (
                 <p className="text-muted">Carico le notizie…</p>
               ) : (
-                <div className="flex flex-col gap-3">
+                <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                   {shown.map((i) => <NewsCard key={i.key} item={i} />)}
                   {shown.length === 0 && <p className="text-muted">Nessuna notizia.</p>}
                 </div>

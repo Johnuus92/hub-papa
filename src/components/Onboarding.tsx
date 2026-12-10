@@ -19,7 +19,7 @@ const MARKETS: [string, string][] = [
 
 const STEPS = ["Benvenuto", "Meteo", "Notizie", "Video e podcast", "Mercati", "Scadenze", "Pagina iniziale", "Fatto"] as const;
 
-/** Configurazione guidata al primo accesso. Si può saltare in ogni momento e rifare da Personalizza. */
+/** Configurazione guidata al primo accesso. Si può saltare in ogni momento e rifare da Impostazioni. */
 export default function Onboarding({ onClose }: { onClose: () => void }) {
   const { state, update } = useHub();
   const [step, setStep] = useState(0);
@@ -62,7 +62,7 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
 
         <div className="flex-1 overflow-y-auto px-6 py-5">
           {step === 0 && (
-            <Section intro="Ciao! In pochi passi prepariamo l'hub come piace a te. Ogni passo è facoltativo: puoi andare avanti senza compilare nulla e cambiare tutto dopo da «Personalizza».">
+            <Section intro="Ciao! In pochi passi prepariamo l'hub come piace a te. Ogni passo è facoltativo: puoi andare avanti senza compilare nulla e cambiare tutto dopo da «Impostazioni».">
               <div className="grid grid-cols-[auto_1fr] items-center gap-3">
                 <label htmlFor="ob-nome">Come ti chiami?</label>
                 <input id="ob-nome" className="input" value={state.settings.userName} onChange={(e) => setSetting("userName", e.target.value)} placeholder="Es. Mario" />
@@ -112,13 +112,13 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
           )}
 
           {step === 5 && (
-            <Section intro="Ti avviso io delle scadenze di fisco più comuni. Togli la spunta a quelle che non ti riguardano (per esempio l'IMU, se hai solo la prima casa). Puoi cambiarle quando vuoi da «Personalizza».">
+            <Section intro="Ti avviso io delle scadenze di fisco più comuni. Togli la spunta a quelle che non ti riguardano (per esempio l'IMU, se hai solo la prima casa). Puoi cambiarle quando vuoi da «Impostazioni».">
               <PresetToggles />
             </Section>
           )}
 
           {step === 6 && (
-            <Section intro="Scegli i riquadri da mostrare nella pagina iniziale. L'ordine lo puoi cambiare dopo da «Personalizza».">
+            <Section intro="Scegli i riquadri da mostrare nella pagina iniziale. L'ordine lo puoi cambiare dopo da «Impostazioni».">
               <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {state.layout.map((slot) => {
                   const mod = MODULES[slot.id];
@@ -154,7 +154,7 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
                 <li><strong>Notifiche</strong> (la campanella): scadenze, cedole e nuove puntate.</li>
                 <li><strong>Calendario</strong> e <strong>Posta</strong>: collega il tuo account Google per vederli qui.</li>
               </ul>
-              <p className="text-muted">Puoi rifare questa configurazione quando vuoi da «Personalizza».</p>
+              <p className="text-muted">Puoi rifare questa configurazione quando vuoi da «Impostazioni».</p>
             </Section>
           )}
         </div>
@@ -182,7 +182,7 @@ function Section({ intro, children }: { intro: string; children: ReactNode }) {
   );
 }
 
-function ChannelAdder() {
+export function ChannelAdder() {
   const { state, update } = useHub();
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -223,7 +223,7 @@ function ChannelAdder() {
   );
 }
 
-function PodcastAdder() {
+export function PodcastAdder() {
   const { state, update } = useHub();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<PodcastResult[] | null>(null);
@@ -276,7 +276,7 @@ function PodcastAdder() {
   );
 }
 
-function MarketPicker() {
+export function MarketPicker() {
   const { state, update } = useHub();
   const list = state.markets.watchlist;
   const toggle = (symbol: string, label: string) =>

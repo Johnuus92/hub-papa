@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useHub } from "@/lib/store";
 import { MODULES } from "@/modules/registry";
-import Personalizza from "./Personalizza";
+import Link from "next/link";
 
 function greeting(name: string) {
   const h = new Date().getHours();
@@ -13,7 +13,6 @@ function greeting(name: string) {
 
 export default function Dashboard() {
   const { state } = useHub();
-  const [open, setOpen] = useState(false);
   const [hello, setHello] = useState("");
 
   useEffect(() => {
@@ -25,18 +24,16 @@ export default function Dashboard() {
   const visible = state.layout.filter((s) => s.visible && MODULES[s.id]);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6">
+    <div className="page">
       <header className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-[1.8em] font-semibold">{hello}</h1>
-        <button className="btn" onClick={() => setOpen(true)} aria-haspopup="dialog">
-          ⚙️ Personalizza
-        </button>
+        <Link href="/impostazioni#riquadri" className="btn">⚙️ Personalizza la pagina</Link>
       </header>
 
       {visible.length === 0 ? (
-        <p className="text-muted">Nessun riquadro visibile. Apri “Personalizza” per sceglierli.</p>
+        <p className="text-muted">Nessun riquadro visibile. Sceglili in Impostazioni › Pagina iniziale.</p>
       ) : (
-        <main className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <main className="grid grid-flow-row-dense grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {visible.map((slot) => {
             const mod = MODULES[slot.id];
             const { Component } = mod;
@@ -44,7 +41,7 @@ export default function Dashboard() {
               <section
                 key={slot.id}
                 aria-labelledby={`t-${slot.id}`}
-                className={`card ${slot.size === "grande" ? "lg:col-span-3" : ""}`}
+                className={`card ${slot.size === "grande" ? "lg:col-span-2" : ""}`}
               >
                 <h2 id={`t-${slot.id}`} className="mb-3 flex items-center gap-2 text-[1.15em] font-semibold">
                   <span aria-hidden>{mod.icon}</span>
@@ -57,7 +54,6 @@ export default function Dashboard() {
         </main>
       )}
 
-      {open && <Personalizza onClose={() => setOpen(false)} />}
     </div>
   );
 }

@@ -13,7 +13,7 @@ export default function ListenPage() {
   const media = useMedia(refresh);
   const since = useMarkVisit();
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6">
+    <div className="page flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-[1.8em] font-semibold">Podcast e audiolibri</h1>
         <div className="flex flex-wrap gap-2" role="tablist">

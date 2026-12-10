@@ -39,7 +39,7 @@ export default function Novita() {
     <div className="flex flex-col gap-3">
       {nuovi > 0 && <p className="font-semibold text-primary">{nuovi} {nuovi === 1 ? "novità" : "novità"} dall&apos;ultima visita</p>}
       {loading && mixed.length === 0 && <p className="text-muted">Carico…</p>}
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {mixed.map((m) => (
           <li key={m.key}>
             <button onClick={m.onPlay} className="flex w-full items-center gap-3 rounded-lg border border-line p-2 text-left hover:bg-hover">

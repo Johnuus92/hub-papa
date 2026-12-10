@@ -98,7 +98,7 @@ export default function CalendarPage() {
   const dayEvents = byDay.get(selected) ?? [];
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-6">
+    <div className="page flex flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[1.8em] font-semibold">Calendario</h1>
         <div className="flex items-center gap-2">

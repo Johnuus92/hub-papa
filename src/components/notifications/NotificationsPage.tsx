@@ -59,7 +59,7 @@ export default function NotificationsPage() {
   const empty = groups.every((g) => g.items.length === 0) && media.length === 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6">
+    <div className="page flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[1.8em] font-semibold">Notifiche</h1>
         <div className="flex gap-2" role="tablist">

@@ -1,0 +1,101 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { useHub } from "@/lib/store";
+
+const LINKS: [string, string, string][] = [
+  ["/impostazioni#profilo", "⚙️", "Impostazioni"],
+  ["/impostazioni#riquadri", "🧩", "Pagina iniziale"],
+  ["/impostazioni#scadenze", "📅", "Scadenze automatiche"],
+  ["/impostazioni#collegamenti", "🔗", "Account Google"],
+  ["/impostazioni#dati", "💾", "Dati e backup"],
+];
+
+/** Nome dell'utente in alto a destra, con il menu delle impostazioni. */
+export default function UserMenu({ name, email, avatar, onSignOut }: { name: string; email: string; avatar?: string; onSignOut?: () => void }) {
+  const { state, update } = useHub();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const path = usePathname();
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  // chiude il menu quando si cambia pagina
+  const [lastPath, setLastPath] = useState(path);
+  if (lastPath !== path) {
+    setLastPath(path);
+    setOpen(false);
+  }
+
+  const initials = name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  const dark = state.settings.theme === "scuro";
+
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        className={`flex h-10 items-center gap-2 rounded-lg pl-1 pr-2 hover:bg-hover ${open ? "bg-hover" : ""}`}
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Menu di ${name}`}
+      >
+        {avatar ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatar} alt="" width={32} height={32} className="rounded-full" referrerPolicy="no-referrer" />
+        ) : (
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-[0.8em] font-semibold text-white">{initials || "?"}</span>
+        )}
+        <span className="hidden max-w-44 truncate font-medium md:inline">{name}</span>
+        <span aria-hidden className="text-muted">▾</span>
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-12 w-72 overflow-hidden rounded-xl border border-line bg-surface shadow-xl">
+          <div className="border-b border-line px-4 py-3">
+            <div className="truncate font-semibold">{name}</div>
+            {email && <div className="truncate text-[0.85em] text-muted">{email}</div>}
+          </div>
+          <ul className="py-1">
+            {LINKS.map(([href, icon, label]) => (
+              <li key={href}>
+                <Link role="menuitem" href={href} className="flex items-center gap-3 px-4 py-2 hover:bg-hover" onClick={() => setOpen(false)}>
+                  <span aria-hidden className="w-5 text-center">{icon}</span>
+                  {label}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <button
+                role="menuitem"
+                className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-hover"
+                onClick={() => update((s) => ({ ...s, settings: { ...s.settings, theme: dark ? "chiaro" : "scuro" } }))}
+              >
+                <span aria-hidden className="w-5 text-center">{dark ? "☀️" : "🌙"}</span>
+                {dark ? "Tema chiaro" : "Tema scuro"}
+              </button>
+            </li>
+          </ul>
+          {onSignOut && (
+            <div className="border-t border-line py-1">
+              <button role="menuitem" className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-hover" onClick={onSignOut}>
+                <span aria-hidden className="w-5 text-center">↪</span>
+                Esci
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -58,7 +58,7 @@ export default function BorsaPage() {
     setCompare((c) => (c.includes(sym) ? c.filter((x) => x !== sym) : [...c, sym].slice(-3)));
 
   return (
-    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 py-6">
+    <div className="page flex flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[1.8em] font-semibold">Borsa e analisi tecnica</h1>
         <div className="flex flex-wrap items-center gap-2">

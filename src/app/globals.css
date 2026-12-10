@@ -54,6 +54,10 @@ body {
 }
 
 @layer components {
+  /* contenitore di pagina: larghezza da sito web, con margini laterali */
+  .page {
+    @apply mx-auto w-full max-w-[1920px] px-5 py-6 md:px-8 xl:px-12;
+  }
   .card {
     @apply rounded-xl border border-line bg-surface p-5 shadow-sm;
   }

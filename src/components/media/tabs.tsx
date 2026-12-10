@@ -87,7 +87,7 @@ export function YouTubeTab({ media, since }: { media: ReturnType<typeof useMedia
       {state.media.channels.length === 0 ? (
         <p className="text-muted">Aggiungi i canali che segui: qui vedrai i loro ultimi video, con i nuovi evidenziati.</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
           {videos.map((v) => (
             <li key={v.id} className="card p-0">
               <button
@@ -274,7 +274,7 @@ export function SpotifyTab() {
       {state.media.spotify.length === 0 ? (
         <p className="text-muted">Nessun contenuto Spotify aggiunto.</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-7">
           {state.media.spotify.map((s) => (
             <li key={s.id} className="card relative p-0">
               <button className="block w-full text-left" onClick={() => play({ kind: "spotify", type: s.type, spotifyId: s.spotifyId, title: s.title })} aria-label={`Ascolta: ${s.title}`}>

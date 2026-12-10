@@ -116,7 +116,7 @@ export default function AudiobooksTab() {
         {library.length === 0 ? (
           <p className="text-muted">Cerca un audiolibro e aggiungilo: qui lo ritrovi pronto a ripartire da dove eri rimasto.</p>
         ) : (
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {library.map((a) => {
               const pct = a.chapters ? Math.round((a.chapter / a.chapters) * 100) : 0;
               return (

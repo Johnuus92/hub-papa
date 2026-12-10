@@ -40,7 +40,7 @@ export default function BudgetPage() {
   const txns = view === "anno" ? yearTxns : monthTxns;
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6">
+    <div className="page flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-[1.8em] font-semibold">Budget familiare</h1>
         <div className="flex gap-2" role="tablist" aria-label="Vista">
