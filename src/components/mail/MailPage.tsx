@@ -122,7 +122,7 @@ export default function MailPage() {
                     <iframe
                       title="Contenuto del messaggio"
                       sandbox="allow-popups allow-popups-to-escape-sandbox"
-                      srcDoc={`<base target="_blank"><meta name="referrer" content="no-referrer"><style>body{font-family:system-ui,sans-serif;font-size:16px;margin:0;color:#1a1d23;background:#fff}img{max-width:100%;height:auto}</style>${open.html}`}
+                      srcDoc={wrapHtml(open.html)}
                       className="min-h-[60vh] w-full flex-1 rounded-lg border border-line bg-white"
                     />
                   ) : (
@@ -141,4 +141,13 @@ export default function MailPage() {
 function fmtDate(raw: string) {
   const d = new Date(raw);
   return Number.isNaN(d.getTime()) ? raw : d.toLocaleString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+/**
+ * Prepara l'HTML dell'email per il riquadro isolato: stili minimi a bassa priorità
+ * (non toccano il modello originale), link in una nuova scheda.
+ */
+function wrapHtml(html: string) {
+  const head = `<base target="_blank"><meta name="referrer" content="no-referrer"><meta charset="utf-8"><style>:where(body){font-family:system-ui,sans-serif;font-size:16px;margin:8px;color:#1a1d23;background:#fff}</style>`;
+  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + head) : head + html;
 }
