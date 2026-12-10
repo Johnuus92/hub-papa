@@ -66,7 +66,23 @@ export async function fetchText(raw: string, accept = "*/*"): Promise<{ text: st
       chunks.push(value);
     }
     const buf = Buffer.concat(chunks);
-    return { text: buf.toString("utf8"), url, contentType: res.headers.get("content-type") ?? "" };
+    const contentType = res.headers.get("content-type") ?? "";
+    return { text: decode(buf, contentType), url, contentType };
   }
   throw new Error("Troppi reindirizzamenti");
+}
+
+/** Decodifica rispettando il charset dichiarato (header o <meta>), con UTF-8 come predefinito. */
+function decode(buf: Buffer, contentType: string): string {
+  const head = buf.subarray(0, 4096).toString("latin1");
+  const cs =
+    /charset=["']?([\w-]+)/i.exec(contentType)?.[1] ??
+    /<meta[^>]+charset=["']?([\w-]+)/i.exec(head)?.[1] ??
+    /<\?xml[^>]+encoding=["']([\w-]+)/i.exec(head)?.[1] ??
+    "utf-8";
+  try {
+    return new TextDecoder(cs.toLowerCase()).decode(buf);
+  } catch {
+    return buf.toString("utf8");
+  }
 }

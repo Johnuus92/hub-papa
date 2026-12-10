@@ -5,6 +5,8 @@ import { useHub } from "@/lib/store";
 import { learn } from "@/lib/interests";
 import { timeAgo } from "@/lib/fetcher";
 import type { NewsEntry } from "./useNews";
+import Link from "next/link";
+import { readerHref } from "./readerLink";
 
 export default function NewsCard({ item, compact = false }: { item: NewsEntry; compact?: boolean }) {
   const { state, update } = useHub();
@@ -51,20 +53,17 @@ export default function NewsCard({ item, compact = false }: { item: NewsEntry; c
           )}
         </div>
         <h3 className={`font-semibold leading-snug ${compact ? "" : "text-[1.1em]"}`}>
-          <a href={item.link} target="_blank" rel="noopener noreferrer" onClick={onOpen} className="hover:underline">
+          <Link href={readerHref(item.link, item.source.id)} onClick={onOpen} className="hover:underline">
             {title}
-          </a>
+          </Link>
         </h3>
         {!compact && summary && <p className="mt-1 line-clamp-3 text-muted">{summary}</p>}
         {!compact && (
           <div className="mt-2 flex flex-wrap gap-2">
             <button className="btn py-1" onClick={toggleSave}>{saved ? "★ Salvato" : "☆ Salva"}</button>
             <button className="btn py-1" onClick={hide} title="Nascondi e mostra meno notizie simili">Non mi interessa</button>
-            {item.source.translate && !item.translated && (
-              <a className="btn py-1" href={`https://translate.google.com/translate?sl=auto&tl=it&u=${encodeURIComponent(item.link)}`} target="_blank" rel="noopener noreferrer" onClick={onOpen}>
-                Apri tradotto
-              </a>
-            )}
+            <Link className="btn btn-primary py-1" href={readerHref(item.link, item.source.id)} onClick={onOpen}>Leggi qui</Link>
+            <a className="btn py-1" href={item.link} target="_blank" rel="noopener noreferrer" onClick={onOpen}>Sito originale ↗</a>
           </div>
         )}
       </div>

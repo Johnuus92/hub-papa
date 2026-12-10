@@ -45,10 +45,15 @@ Tutto gratuito: piani free di Vercel, Supabase e DeepL; dati di borsa da Trading
 - Budget per categoria con avviso quando si sfora
 - Importazione da file CSV dell'estratto conto ed esportazione in Excel
 
-## Passo 6: mail, calendario e rifiniture
-- Gmail e Google Calendar (se li usa)
-- Notifiche: nuovi video, prezzi oltre soglia
-- Prova d'uso insieme a lui e ritocchi
+## Passo 6: mail, calendario e rifiniture (fatto il 10 dicembre, salvo prova d'uso)
+- Gmail (lettura) e Google Calendar con "Collega Google" (guida: `docs/collega-google.md`)
+- Calendario Apple: link iscrivibile (hub → Apple) e lettura di calendari iCal pubblici
+- Centro notifiche: scadenze e incassi (anche ricorrenti), cedole, nuovi video e podcast
+- Promemoria su spese ed entrate future del budget
+- Meteo (Open-Meteo, gratis)
+- Lettore notizie interno con traduzione e aggiornamento automatico dei feed
+- Configurazione guidata al primo accesso, facoltativa
+- Da fare: avvisi su prezzi oltre soglia; prova d'uso insieme a lui e ritocchi
 
 ## Limiti noti
 - Fineco non offre un'API pubblica: solo link rapidi e watchlist, l'operatività resta su Fineco
@@ -56,5 +61,4 @@ Tutto gratuito: piani free di Vercel, Supabase e DeepL; dati di borsa da Trading
 
 ## Informazioni ancora da raccogliere
 - Elenco siti di notizie, canali YouTube e podcast Spotify preferiti
-- Quale servizio di posta usa
 - Titoli e obbligazioni da mettere in watchlist

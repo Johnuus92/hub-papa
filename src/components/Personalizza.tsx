@@ -108,6 +108,19 @@ export default function Personalizza({ onClose }: { onClose: () => void }) {
           </select>
         </div>
 
+        <section className="mb-8">
+          <h3 className="mb-2 font-semibold">Configurazione guidata</h3>
+          <button
+            className="btn"
+            onClick={() => {
+              setSetting("onboarded", false);
+              onClose();
+            }}
+          >
+            Rifai la configurazione guidata
+          </button>
+        </section>
+
         <Account />
         <Backup />
       </div>

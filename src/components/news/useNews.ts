@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useHub } from "@/lib/store";
 import { useMultiJson } from "@/lib/fetcher";
 import { score } from "@/lib/interests";
@@ -20,8 +20,9 @@ export interface NewsEntry extends FeedItem {
 export function useNews(refresh = 0) {
   const { state } = useHub();
   const { sources } = state.news;
+  const auto = useAutoRefresh(state.settings.newsRefreshMin || 5);
   const entries = useMemo(() => sources.map((s) => ({ key: s.id, url: `/api/feed?url=${encodeURIComponent(s.feedUrl)}` })), [sources]);
-  const { results, errors, loading } = useMultiJson<Feed>(entries, refresh);
+  const { results, errors, loading, updatedAt } = useMultiJson<Feed>(entries, refresh + auto);
 
   const raw = useMemo(() => {
     const hidden = new Set(state.news.hidden);
@@ -48,5 +49,34 @@ export function useNews(refresh = 0) {
     return { ...r, tTitle, tSummary, translated: tTitle !== r.title || tSummary !== r.summary };
   });
 
-  return { items, errors, loading, translationAvailable: available };
+  return { items, errors, loading, updatedAt, translationAvailable: available };
+}
+
+/**
+ * Aggiornamento automatico: ogni `minutes` minuti mentre la pagina è visibile,
+ * e subito quando si torna sulla scheda se l'ultimo aggiornamento è vecchio.
+ */
+function useAutoRefresh(minutes: number) {
+  const [tick, setTick] = useState(0);
+  const last = useRef(0);
+  useEffect(() => {
+    const ms = Math.max(1, minutes) * 60_000;
+    last.current = Date.now();
+    const bump = () => {
+      last.current = Date.now();
+      setTick((t) => t + 1);
+    };
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") bump();
+    }, ms);
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && Date.now() - last.current >= ms) bump();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [minutes]);
+  return tick;
 }

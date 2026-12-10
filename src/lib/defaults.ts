@@ -88,6 +88,7 @@ export const DEFAULT_STATE: HubState = {
     userName: "",
     weatherCity: null,
     onboarded: false,
+    newsRefreshMin: 5,
   },
   updatedAt: 0,
 };

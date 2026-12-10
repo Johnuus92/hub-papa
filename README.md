@@ -45,6 +45,20 @@ Variabili facoltative (vedi `.env.example`): `DEEPL_API_KEY` per la traduzione, 
 - Obbligazioni: rendimento a scadenza calcolato dal prezzo, calendario cedole dei prossimi 12 mesi.
 - Stime: proiezione con versamento mensile, inflazione e tre scenari modificabili.
 
+## Notifiche, calendario, posta e meteo
+
+- **Notifiche** (campanella): scadenze inserite a mano (anche ricorrenti), incassi, cedole dei titoli in portafoglio, nuovi video e podcast. Avvisi nel browser anche a scheda aperta.
+- **Budget**: per una spesa o entrata futura si può chiedere un promemoria qualche giorno prima.
+- **Calendario**: unisce scadenze, movimenti futuri, cedole e promemoria; mostra Google Calendar se collegato e qualsiasi calendario iCal (anche iCloud pubblico); offre un link da iscrivere su Apple Calendario.
+- **Posta**: Gmail in sola lettura tramite "Collega Google". Guida: `docs/collega-google.md`.
+- **Meteo**: Open-Meteo, gratuito e senza chiave.
+
+## Lettore notizie e configurazione guidata
+
+- Le notizie si aprono dentro l'hub (`/notizie/leggi`): il testo viene estratto dalla pagina, tradotto se serve, senza pubblicità. Se un sito lo impedisce si apre l'originale.
+- Le notizie si aggiornano da sole (ogni 5 minuti di default, scelta nella pagina Notizie).
+- Al primo accesso parte una configurazione guidata facoltativa (nome, testo, meteo, fonti, canali, mercati, riquadri). Si può rifare da "Personalizza".
+
 ## Aggiungere un riquadro
 
 1. Crea un componente in `src/modules/` (es. `Meteo.tsx`).

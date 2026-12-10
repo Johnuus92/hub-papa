@@ -218,6 +218,7 @@ export interface HubState {
     userName: string;
     weatherCity: { name: string; lat: number; lon: number } | null;
     onboarded: boolean;
+    newsRefreshMin: number; // aggiornamento automatico delle notizie, in minuti
   };
   updatedAt: number;
 }

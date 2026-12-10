@@ -28,12 +28,13 @@ export interface Multi<T> {
   results: Record<string, T>;
   errors: Record<string, string>;
   loading: boolean;
+  updatedAt: number | null;
 }
 
 /** Scarica più URL in parallelo; ogni risultato è indicizzato per chiave. */
 export function useMultiJson<T>(entries: { key: string; url: string }[], refresh = 0): Multi<T> {
   const sig = entries.map((e) => e.key + "|" + e.url).join("\n");
-  const [state, setState] = useState<Multi<T>>({ results: {}, errors: {}, loading: entries.length > 0 });
+  const [state, setState] = useState<Multi<T>>({ results: {}, errors: {}, loading: entries.length > 0, updatedAt: null });
 
   useEffect(() => {
     let cancelled = false;
@@ -54,7 +55,7 @@ export function useMultiJson<T>(entries: { key: string; url: string }[], refresh
         if (r.err) errors[r.key] = r.err;
         else results[r.key] = r.d as T;
       }
-      setState({ results, errors, loading: false });
+      setState({ results, errors, loading: false, updatedAt: Date.now() });
     });
     return () => {
       cancelled = true;

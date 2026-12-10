@@ -1,5 +1,9 @@
 "use client";
 
+import { readerHref } from "./readerLink";
+
+import Link from "next/link";
+
 import { useMemo, useState } from "react";
 import { useHub } from "@/lib/store";
 import { topWords } from "@/lib/interests";
@@ -13,7 +17,7 @@ type Tab = "flusso" | "salvati" | "fonti";
 export default function NewsPage() {
   const { state, update } = useHub();
   const [refresh, setRefresh] = useState(0);
-  const { items, errors, loading, translationAvailable } = useNews(refresh);
+  const { items, errors, loading, updatedAt, translationAvailable } = useNews(refresh);
   const [tab, setTab] = useState<Tab>(state.news.sources.length ? "flusso" : "fonti");
   const [order, setOrder] = useState<"perte" | "recenti">("perte");
   const [source, setSource] = useState<string>("tutte");
@@ -63,7 +67,7 @@ export default function NewsPage() {
                 <li key={s.id} className="flex items-start gap-3 py-2">
                   <div className="flex-1">
                     <div className="text-[0.85em] text-muted">{s.source} {s.date && `· ${timeAgo(s.date)}`}</div>
-                    <a href={s.link} target="_blank" rel="noopener noreferrer" className="font-medium hover:underline">{s.title}</a>
+                    <Link href={readerHref(s.link)} className="font-medium hover:underline">{s.title}</Link>
                   </div>
                   <button className="btn-icon" aria-label="Togli dai salvati" onClick={() => update((st) => ({ ...st, news: { ...st.news, saved: st.news.saved.filter((x) => x.id !== s.id) } }))}>✕</button>
                 </li>
@@ -92,7 +96,21 @@ export default function NewsPage() {
                   <option value="perte">Prima quelle per te</option>
                   <option value="recenti">Più recenti</option>
                 </select>
-                <button className="btn" onClick={() => setRefresh((r) => r + 1)} disabled={loading}>{loading ? "Aggiorno…" : "Aggiorna"}</button>
+                <select
+                  className="input w-auto"
+                  value={state.settings.newsRefreshMin || 5}
+                  onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, newsRefreshMin: Number(e.target.value) } }))}
+                  aria-label="Aggiornamento automatico"
+                  title="Le notizie si aggiornano da sole"
+                >
+                  {[2, 5, 10, 15, 30].map((m) => <option key={m} value={m}>Aggiorna ogni {m} min</option>)}
+                </select>
+                <button className="btn" onClick={() => setRefresh((r) => r + 1)} disabled={loading}>{loading ? "Aggiorno…" : "Aggiorna ora"}</button>
+                {updatedAt && (
+                  <span className="text-[0.85em] text-muted">
+                    Aggiornate alle {new Date(updatedAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                )}
               </div>
               {likes.length > 0 && order === "perte" && (
                 <p className="text-[0.9em] text-muted">Ho imparato che ti interessano: {likes.join(", ")}.</p>

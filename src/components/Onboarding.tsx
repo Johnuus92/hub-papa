@@ -1,0 +1,296 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useHub } from "@/lib/store";
+import { newId } from "@/lib/defaults";
+import { getJson } from "@/lib/fetcher";
+import { MODULES } from "@/modules/registry";
+import Meteo from "@/modules/Meteo";
+import SourceManager from "@/components/news/SourceManager";
+import type { ChannelInfo, PodcastResult } from "@/lib/feed-types";
+import type { FontScale, HubState, Theme } from "@/lib/types";
+
+const MARKETS: [string, string][] = [
+  ["FTSEMIB", "FTSE MIB"], ["SP:SPX", "S&P 500"], ["NASDAQ:NDX", "Nasdaq 100"], ["TVC:DJI", "Dow Jones"],
+  ["TVC:DAX", "DAX"], ["TVC:IT10Y", "BTP 10 anni"], ["TVC:DE10Y", "Bund 10 anni"], ["FX:EURUSD", "Euro/Dollaro"],
+  ["TVC:GOLD", "Oro"], ["TVC:UKOIL", "Petrolio Brent"], ["BITSTAMP:BTCUSD", "Bitcoin"], ["MIL:ENI", "Eni"],
+];
+
+const STEPS = ["Benvenuto", "Meteo", "Notizie", "Video e podcast", "Mercati", "Pagina iniziale", "Fatto"] as const;
+
+/** Configurazione guidata al primo accesso. Si può saltare in ogni momento e rifare da Personalizza. */
+export default function Onboarding({ onClose }: { onClose: () => void }) {
+  const { state, update } = useHub();
+  const [step, setStep] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    ref.current?.focus();
+  }, [step]);
+
+  const finish = () => {
+    update((s) => ({ ...s, settings: { ...s.settings, onboarded: true } }));
+    onClose();
+  };
+  const setSetting = <K extends keyof HubState["settings"]>(k: K, v: HubState["settings"][K]) =>
+    update((s) => ({ ...s, settings: { ...s.settings, [k]: v } }));
+
+  const last = step === STEPS.length - 1;
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ob-title"
+        tabIndex={-1}
+        className="flex max-h-[92vh] w-full max-w-2xl flex-col rounded-2xl bg-surface shadow-2xl outline-none"
+        onKeyDown={(e) => e.key === "Escape" && finish()}
+      >
+        <header className="flex items-center gap-3 border-b border-line px-6 py-4">
+          <div className="flex-1">
+            <p className="text-[0.85em] text-muted">Configurazione guidata · passo {step + 1} di {STEPS.length}</p>
+            <h2 id="ob-title" className="text-[1.4em] font-semibold">{STEPS[step]}</h2>
+          </div>
+          {!last && <button className="btn" onClick={finish}>Salta la configurazione</button>}
+        </header>
+        <div className="h-1 bg-line" aria-hidden>
+          <div className="h-1 bg-primary transition-all" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-6 py-5">
+          {step === 0 && (
+            <Section intro="Ciao! In pochi passi prepariamo l'hub come piace a te. Ogni passo è facoltativo: puoi andare avanti senza compilare nulla e cambiare tutto dopo da «Personalizza».">
+              <div className="grid grid-cols-[auto_1fr] items-center gap-3">
+                <label htmlFor="ob-nome">Come ti chiami?</label>
+                <input id="ob-nome" className="input" value={state.settings.userName} onChange={(e) => setSetting("userName", e.target.value)} placeholder="Es. Mario" />
+                <label htmlFor="ob-testo">Dimensione testo</label>
+                <div id="ob-testo" className="flex flex-wrap gap-2">
+                  {(["normale", "grande", "molto-grande"] as FontScale[]).map((f) => (
+                    <button key={f} className={`chip ${state.settings.fontScale === f ? "chip-active" : ""}`} onClick={() => setSetting("fontScale", f)}>
+                      {f === "normale" ? "Normale" : f === "grande" ? "Grande" : "Molto grande"}
+                    </button>
+                  ))}
+                </div>
+                <span>Tema</span>
+                <div className="flex gap-2">
+                  {(["chiaro", "scuro"] as Theme[]).map((t) => (
+                    <button key={t} className={`chip ${state.settings.theme === t ? "chip-active" : ""}`} onClick={() => setSetting("theme", t)}>
+                      {t === "chiaro" ? "☀️ Chiaro" : "🌙 Scuro"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </Section>
+          )}
+
+          {step === 1 && (
+            <Section intro="Scegli la tua città per vedere il meteo nella pagina iniziale.">
+              <Meteo />
+            </Section>
+          )}
+
+          {step === 2 && (
+            <Section intro="Incolla l'indirizzo dei siti di notizie che leggi di solito (per esempio investing.com, reuters.com, ilsole24ore.com). Le notizie in inglese verranno tradotte in italiano e potrai leggerle direttamente qui.">
+              <SourceManager />
+            </Section>
+          )}
+
+          {step === 3 && (
+            <Section intro="Aggiungi i canali YouTube e i podcast che segui: ti avviserò quando escono nuove puntate. Spotify si aggiunge dalla sezione Video e podcast.">
+              <ChannelAdder />
+              <PodcastAdder />
+            </Section>
+          )}
+
+          {step === 4 && (
+            <Section intro="Quali mercati vuoi tenere d'occhio? Li trovi nella sezione Borsa, pronti da aprire nel grafico.">
+              <MarketPicker />
+            </Section>
+          )}
+
+          {step === 5 && (
+            <Section intro="Scegli i riquadri da mostrare nella pagina iniziale. L'ordine lo puoi cambiare dopo da «Personalizza».">
+              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {state.layout.map((slot) => {
+                  const mod = MODULES[slot.id];
+                  if (!mod) return null;
+                  return (
+                    <li key={slot.id}>
+                      <label className="flex h-full items-start gap-2 rounded-lg border border-line p-2">
+                        <input
+                          type="checkbox"
+                          className="mt-1 h-5 w-5"
+                          checked={slot.visible}
+                          onChange={(e) =>
+                            update((s) => ({ ...s, layout: s.layout.map((l) => (l.id === slot.id ? { ...l, visible: e.target.checked } : l)) }))
+                          }
+                        />
+                        <span>
+                          <span className="block font-medium">{mod.icon} {mod.title}</span>
+                          <span className="block text-[0.85em] text-muted">{mod.description}</span>
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Section>
+          )}
+
+          {step === 6 && (
+            <Section intro={`Tutto pronto${state.settings.userName ? `, ${state.settings.userName}` : ""}! Ecco cosa puoi fare adesso:`}>
+              <ul className="list-disc space-y-1 pl-6">
+                <li><strong>Portafogli</strong>: inserisci titoli e obbligazioni per vedere come vanno e fare stime.</li>
+                <li><strong>Budget</strong>: registra spese ed entrate; per quelle future puoi farti avvisare.</li>
+                <li><strong>Notifiche</strong> (la campanella): scadenze, cedole e nuove puntate.</li>
+                <li><strong>Calendario</strong> e <strong>Posta</strong>: collega il tuo account Google per vederli qui.</li>
+              </ul>
+              <p className="text-muted">Puoi rifare questa configurazione quando vuoi da «Personalizza».</p>
+            </Section>
+          )}
+        </div>
+
+        <footer className="flex items-center gap-2 border-t border-line px-6 py-4">
+          {step > 0 && <button className="btn" onClick={() => setStep(step - 1)}>← Indietro</button>}
+          <div className="flex-1" />
+          {last ? (
+            <button className="btn btn-primary" onClick={finish}>Inizia a usare l&apos;hub</button>
+          ) : (
+            <button className="btn btn-primary" onClick={() => setStep(step + 1)}>{step === 0 ? "Cominciamo →" : "Avanti →"}</button>
+          )}
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+function Section({ intro, children }: { intro: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <p>{intro}</p>
+      {children}
+    </div>
+  );
+}
+
+function ChannelAdder() {
+  const { state, update } = useHub();
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    if (!q.trim()) return;
+    setBusy(true);
+    setMsg("");
+    try {
+      const c = await getJson<ChannelInfo>(`/api/youtube/resolve?q=${encodeURIComponent(q.trim())}`);
+      if (state.media.channels.some((x) => x.channelId === c.channelId)) setMsg("Questo canale c'è già.");
+      else {
+        update((s) => ({ ...s, media: { ...s.media, channels: [...s.media.channels, { id: newId(), ...c }] } }));
+        setMsg(`Aggiunto: ${c.title}`);
+        setQ("");
+      }
+    } catch (err) {
+      setMsg((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="font-semibold">Canali YouTube</h3>
+      <form onSubmit={add} className="flex flex-wrap gap-2">
+        <input className="input min-w-56 flex-1" placeholder="Link del canale o @nome" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Canale YouTube" />
+        <button className="btn btn-primary" disabled={busy}>{busy ? "Cerco…" : "Aggiungi"}</button>
+      </form>
+      {msg && <p role="status" className="text-[0.9em]">{msg}</p>}
+      {state.media.channels.length > 0 && (
+        <p className="text-[0.9em] text-muted">Segui: {state.media.channels.map((c) => c.title).join(", ")}</p>
+      )}
+    </div>
+  );
+}
+
+function PodcastAdder() {
+  const { state, update } = useHub();
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState<PodcastResult[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  async function search(e: FormEvent) {
+    e.preventDefault();
+    if (!q.trim()) return;
+    setBusy(true);
+    setMsg("");
+    try {
+      setResults((await getJson<PodcastResult[]>(`/api/podcasts/search?q=${encodeURIComponent(q.trim())}`)).slice(0, 5));
+    } catch (err) {
+      setMsg((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const followed = new Set(state.media.podcasts.map((p) => p.feedUrl));
+
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="font-semibold">Podcast</h3>
+      <form onSubmit={search} className="flex flex-wrap gap-2">
+        <input className="input min-w-56 flex-1" placeholder="Cerca un podcast per nome" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca podcast" />
+        <button className="btn btn-primary" disabled={busy}>{busy ? "Cerco…" : "Cerca"}</button>
+      </form>
+      {msg && <p role="status" className="text-[0.9em]">{msg}</p>}
+      {results && (
+        <ul className="flex flex-col gap-1">
+          {results.length === 0 && <li className="text-muted">Nessun risultato.</li>}
+          {results.map((r) => (
+            <li key={r.feedUrl} className="flex items-center gap-3 rounded-lg border border-line p-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {r.artwork && <img src={r.artwork} alt="" width={36} height={36} className="rounded-md" />}
+              <span className="min-w-0 flex-1 truncate">{r.title} <span className="text-muted">· {r.author}</span></span>
+              <button
+                className="btn py-1"
+                disabled={followed.has(r.feedUrl)}
+                onClick={() => update((s) => ({ ...s, media: { ...s.media, podcasts: [...s.media.podcasts, { id: newId(), ...r }] } }))}
+              >
+                {followed.has(r.feedUrl) ? "Seguito" : "Segui"}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function MarketPicker() {
+  const { state, update } = useHub();
+  const list = state.markets.watchlist;
+  const toggle = (symbol: string, label: string) =>
+    update((s) => {
+      const w = s.markets.watchlist;
+      const has = w.some((x) => x.symbol === symbol);
+      return {
+        ...s,
+        markets: { ...s.markets, watchlist: has ? w.filter((x) => x.symbol !== symbol) : [...w, { id: newId(), symbol, label }] },
+      };
+    });
+  return (
+    <div className="flex flex-wrap gap-2">
+      {MARKETS.map(([sym, label]) => {
+        const on = list.some((x) => x.symbol === sym);
+        return (
+          <button key={sym} className={`chip ${on ? "chip-active" : ""}`} aria-pressed={on} onClick={() => toggle(sym, label)}>
+            {on ? "✓ " : ""}{label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

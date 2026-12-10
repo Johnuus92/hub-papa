@@ -112,7 +112,7 @@ export default function MailPage() {
                   <header>
                     <h2 className="text-[1.3em] font-semibold">{open.subject}</h2>
                     <div className="text-[0.9em] text-muted">Da: {open.from}</div>
-                    <div className="text-[0.9em] text-muted">{open.date}</div>
+                    <div className="text-[0.9em] text-muted">{fmtDate(open.date)}</div>
                     {open.attachments.length > 0 && <div className="text-[0.9em]">📎 {open.attachments.join(", ")}</div>}
                     <div className="mt-2 flex gap-2">
                       <a className="btn py-1" href={`https://mail.google.com/mail/u/0/#inbox/${open.id}`} target="_blank" rel="noopener noreferrer">Rispondi in Gmail</a>
@@ -136,4 +136,9 @@ export default function MailPage() {
       )}
     </div>
   );
+}
+
+function fmtDate(raw: string) {
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? raw : d.toLocaleString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }

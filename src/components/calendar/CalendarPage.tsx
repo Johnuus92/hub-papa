@@ -218,10 +218,10 @@ function NewEvent({ date }: { date: string }) {
     <form onSubmit={add} className="mt-4 flex flex-col gap-2 border-t border-line pt-3">
       <div className="font-medium">Nuovo evento in questo giorno</div>
       <input className="input" placeholder="Es. Visita medica" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Titolo evento" />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <input type="time" className="input w-32" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Ora" />
         {status?.connected && (
-          <select className="input flex-1" value={where} onChange={(e) => setWhere(e.target.value as "hub" | "google")} aria-label="Dove salvarlo">
+          <select className="input min-w-0 flex-1" value={where} onChange={(e) => setWhere(e.target.value as "hub" | "google")} aria-label="Dove salvarlo">
             <option value="hub">Promemoria dell&apos;hub</option>
             <option value="google">Google Calendar</option>
           </select>

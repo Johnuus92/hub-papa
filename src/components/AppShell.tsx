@@ -8,6 +8,7 @@ import { PlayerProvider, usePlayer } from "@/lib/player";
 import PlayerDock from "./PlayerDock";
 import MediaWatcher from "./MediaWatcher";
 import LoginScreen from "./LoginScreen";
+import Onboarding from "./Onboarding";
 import DeadlineWatcher from "./notifications/DeadlineWatcher";
 import GoogleCalendarSync from "./calendar/GoogleCalendarSync";
 import { useNotifications } from "./notifications/useNotifications";
@@ -84,6 +85,7 @@ function Shell({ children }: { children: ReactNode }) {
       {ready && <MediaWatcher />}
       {ready && <DeadlineWatcher />}
       {ready && authStatus === "connesso" && <GoogleCalendarSync />}
+      {ready && !state.settings.onboarded && !path.startsWith("/google") && <Onboarding onClose={() => {}} />}
       <PlayerDock />
     </>
   );
