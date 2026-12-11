@@ -23,7 +23,7 @@ interface P {
   v?: number; // versione delle foto: le partite iniziate con la vecchia fonte ripartono da capo
   guesses: Guess[];
 }
-const V = 3;
+const V = 4;
 
 
 /** Distanza in km tra due punti (formula dell'emisenoverso). */

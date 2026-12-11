@@ -16,6 +16,7 @@ export interface DoveRound {
   file: string; // file su Wikimedia Commons
   wiki: string | null; // voce su it.wikipedia
   famous?: boolean; // ha almeno una voce su Wikipedia
+  years?: number[]; // tutte le date indicate su Wikidata (l'anno giusto si sceglie con la data dello scatto)
 }
 
 /**
@@ -49,16 +50,22 @@ export function parseDove(bindings: Binding[]): DoveRound[] {
   const seen = new Map<string, DoveRound>();
   for (const b of bindings) {
     const id = b.item?.value.split("/").pop() ?? "";
-    if (!id || seen.has(id)) continue;
+    if (!id) continue;
+    const y0 = Number((b.date?.value ?? "").slice(0, 4));
+    const prev = seen.get(id);
+    if (prev) {
+      if (y0 && !prev.years!.includes(y0)) prev.years!.push(y0);
+      continue;
+    }
     const file = decodeURIComponent((b.img?.value ?? "").split("/").pop() ?? "").replace(/_/g, " ");
     if (!/\.(jpe?g|png|tiff?)$/i.test(file)) continue;
     const m = (b.lc ?? b.coord ?? b.l2c)?.value.match(/Point\(([-\d.]+) ([-\d.]+)\)/);
-    const year = Number((b.date?.value ?? "").slice(0, 4));
+    const year = y0;
     // preferenza alle voci con titolo italiano (più note in Italia)
     const title = b.it?.value || b.en?.value || "";
     if (!m || !year || !title) continue;
     const art = b.article?.value;
-    seen.set(id, { id, title, year, lat: Number(m[2]), lon: Number(m[1]), country: "", file, wiki: art ? decodeURIComponent(art.split("/wiki/")[1] ?? "") : null, famous: Number(b.sl?.value ?? 0) > 0 });
+    seen.set(id, { id, title, year, lat: Number(m[2]), lon: Number(m[1]), country: "", file, wiki: art ? decodeURIComponent(art.split("/wiki/")[1] ?? "") : null, famous: Number(b.sl?.value ?? 0) > 0, years: [year] });
   }
   return [...seen.values()];
 }
@@ -96,13 +103,16 @@ export function pickDove(ok: DoveRound[]): DoveRound[] {
 const NOT_PHOTO = /(paintings?|dipint|drawings?|disegn|illustrat|engravings?|incision|lithograph|litograf|posters?|manifest|maps?\b|mappe|cartograph|logos?\b|coats? of arms|stemm|flags? of|bandier|diagram|screenshots?|renderings?|artworks?|sculptures?|statues?|monuments?|memorials?|monumenti|lapid)/i;
 
 /** Verifica su Commons: foto scattata nell'anno dell'evento (±1) e non un dipinto, una mappa o un monumento. */
-export function photoMatches(year: number, meta: { date?: string; categories?: string; desc?: string } | undefined): boolean {
-  if (!meta) return false;
+export function photoMatches(year: number | number[], meta: { date?: string; categories?: string; desc?: string } | undefined): number | null {
+  if (!meta) return null;
   const text = (s?: string) => (s ?? "").replace(/<[^>]+>/g, " ");
-  if (NOT_PHOTO.test(text(meta.categories))) return false;
-  const years = [...text(meta.date).matchAll(/\b(1[89]\d\d|20\d\d)\b/g)].map((m) => Number(m[1]));
-  if (!years.length) return false;
-  return years.some((y) => Math.abs(y - year) <= 1) && !years.some((y) => y > year + 2);
+  if (NOT_PHOTO.test(text(meta.categories))) return null;
+  const shot = [...text(meta.date).matchAll(/\b(1[89]\d\d|20\d\d)\b/g)].map((m) => Number(m[1]));
+  if (!shot.length) return null;
+  const first = Math.min(...shot);
+  // l'anno dello scatto deve coincidere (±1) con una delle date di Wikidata; vale l'anno dello scatto
+  const cands = Array.isArray(year) ? year : [year];
+  return cands.some((y) => Math.abs(y - first) <= 1) && !shot.some((y) => y > first + 2) ? first : null;
 }
 
 /** Interroga Commons a gruppi e restituisce le 5 manche del giorno con foto verificate. */
@@ -129,7 +139,8 @@ export async function verifiedRounds(pool: DoveRound[], day: string, get: (url: 
     for (const x of batch) {
       const t = `File:${x.file}`;
       const m = byTitle.get(norm.get(t) ?? t);
-      if (photoMatches(x.year, m && { date: m.DateTimeOriginal?.value, categories: m.Categories?.value })) ok.push(x);
+      const y = photoMatches(x.years ?? [x.year], m && { date: m.DateTimeOriginal?.value, categories: m.Categories?.value });
+      if (y) ok.push({ ...x, year: y });
     }
   }
   if (ok.length < ROUNDS) throw new Error("Poche foto verificate oggi");
