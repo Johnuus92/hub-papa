@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
-import { appleMapsUrl, googleMapsUrl, osmEmbedUrl, searchPlaces, type Place } from "@/lib/places";
+import dynamic from "next/dynamic";
+import { appleMapsUrl, googleMapsUrl, searchPlaces, type Place } from "@/lib/places";
+
+const MiniMap = dynamic(() => import("./MiniMap"), { ssr: false, loading: () => <div className="h-48 w-full animate-pulse rounded-xl bg-surface" /> });
 
 interface Value {
   location: string;
@@ -90,13 +93,7 @@ export function PlaceMap({ location, geo }: Value) {
   return (
     <div className="flex flex-col gap-1.5">
       {geo && (
-        <iframe
-          title={`Mappa: ${location}`}
-          src={osmEmbedUrl(geo)}
-          className="h-48 w-full rounded-xl border border-line"
-          loading="lazy"
-          referrerPolicy="no-referrer"
-        />
+        <MiniMap lat={geo.lat} lon={geo.lon} label={location} />
       )}
       <div className="flex flex-wrap gap-2 text-[0.88em]">
         <a className="btn py-1" href={googleMapsUrl(location, geo)} target="_blank" rel="noreferrer">Apri in Google Maps</a>

@@ -42,8 +42,3 @@ export const googleMapsUrl = (q: string, geo?: { lat: number; lon: number }) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(geo ? `${geo.lat},${geo.lon}` : q)}`;
 export const appleMapsUrl = (q: string, geo?: { lat: number; lon: number }) =>
   geo ? `https://maps.apple.com/?ll=${geo.lat},${geo.lon}&q=${encodeURIComponent(q)}` : `https://maps.apple.com/?q=${encodeURIComponent(q)}`;
-export function osmEmbedUrl(geo: { lat: number; lon: number }) {
-  const d = 0.006;
-  const bbox = [geo.lon - d * 1.6, geo.lat - d, geo.lon + d * 1.6, geo.lat + d].map((x) => x.toFixed(5)).join(",");
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${geo.lat.toFixed(5)},${geo.lon.toFixed(5)}`;
-}

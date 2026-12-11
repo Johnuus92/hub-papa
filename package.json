@@ -12,9 +12,9 @@
     "@mozilla/readability": "^0.6.0",
     "@supabase/supabase-js": "^2.120.0",
     "fast-xml-parser": "^5.12.1",
-    "leaflet": "^1.9.4",
     "linkedom": "^0.18.15",
     "lucide-react": "^1.89.0",
+    "maplibre-gl": "^5.24.1",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -22,7 +22,6 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/leaflet": "^1.9.23",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

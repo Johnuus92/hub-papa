@@ -1,67 +1,76 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type * as L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import type * as ML from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { createMap, dotEl } from "@/lib/maps";
 
 export interface LatLon {
   lat: number;
   lon: number;
 }
 
-/** Mappa del mondo (OpenStreetMap, gratuita) per indicare un punto; dopo la risposta mostra anche la posizione giusta. */
+const LINE = "dove-linea";
+
+/** Mappa del mondo in italiano per indicare un punto; dopo la risposta mostra anche la posizione giusta. */
 export default function GuessMap({ guess, answer, onPick, disabled }: { guess: LatLon | null; answer: LatLon | null; onPick: (p: LatLon) => void; disabled: boolean }) {
   const box = useRef<HTMLDivElement>(null);
-  const map = useRef<L.Map | null>(null);
-  const lib = useRef<typeof L | null>(null);
-  const layer = useRef<L.LayerGroup | null>(null);
+  const map = useRef<ML.Map | null>(null);
+  const lib = useRef<Awaited<ReturnType<typeof createMap>>["maplibre"] | null>(null);
+  const markers = useRef<ML.Marker[]>([]);
   const pick = useRef(onPick);
   const off = useRef(disabled);
+  const pts = useRef({ guess, answer });
   useEffect(() => {
     pick.current = onPick;
     off.current = disabled;
-  }, [onPick, disabled]);
+    pts.current = { guess, answer };
+  }, [onPick, disabled, guess, answer]);
+
+  function draw() {
+    const m = map.current;
+    const L = lib.current;
+    if (!m || !L || !m.isStyleLoaded()) return;
+    const { guess: g, answer: a } = pts.current;
+    markers.current.forEach((x) => x.remove());
+    markers.current = [];
+    if (g) markers.current.push(new L.Marker({ element: dotEl("#2563eb", "La tua risposta") }).setLngLat([g.lon, g.lat]).addTo(m));
+    if (a) markers.current.push(new L.Marker({ element: dotEl("#16a34a", "Posizione giusta") }).setLngLat([a.lon, a.lat]).addTo(m));
+    const src = m.getSource(LINE) as ML.GeoJSONSource | undefined;
+    const data: GeoJSON.FeatureCollection = {
+      type: "FeatureCollection",
+      features: g && a ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [[g.lon, g.lat], [a.lon, a.lat]] } }] : [],
+    };
+    if (src) src.setData(data);
+    else {
+      m.addSource(LINE, { type: "geojson", data });
+      m.addLayer({ id: LINE, type: "line", source: LINE, paint: { "line-color": "#111", "line-width": 2, "line-dasharray": [3, 3] } });
+    }
+    if (g && a) m.fitBounds(new L.LngLatBounds([g.lon, g.lat], [g.lon, g.lat]).extend([a.lon, a.lat]), { padding: 60, maxZoom: 8, duration: 800 });
+    else if (a) m.flyTo({ center: [a.lon, a.lat], zoom: 5 });
+    else if (!g) m.jumpTo({ center: [10, 30], zoom: 1 });
+  }
 
   useEffect(() => {
     let dead = false;
-    void import("leaflet").then((mod) => {
-      const Lf = (mod as unknown as { default?: typeof L }).default ?? (mod as unknown as typeof L);
-      if (dead || !box.current || map.current) return;
-      lib.current = Lf;
-      const m = Lf.map(box.current, { worldCopyJump: true, minZoom: 1, zoomControl: true }).setView([30, 10], 2);
-      Lf.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap" }).addTo(m);
-      layer.current = Lf.layerGroup().addTo(m);
-      m.on("click", (e: L.LeafletMouseEvent) => {
-        if (!off.current) pick.current({ lat: e.latlng.lat, lon: ((((e.latlng.lng + 180) % 360) + 360) % 360) - 180 });
-      });
+    if (!box.current) return;
+    void createMap(box.current, { center: [10, 30], zoom: 1 }).then(({ map: m, maplibre }) => {
+      if (dead) return m.remove();
       map.current = m;
-      draw();
+      lib.current = maplibre;
+      m.on("click", (e) => {
+        if (!off.current) pick.current({ lat: e.lngLat.lat, lon: e.lngLat.wrap().lng });
+      });
+      m.on("load", draw);
     });
     return () => {
       dead = true;
       map.current?.remove();
       map.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- la mappa si crea una volta sola
+     
   }, []);
-
-  function draw() {
-    const Lf = lib.current;
-    const g = layer.current;
-    if (!Lf || !g || !map.current) return;
-    g.clearLayers();
-    const dot = (p: LatLon, color: string, label: string) =>
-      Lf.circleMarker([p.lat, p.lon], { radius: 9, color: "#fff", weight: 3, fillColor: color, fillOpacity: 1 }).bindTooltip(label).addTo(g);
-    if (guess) dot(guess, "#2563eb", "La tua risposta");
-    if (answer) {
-      dot(answer, "#16a34a", "Posizione giusta");
-      if (guess) {
-        Lf.polyline([[guess.lat, guess.lon], [answer.lat, answer.lon]], { color: "#111", weight: 2, dashArray: "6 6" }).addTo(g);
-        map.current.fitBounds(Lf.latLngBounds([[guess.lat, guess.lon], [answer.lat, answer.lon]]).pad(0.3), { maxZoom: 8 });
-      } else map.current.setView([answer.lat, answer.lon], 5);
-    } else if (!guess) map.current.setView([30, 10], 2);
-  }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- ridisegna quando cambiano i punti
+   
   useEffect(draw, [guess?.lat, guess?.lon, answer?.lat, answer?.lon]);
 
   return <div ref={box} className="h-full min-h-72 w-full overflow-hidden rounded-2xl border border-line" style={{ cursor: disabled ? "default" : "crosshair" }} aria-label="Mappa: clicca per indicare dove è stata scattata la foto" />;
