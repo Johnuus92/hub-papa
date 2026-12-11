@@ -103,6 +103,7 @@ export default function Pitch({ m, photos, onPick }: { m: MatchDetail; photos: R
         {[home, away].map((l, i) => (
           <div key={i}>
             <h3 className="mb-2 font-semibold">Panchina {i ? m.away.name : m.home.name}</h3>
+            {l?.coach && <p className="mb-2 text-[0.9em] text-muted">Allenatore: <span className="font-medium text-foreground">{l.coach}</span></p>}
             <ul className="flex flex-col">
               {(l?.bench ?? []).map((p) => (
                 <li key={p.id}>

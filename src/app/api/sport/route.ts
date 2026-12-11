@@ -237,9 +237,9 @@ export async function GET(req: Request) {
       const league = sp.get("league") ?? "";
       const date = sp.get("date") ?? "";
       const l = leagueOf(league);
-      if (!l || !/^\d{8}(-\d{8})?$/.test(date)) throw new Error("Richiesta non valida");
+      if (!l || !/^(\d{8}(-\d{8})?|\d{4})$/.test(date)) throw new Error("Richiesta non valida");
       const d = await get<{ events?: (EspnEvent & { status?: EspnStatus; competitions?: { status?: EspnStatus; competitors?: EspnCompetitor[] }[] })[] }>(
-        `${ESPN}/${l.sport}/${league}/scoreboard?dates=${date}`,
+        `${ESPN}/${l.sport}/${league}/scoreboard?dates=${date}${date.length !== 8 ? "&limit=1000" : ""}`,
         20,
       );
       const list = (d?.events ?? [])

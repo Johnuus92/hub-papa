@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { compPage, playerPage, teamPage } from "@/lib/sportdata";
-import type { CompPage, Ev, PlayerPage, TeamPage } from "@/lib/sportdata/model";
+import { sofaCompMedia, sofaCompStats } from "@/lib/sportdata/sofa";
+import { Highlights } from "../MatchPage";
+import type { CompPage, Ev, Highlight, PlayerPage, PlayerStatRow, TeamPage } from "@/lib/sportdata/model";
 import { compHref, linkable, matchHref, playerHref, teamHref } from "@/lib/sportdata/links";
 import { useHub } from "@/lib/store";
 import { Crest } from "../MatchRow";
@@ -166,7 +168,7 @@ export function CompView() {
   const id = params.get("id") ?? "";
   const [season, setSeason] = useState<string | undefined>(undefined);
   const { data: c, err } = useLoad<CompPage>(() => compPage(id, season), [id, season]);
-  const [tab, setTab] = useState<"classifica" | "partite" | "giocatori">("classifica");
+  const [tab, setTab] = useState<"classifica" | "partite" | "giocatori" | "video">("classifica");
   const { state } = useHub();
   const fav = useMemo(() => new Set((state.sport.favs ?? []).filter((f) => f.kind === "team").map((f) => f.id)), [state.sport.favs]);
   const [top, setTop] = useState("");
@@ -193,7 +195,9 @@ export function CompView() {
         </div>
       </section>
       <Src s={c.src} />
-      <Tabs tabs={[{ id: "classifica", label: "Classifica" }, { id: "partite", label: "Partite" }, { id: "giocatori", label: "Statistiche giocatori" }]} tab={tab} set={setTab} />
+      <Tabs tabs={[{ id: "classifica", label: "Classifica" }, { id: "partite", label: "Partite" }, { id: "giocatori", label: "Statistiche giocatori" }, ...(c.src === "s" ? [{ id: "video" as const, label: "Video" }] : [])]} tab={tab} set={setTab} />
+      {tab === "giocatori" && c.src === "s" && c.season && c.comp.sport === "calcio" && <StatsTable id={id} season={c.season} />}
+      {tab === "video" && <CompVideos id={id} />}
       {tab === "classifica" &&
         (c.tables.length ? (
           <div className={`grid gap-4 ${c.tables.length > 1 ? "xl:grid-cols-2" : "max-w-5xl"}`}>{c.tables.map((t) => <Table key={t.name} t={t} fav={fav} multi={c.tables.length > 1} />)}</div>
@@ -324,4 +328,82 @@ export function PlayerView() {
       <EvCard title="Ultime partite" list={p.last} fav={fav} />
     </div>
   );
+}
+
+const COLS: { key: keyof PlayerStatRow; label: string; order: string; fmt?: (v: number) => string }[] = [
+  { key: "rating", label: "Voto", order: "-rating", fmt: (v) => v.toFixed(2) },
+  { key: "appearances", label: "Pres.", order: "-appearances" },
+  { key: "minutesPlayed", label: "Minuti", order: "-minutesPlayed" },
+  { key: "goals", label: "Gol", order: "-goals" },
+  { key: "assists", label: "Assist", order: "-assists" },
+  { key: "expectedGoals", label: "xG", order: "-expectedGoals", fmt: (v) => v.toFixed(2) },
+];
+
+/** Tabella di tutti i giocatori della competizione, ordinabile per colonna, 50 per pagina. */
+function StatsTable({ id, season }: { id: string; season: string }) {
+  const [order, setOrder] = useState("-rating");
+  const [page, setPage] = useState(0);
+  const { data, err } = useLoad(() => sofaCompStats(id, season, order, page * 50), [id, season, order, page]);
+  return (
+    <section className="card overflow-x-auto p-3">
+      <h2 className="mb-2 px-2 font-semibold">Tutti i giocatori</h2>
+      {err && <p className="px-2 text-muted">{err}</p>}
+      {!data && !err && <p className="px-2 text-muted">Carico…</p>}
+      {data && (
+        <>
+          <table className="w-full text-[0.95em] tabular-nums">
+            <thead className="text-left text-[0.8em] text-muted">
+              <tr>
+                <th className="w-8 px-2 py-1 font-medium">#</th>
+                <th className="px-2 font-medium">Giocatore</th>
+                {COLS.map((c) => (
+                  <th key={c.key} className="px-2 text-right font-medium">
+                    <button className={`rounded px-1 hover:bg-hover ${order === c.order ? "font-bold text-foreground" : ""}`} onClick={() => (setOrder(c.order), setPage(0))} aria-pressed={order === c.order}>
+                      {c.label}
+                      {order === c.order ? " ↓" : ""}
+                    </button>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.rows.map((r, i) => (
+                <tr key={r.player.id + i} className="border-t border-line">
+                  <td className="px-2 py-1.5 text-muted">{page * 50 + i + 1}</td>
+                  <td className="px-2">
+                    <span className="flex items-center gap-2">
+                      <Crest src={r.player.logo} name={r.player.name} size={26} />
+                      <span className="min-w-0">
+                        <Link href={playerHref(r.player.id)} className="block truncate font-medium hover:underline">{r.player.name}</Link>
+                        {r.team && <Link href={teamHref(r.team.id)} className="block truncate text-[0.8em] text-muted hover:underline">{r.team.name}</Link>}
+                      </span>
+                    </span>
+                  </td>
+                  {COLS.map((c) => {
+                    const v = r[c.key] as number | undefined;
+                    return <td key={c.key} className={`px-2 text-right ${order === c.order ? "font-bold" : ""}`}>{typeof v === "number" ? (c.fmt ? c.fmt(v) : v) : "–"}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {data.pages > 1 && (
+            <div className="mt-3 flex items-center justify-center gap-2">
+              <button className="chip" disabled={page === 0} onClick={() => setPage(page - 1)}>‹ Precedenti</button>
+              <span className="text-[0.85em] text-muted">Pagina {page + 1} di {data.pages}</span>
+              <button className="chip" disabled={page + 1 >= data.pages} onClick={() => setPage(page + 1)}>Successivi ›</button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function CompVideos({ id }: { id: string }) {
+  const { data, err } = useLoad<Highlight[]>(() => sofaCompMedia(id), [id]);
+  if (err) return <p className="card text-muted">{err}</p>;
+  if (!data) return <p className="card text-muted">Carico i video…</p>;
+  if (!data.length) return <p className="card text-muted">Nessun video per questa competizione.</p>;
+  return <Highlights list={data} title="Video e highlights" />;
 }

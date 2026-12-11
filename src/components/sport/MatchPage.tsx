@@ -242,14 +242,14 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
 }
 
 /** Highlights ufficiali: YouTube nel lettore dell'hub, i video diretti in una finestra, gli altri sul sito d'origine. */
-function Highlights({ list }: { list: Highlight[] }) {
+export function Highlights({ list, title = "Highlights" }: { list: Highlight[]; title?: string }) {
   const { play } = usePlayer();
   const [video, setVideo] = useState<Highlight | null>(null);
   return (
     <section className="card">
-      <h2 className="mb-3 font-semibold">Highlights</h2>
+      <h2 className="mb-3 font-semibold">{title}</h2>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {list.slice(0, 6).map((h, i) => {
+        {list.slice(0, 24).map((h, i) => {
           const inApp = !!(h.youtube || h.video);
           const open = () => (h.youtube ? play({ kind: "youtube", videoId: h.youtube, title: h.title, subtitle: h.subtitle }) : setVideo(h));
           const inner = (

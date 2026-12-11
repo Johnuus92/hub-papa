@@ -257,7 +257,7 @@ export async function sofaMatch(id: string): Promise<MatchDetail> {
   const n = id.replace(/^s:/, "");
   const ev = (await sofaGet(`event/${n}`))?.event;
   if (!ev) throw new Error("Partita non trovata");
-  const parts = ["incidents", "lineups", "statistics", "graph", "shotmap", "h2h", "pregame-form"];
+  const parts = ["incidents", "lineups", "statistics", "graph", "shotmap", "h2h", "pregame-form", "managers"];
   const r = await Promise.allSettled(parts.map((p) => sofaGet(`event/${n}/${p}`)));
   const v = (k: string) => {
     const x = r[parts.indexOf(k)];
@@ -321,7 +321,7 @@ export async function sofaMatch(id: string): Promise<MatchDetail> {
     ...(ev.attendance ? { attendance: ev.attendance } : {}),
     events,
     stats: statsOf(v("statistics")) ?? [],
-    lineups: lineupsFromSofa(v("lineups"), events),
+    lineups: lineupsFromSofa(v("lineups"), events).map((l) => ({ ...l, coach: v("managers")?.[l.side === "home" ? "homeManager" : "awayManager"]?.name })),
     momentum: momentumOf(v("graph")) ?? [],
     shots: shotsOf(v("shotmap")) ?? [],
     h2h,

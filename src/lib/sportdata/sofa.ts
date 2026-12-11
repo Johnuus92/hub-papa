@@ -1,4 +1,4 @@
-import { COMP_PRIORITY, STATUS_IT, ageOf, countryIt, liveMinute, sportBySofa, type Comp, type CompPage, type Ev, type Highlight, type PlayerPage, type TableX, type TeamPage, type TopList } from "./model";
+import { COMP_PRIORITY, STATUS_IT, ageOf, countryIt, liveMinute, sportBySofa, type Comp, type CompPage, type Ev, type Highlight, type PlayerPage, type PlayerStatRow, type TableX, type TeamPage, type TopList } from "./model";
 
 /**
  * Sofascore (fonte non ufficiale, senza API pubblica). Le richieste partono SOLO dal browser di chi usa
@@ -7,7 +7,7 @@ import { COMP_PRIORITY, STATUS_IT, ageOf, countryIt, liveMinute, sportBySofa, ty
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- JSON esterno non documentato */
 
-const API = "https://api.sofascore.com/api/v1/";
+const API = "https://www.sofascore.com/api/v1/";
 const IMG = "https://img.sofascore.com/api/v1/";
 export const teamLogo = (id: number | string) => `${IMG}team/${id}/image`;
 export const compLogo = (id: number | string) => `${IMG}unique-tournament/${id}/image`;
@@ -357,4 +357,31 @@ export async function sofaHighlights(id: string): Promise<Highlight[]> {
     .filter((h) => h.url)
     .map((h) => ({ title: h.title ?? "Highlights", subtitle: h.subtitle, url: h.url, thumb: h.thumbnailUrl, youtube: ytId(h.url) }))
     .sort((a, b) => Number(!!b.youtube) - Number(!!a.youtube));
+}
+
+/** Tabella statistiche giocatori di una competizione, ordinabile (come la pagina «Statistiche» di Sofascore). */
+export async function sofaCompStats(id: string, season: string, order = "-rating", offset = 0): Promise<{ rows: PlayerStatRow[]; pages: number }> {
+  const fields = "rating,appearances,minutesPlayed,goals,assists,expectedGoals";
+  const d = await sofaGet(`unique-tournament/${num(id)}/season/${season}/statistics?limit=50&offset=${offset}&order=${order}&accumulation=total&fields=${fields}`);
+  return {
+    pages: d?.pages ?? 1,
+    rows: ((d?.results ?? []) as any[]).map((x) => ({
+      player: { id: `s:${x.player?.id}`, name: x.player?.name ?? "?", logo: x.player?.id ? playerPhoto(x.player.id) : undefined },
+      team: x.team ? { id: `s:${x.team.id}`, name: x.team.shortName ?? x.team.name, logo: teamLogo(x.team.id) } : undefined,
+      rating: x.rating,
+      appearances: x.appearances,
+      minutesPlayed: x.minutesPlayed,
+      goals: x.goals,
+      assists: x.assists,
+      expectedGoals: x.expectedGoals,
+    })),
+  };
+}
+
+/** Video della competizione (highlights ufficiali). */
+export async function sofaCompMedia(id: string): Promise<Highlight[]> {
+  const d = await sofaGet(`unique-tournament/${num(id)}/media`);
+  return ((d?.media ?? []) as any[])
+    .filter((h) => h.url)
+    .map((h) => ({ title: h.title ?? "Video", subtitle: h.subtitle, url: h.url, thumb: h.thumbnailUrl, youtube: ytId(h.url) }));
 }

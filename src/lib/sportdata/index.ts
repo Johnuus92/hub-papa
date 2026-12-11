@@ -94,19 +94,22 @@ export async function compPage(id: string, season?: string): Promise<CompPage> {
   if (id.startsWith("s:")) return sofaComp(id, season);
   const league = id.slice(2);
   const sport = espnSportKey(league);
-  const ymd = (t: number) => new Date(t).toISOString().slice(0, 10).replaceAll("-", "");
-  const now = Date.now();
-  const [tables, past, future] = await Promise.all([
+  const now = new Date();
+  const y = now.getFullYear();
+  const years = now.getMonth() >= 6 ? [y, y + 1] : [y - 1, y]; // la stagione va da agosto a maggio
+  const [tables, ...seasons] = await Promise.all([
     json<StandingTable[]>(`/api/sport?op=standings&league=${league}`).catch(() => [] as StandingTable[]),
-    json<LiveMatch[]>(`/api/sport?op=scoreboard&league=${league}&date=${ymd(now - 10 * 86400000)}-${ymd(now)}`).catch(() => [] as LiveMatch[]),
-    json<LiveMatch[]>(`/api/sport?op=scoreboard&league=${league}&date=${ymd(now + 86400000)}-${ymd(now + 14 * 86400000)}`).catch(() => [] as LiveMatch[]),
+    ...years.map((yy) => json<LiveMatch[]>(`/api/sport?op=scoreboard&league=${league}&date=${yy}`).catch(() => [] as LiveMatch[])),
   ]);
+  const all = [...new Map(seasons.flat().map((m) => [m.id, m])).values()].sort((a, b) => a.date.localeCompare(b.date));
+  const past = all.filter((m) => m.state !== "pre");
+  const future = all.filter((m) => m.state === "pre");
   return {
     comp: espnComp(league, sport),
     seasons: [],
     tables: tables.map((t) => ({ name: t.name, rows: t.rows.map((r) => ({ ...r, team: { ...r.team, id: `e:${league}:${r.team.id}` } })) })),
-    last: past.filter((m) => m.state !== "pre").map((m) => espnEv(m, sport)).reverse(),
-    next: [...past.filter((m) => m.state === "pre"), ...future].map((m) => espnEv(m, sport)),
+    last: past.slice(-20).reverse().map((m) => espnEv(m, sport)),
+    next: future.slice(0, 20).map((m) => espnEv(m, sport)),
     top: [],
     src: "e",
   };

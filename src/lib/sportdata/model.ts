@@ -99,6 +99,16 @@ export interface CompPage {
   top: TopList[];
   src: Src;
 }
+export interface PlayerStatRow {
+  player: Ref;
+  team?: Ref;
+  rating?: number;
+  appearances?: number;
+  minutesPlayed?: number;
+  goals?: number;
+  assists?: number;
+  expectedGoals?: number;
+}
 export interface TeamPage {
   team: Ref & { country?: string; venue?: string; manager?: string; sport: string };
   next: Ev[];
