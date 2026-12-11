@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
+import AvgPositions from "./AvgPositions";
 import { pitchRows, type MatchDetail, type MatchLineup, type MatchPlayer } from "@/lib/sport";
 import { Crest } from "../MatchRow";
 import { Card, Face, Rating } from "./bits";
@@ -64,8 +66,18 @@ export default function Pitch({ m, photos, onPick }: { m: MatchDetail; photos: R
     const r = [...(l?.starters ?? []), ...(l?.bench ?? [])].filter((p) => p.rating !== undefined).map((p) => p.rating!);
     return r.length ? Math.round((r.reduce((a, b) => a + b, 0) / r.length) * 10) / 10 : undefined;
   };
+  const [mode, setMode] = useState<"form" | "avg">("form");
   return (
     <div className="flex flex-col gap-4">
+      {m.sofaId !== undefined && (
+        <div className="flex gap-2" role="group" aria-label="Vista formazioni">
+          <button className={`chip ${mode === "form" ? "chip-active" : ""}`} onClick={() => setMode("form")}>Formazione</button>
+          <button className={`chip ${mode === "avg" ? "chip-active" : ""}`} onClick={() => setMode("avg")}>Posizioni medie</button>
+        </div>
+      )}
+      {mode === "avg" && m.sofaId !== undefined ? (
+        <AvgPositions m={m} onPick={onPick} />
+      ) : (
       <section className="card p-3">
         <div className="mb-2 flex items-center justify-between gap-2 px-1">
           {[home, away].map((l, i) =>
@@ -99,6 +111,7 @@ export default function Pitch({ m, photos, onPick }: { m: MatchDetail; photos: R
         <p className="mt-2 px-1 text-[0.8em] text-muted">Tocca un giocatore per le sue statistiche.{" "}
           {m.source === "sofascore" ? "Voti di Sofascore." : "I voti sono una stima dell'hub calcolata da gol, assist, tiri, parate, falli e cartellini."}</p>
       </section>
+      )}
       <section className="card grid gap-6 md:grid-cols-2">
         {[home, away].map((l, i) => (
           <div key={i}>

@@ -116,9 +116,29 @@ export default function StandingsTab() {
   );
 }
 
+const ZONE_PALETTE = ["#2563eb", "#ea580c", "#16a34a", "#7c3aed", "#0891b2", "#ca8a04"];
+const BAD = /retroc|releg|abstieg|descens/i;
+/** Un colore diverso per ogni zona, nell'ordine in cui compaiono; le retrocessioni restano rosse. */
+export function zoneColors(rows: { zone?: { label: string; color: string } }[]) {
+  const out = new Map<string, string>();
+  let i = 0,
+    bad = 0;
+  for (const r of rows) {
+    const l = r.zone?.label;
+    if (!l || out.has(l)) continue;
+    if (BAD.test(l)) out.set(l, bad++ ? "#f87171" : "#dc2626");
+    else out.set(l, ZONE_PALETTE[i++ % ZONE_PALETTE.length]);
+  }
+  // le retrocessioni secondarie (spareggio) sono sopra quella vera: la più bassa resta rosso pieno
+  const bads = [...out.keys()].filter((l) => BAD.test(l));
+  if (bads.length > 1) bads.forEach((l, j) => out.set(l, j === bads.length - 1 ? "#dc2626" : "#f87171"));
+  return out;
+}
+
 export function Table({ t, fav, multi }: { t: StandingTable | TableX; fav: Set<string>; multi: boolean }) {
   const us = t.rows.some((r) => r.pct !== undefined); // basket e NFL: vittorie, sconfitte e percentuale
-  const zones = [...new Map(t.rows.filter((r) => r.zone).map((r) => [r.zone!.label, r.zone!.color])).entries()];
+  const zc = zoneColors(t.rows);
+  const zones = [...zc.entries()];
   const th = "px-1.5 text-right font-medium";
   return (
     <section className="card overflow-x-auto p-3">
@@ -146,9 +166,9 @@ export function Table({ t, fav, multi }: { t: StandingTable | TableX; fav: Set<s
         </thead>
         <tbody>
           {t.rows.map((r) => (
-            <tr key={r.team.id} className={`border-t border-line ${fav.has(r.team.id) ? "bg-primary/10 font-semibold" : ""}`}>
+            <tr key={r.team.id} className={`border-t border-line ${fav.has(r.team.id) ? "bg-primary/10 font-semibold" : ""}`} style={r.zone ? { boxShadow: `inset 4px 0 0 ${zc.get(r.zone.label)}` } : undefined}>
               <td className="px-2 py-1.5">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[0.85em] font-semibold" style={r.zone ? { background: r.zone.color, color: "#fff" } : undefined} title={r.zone?.label}>
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[0.85em] font-semibold" style={r.zone ? { background: zc.get(r.zone.label), color: "#fff" } : undefined} title={r.zone?.label}>
                   {r.rank}
                 </span>
               </td>

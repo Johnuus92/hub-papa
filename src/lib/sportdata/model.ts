@@ -45,6 +45,7 @@ export interface Ref {
   logo?: string;
 }
 export interface Comp extends Ref {
+  colors?: { primary: string; secondary: string }; // colori della competizione (Sofascore)
   country?: string;
   flag?: string; // sigla paese a 2 lettere
   sport: string; // chiave SPORTS

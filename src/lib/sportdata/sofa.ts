@@ -96,6 +96,7 @@ export function compOf(t: any, sportKey: string): Comp {
     logo: ut?.id ? compLogo(ut.id) : undefined,
     sport: sportKey,
     priority: COMP_PRIORITY[id] ?? ut?.priority ?? t?.priority ?? 0,
+    ...(ut?.primaryColorHex ? { colors: { primary: ut.primaryColorHex, secondary: ut.secondaryColorHex ?? ut.primaryColorHex } } : {}),
   };
 }
 
@@ -216,14 +217,19 @@ function tablesOf(d: any): TableX[] {
     })),
   }));
 }
+// l'ordine conta: le voci più specifiche prima. I colori definitivi li sceglie la tabella, uno per zona.
 const ZONES: [RegExp, string, string][] = [
+  [/champions league.*qualif|qualif.*champions league/i, "Preliminari Champions League", "#60a5fa"],
   [/champions league/i, "Champions League", "#2563eb"],
+  [/europa league.*qualif|qualif.*europa league/i, "Preliminari Europa League", "#fb923c"],
   [/europa league/i, "Europa League", "#ea580c"],
   [/conference/i, "Conference League", "#16a34a"],
+  [/relegation.*playoff|playoff.*relegation/i, "Spareggio retrocessione", "#f87171"],
   [/relegation/i, "Retrocessione", "#dc2626"],
-  [/promotion playoff|playoffs?/i, "Play-off", "#7c3aed"],
+  [/round of 16|ottavi/i, "Ottavi di finale", "#2563eb"],
+  [/promotion.*playoff|playoff.*promotion/i, "Play-off promozione", "#7c3aed"],
   [/promotion/i, "Promozione", "#16a34a"],
-  [/round of 16|knockout/i, "Fase a eliminazione", "#2563eb"],
+  [/knockout|playoffs?/i, "Spareggi / play-off", "#ea580c"],
 ];
 const zoneIt = (t: string) => ZONES.find(([r]) => r.test(t))?.[1] ?? t;
 const zoneColor = (t: string) => ZONES.find(([r]) => r.test(t))?.[2] ?? "#64748b";

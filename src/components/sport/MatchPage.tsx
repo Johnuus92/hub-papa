@@ -16,12 +16,13 @@ import { json } from "./useSport";
 import { Table } from "./StandingsTab";
 import { EventMark, Face, Rating } from "./match/bits";
 import Momentum from "./match/Momentum";
+import { themeOf } from "./theme";
 import Pitch from "./match/Pitch";
 import Stats from "./match/Stats";
 import { FavStar, NotifyBell } from "./hub/Marks";
 
 const TABS = [
-  { id: "partita", label: "Dettagli" },
+  { id: "partita", label: "Cronaca" },
   { id: "formazioni", label: "Formazioni" },
   { id: "statistiche", label: "Statistiche" },
   { id: "precedenti", label: "Precedenti" },
@@ -56,6 +57,7 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
   const [tab, setTab] = useState<TabId>("partita");
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [pick, setPick] = useState<{ p: MatchPlayer; side: "home" | "away" } | null>(null);
+  const [show3d, setShow3d] = useState(false);
   const espn = id.startsWith("e:") ? id.split(":") : null;
   const useSofa = state.sport.sofa !== false && (!espn || leagueOf(espn[1])?.sport === "soccer");
 
@@ -132,71 +134,114 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
       .map((e) => `${e.player ? e.player.split(" ").slice(-1)[0] : "Gol"} ${e.minute}${e.kind === "rigore" ? " (rig.)" : e.kind === "autogol" ? " (aut.)" : ""}`);
   const tabs = TABS.filter((t) => (t.id === "formazioni" ? m.lineups.length > 0 : t.id === "precedenti" ? m.h2h.length + m.form.length > 0 || !!m.duel : t.id === "statistiche" ? m.stats.length + m.shots.length > 0 : true));
   const sport = m.sport ?? "calcio";
+  const theme = m.theme ?? themeOf(m.compId ?? m.league);
+  const compLogo = m.compId?.startsWith("s:") ? `https://img.sofascore.com/api/v1/unique-tournament/${m.compId.slice(2)}/image` : undefined;
 
   return (
-    <div className="flex flex-col gap-4">
-      <section className="card relative flex flex-col items-center gap-3 text-center">
-        <div className="absolute right-3 top-3 flex items-center gap-1">
+    <div className="flex flex-col gap-4" style={{ ["--c1" as string]: theme.primary, ["--c2" as string]: theme.secondary }}>
+      <section className="relative overflow-hidden rounded-2xl text-white" style={{ background: `radial-gradient(ellipse at 15% 0%, ${theme.primary}66, transparent 55%), radial-gradient(ellipse at 85% 100%, ${theme.secondary}55, transparent 55%), #0c0c11` }}>
+        {/* stemmi grandi e sfumati ai lati */}
+        {[m.home, m.away].map((t, i) =>
+          t.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- stemma decorativo
+            <img key={i} src={t.logo} alt="" aria-hidden referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.display = "none")} className={`pointer-events-none absolute top-1/2 h-72 w-72 -translate-y-1/2 object-contain opacity-[0.09] blur-[1px] ${i ? "-right-16" : "-left-16"}`} />
+          ) : null,
+        )}
+        <div className="absolute right-3 top-3 z-10 flex items-center gap-1 [&_button]:text-white/80">
           {m.state !== "post" && <NotifyBell f={{ id: m.id, kind: "match", name: `${m.home.name} – ${m.away.name}`, sport, date: m.date }} />}
-          <button className="btn-icon" onClick={() => void load()} aria-label="Aggiorna" disabled={busy}>
+          <button className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/10" onClick={() => void load()} aria-label="Aggiorna" disabled={busy}>
             <RefreshCw size={15} className={busy ? "animate-spin" : ""} />
           </button>
         </div>
-        <p className="px-16 text-[0.9em] text-muted first-letter:uppercase">
-          {m.compId && linkable(m.compId) || m.compId?.startsWith("s:") || m.compId?.startsWith("e:") ? (
-            <Link href={compHref(m.compId!)} className="font-medium text-foreground hover:underline">
+        <div className="relative flex flex-col items-center gap-3 px-4 pb-4 pt-5 text-center">
+          {m.compId ? (
+            <Link href={compHref(m.compId)} className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/40 px-3 py-1 text-[0.8em] font-bold uppercase tracking-wider hover:bg-black/60">
+              {compLogo && <Crest src={compLogo} name={m.competition} size={18} />}
               {m.competition}
             </Link>
           ) : (
-            m.competition
+            <span className="rounded-full border border-white/20 bg-black/40 px-3 py-1 text-[0.8em] font-bold uppercase tracking-wider">{m.competition}</span>
           )}
-          {m.round && ` · ${m.round}`} · {when}
-        </p>
-        <div className={`grid w-full grid-cols-[1fr_auto_1fr] items-start gap-3 ${compact ? "" : "max-w-3xl"}`}>
-          {(["home", "away"] as const).map((sd, i) => {
-            const t = m[sd];
-            const sc = scorers(sd);
-            const body = (
-              <>
-                <Crest src={t.logo} name={t.name} size={compact ? 52 : 64} />
-                <span className="text-[1.05em] font-semibold leading-tight">{t.name}</span>
-              </>
-            );
-            return (
-              <div key={sd} className={`flex flex-col items-center gap-1.5 ${i ? "order-3" : ""}`}>
-                {linkable(t.id) ? (
-                  <Link href={teamHref(t.id)} className="flex flex-col items-center gap-1.5 rounded-xl p-1 hover:bg-hover">
-                    {body}
-                  </Link>
+          <div className={`grid w-full grid-cols-[1fr_auto_1fr] items-start gap-3 ${compact ? "" : "max-w-3xl"}`}>
+            {(["home", "away"] as const).map((sd, i) => {
+              const t = m[sd];
+              const form = m.form.find((f) => f.side === sd)?.games ?? [];
+              const body = (
+                <>
+                  <Crest src={t.logo} name={t.name} size={compact ? 64 : 84} />
+                  <span className="text-[1.1em] font-bold leading-tight">{t.name}</span>
+                </>
+              );
+              return (
+                <div key={sd} className={`flex flex-col items-center gap-1.5 ${i ? "order-3" : ""}`}>
+                  {linkable(t.id) ? (
+                    <Link href={teamHref(t.id)} className="flex flex-col items-center gap-1.5 rounded-xl p-1 hover:bg-white/5">
+                      {body}
+                    </Link>
+                  ) : (
+                    body
+                  )}
+                  {form.length > 0 && (
+                    <span className="flex gap-1" aria-label="Forma recente">
+                      {[...form].reverse().map((g, k) => (
+                        <span key={k} className={`inline-flex h-5 w-5 items-center justify-center rounded text-[0.68em] font-bold ${g.result === "V" ? "bg-green-500 text-white" : g.result === "P" ? "bg-red-600 text-white" : "bg-white/25 text-white"}`}>{g.result}</span>
+                      ))}
+                    </span>
+                  )}
+                  <span className="[&_button]:text-white/70">
+                    <FavStar f={{ id: t.id, kind: "team", name: t.name, logo: t.logo, sport }} size={16} />
+                  </span>
+                </div>
+              );
+            })}
+            <div className="order-2 flex flex-col items-center gap-2 pt-4">
+              <span className="text-[3.2em] font-black leading-none tabular-nums tracking-tight">
+                {m.home.score !== undefined ? (
+                  <>
+                    {m.home.score}
+                    <span className="mx-1 opacity-50">:</span>
+                    {m.away.score ?? 0}
+                  </>
                 ) : (
-                  body
+                  "–"
                 )}
-                <FavStar f={{ id: t.id, kind: "team", name: t.name, logo: t.logo, sport }} size={16} />
-                {sc.length > 0 && <span className="text-[0.82em] leading-snug text-muted">{sc.join(", ")}</span>}
-              </div>
-            );
-          })}
-          <div className="order-2 flex flex-col items-center gap-1 pt-3">
-            <span className={`text-[2.4em] font-bold leading-none tabular-nums ${live ? "text-critical" : ""}`}>
-              {m.home.score !== undefined ? `${m.home.score} - ${m.away.score ?? 0}` : "–"}
-            </span>
-            <span className={`flex items-center gap-1.5 text-[0.95em] ${live ? "font-semibold text-critical" : "text-muted"}`}>
-              {live && <LiveDot />}
-              {m.state === "pre" ? `Inizio ${m.status}` : m.status}
-            </span>
+              </span>
+              <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[0.82em] font-bold uppercase tracking-wide ${live ? "border-red-400/60 text-red-300" : "border-white/30"}`}>
+                {live && <LiveDot />}
+                {m.state === "pre" ? `Inizio ${m.status}` : m.status}
+              </span>
+              {m.momentum.length > 1 && (
+                <button className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[0.8em] font-semibold hover:bg-white/20" onClick={() => (setTab("partita"), setShow3d(true))}>
+                  ↻ Replay 3D
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-        <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[0.85em] text-muted">
-          {m.venue && <span className="inline-flex items-center gap-1"><MapPin size={13} /> {m.venue}</span>}
-          {m.referee && <span className="inline-flex items-center gap-1"><Whistle size={13} /> {m.referee}</span>}
-          {m.attendance && <span className="inline-flex items-center gap-1"><Users size={13} /> {m.attendance.toLocaleString("it-IT")} spettatori</span>}
-          {tv && m.state !== "post" && <span className="inline-flex items-center gap-1.5 rounded-full bg-hover px-3 py-0.5 text-foreground"><Tv size={13} /> {tv}</span>}
+          {(scorers("home").length > 0 || scorers("away").length > 0) && (
+            <div className="grid w-full max-w-xl grid-cols-2 gap-6 text-[0.85em] text-white/85">
+              <ul className="text-right">{scorers("home").map((x) => <li key={x}>⚽ {x}</li>)}</ul>
+              <ul className="text-left">{scorers("away").map((x) => <li key={x}>⚽ {x}</li>)}</ul>
+            </div>
+          )}
+          <div className="mt-1 flex w-full flex-wrap justify-center gap-x-4 gap-y-1 border-t border-white/10 pt-3 text-[0.82em] text-white/75">
+            <span className="first-letter:uppercase">{when}{m.round ? ` · ${m.round}` : ""}</span>
+            {m.venue && <span className="inline-flex items-center gap-1"><MapPin size={13} /> {m.venue}</span>}
+            {m.referee && <span className="inline-flex items-center gap-1"><Whistle size={13} /> {m.referee}</span>}
+            {m.attendance && <span className="inline-flex items-center gap-1"><Users size={13} /> {m.attendance.toLocaleString("it-IT")}</span>}
+            {tv && m.state !== "post" && <span className="inline-flex items-center gap-1"><Tv size={13} /> {tv}</span>}
+          </div>
         </div>
       </section>
 
-      <nav className="flex flex-wrap gap-1.5" aria-label="Sezioni della partita">
+      <nav className="flex overflow-x-auto rounded-2xl bg-surface" aria-label="Sezioni della partita">
         {tabs.map((t) => (
-          <button key={t.id} className={`chip px-4 py-1.5 ${tab === t.id ? "chip-active" : ""}`} aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
+          <button
+            key={t.id}
+            className={`flex-1 whitespace-nowrap border-b-[3px] px-4 py-3 text-[0.85em] font-bold uppercase tracking-wide ${tab === t.id ? "text-foreground" : "border-transparent text-muted hover:text-foreground"}`}
+            style={tab === t.id ? { borderColor: theme.primary } : undefined}
+            aria-pressed={tab === t.id}
+            onClick={() => setTab(t.id)}
+          >
             {t.label}
           </button>
         ))}
@@ -214,7 +259,7 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
       {tab === "partita" && (
         <>
           {!!m.highlights?.length && <Highlights list={m.highlights} />}
-          <Momentum m={m} />
+          <Momentum m={m} show3d={show3d} set3d={setShow3d} />
           <div className={`grid gap-4 ${compact ? "" : "xl:grid-cols-2"}`}>
             <Timeline m={m} />
             <section className="card">

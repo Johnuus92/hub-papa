@@ -349,6 +349,11 @@ export async function sofaMatch(id: string): Promise<MatchDetail> {
     ...(duel ? { duel: { home: duel.homeWins ?? 0, away: duel.awayWins ?? 0, draws: duel.draws ?? 0 } } : {}),
     highlights,
     source: "sofascore",
+    sofaId: ev.id,
+    ...(comp.colors ? { theme: comp.colors } : {}),
+    ...(ev.homeTeam?.teamColors?.primary && ev.awayTeam?.teamColors?.primary
+      ? { colors: { home: pickColor(ev.homeTeam.teamColors), away: pickColor(ev.awayTeam.teamColors) } }
+      : {}),
   };
 }
 
@@ -374,4 +379,48 @@ export async function sofaEnrich(m: MatchDetail): Promise<Partial<MatchDetail>> 
     if (hl.length) out.highlights = hl;
   }
   return out;
+}
+
+/** Colore di squadra leggibile su fondo chiaro: il primario, o il secondario se il primario è quasi bianco. */
+function pickColor(c: { primary?: string; secondary?: string }): string {
+  const light = (h?: string) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(h ?? "");
+    if (!m) return true;
+    const n = parseInt(m[1], 16);
+    return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 215;
+  };
+  if (!light(c.primary)) return c.primary!;
+  if (!light(c.secondary)) return c.secondary!;
+  return "#64748b";
+}
+
+export interface AvgPos {
+  id: string;
+  name: string;
+  short: string;
+  jersey?: string;
+  x: number; // 0-100 dalla propria porta verso quella avversaria
+  y: number; // 0-100 in larghezza
+  sub: boolean;
+}
+/** Posizioni medie dei giocatori (Sofascore). */
+export async function sofaAvgPositions(sofaId: number): Promise<{ home: AvgPos[]; away: AvgPos[] }> {
+  const d = await sofaGet(`event/${sofaId}/average-positions`);
+  const subs = new Set(((d?.substitutions ?? []) as any[]).map((x) => x.playerIn?.id));
+  const map = (list: any[]): AvgPos[] =>
+    (list ?? []).map((x) => ({
+      id: `s:${x.player?.id}`,
+      name: x.player?.name ?? "?",
+      short: (x.player?.shortName ?? x.player?.name ?? "?").split(" ").slice(-1)[0],
+      jersey: x.player?.jerseyNumber ?? x.shirtNumber,
+      x: Number(x.averageX) || 0,
+      y: Number(x.averageY) || 0,
+      sub: subs.has(x.player?.id),
+    }));
+  return { home: map(d?.home), away: map(d?.away) };
+}
+/** Punti della heatmap di un giocatore (coordinate 0-100 come le posizioni medie). */
+export async function sofaHeatmap(sofaId: number, playerId: string): Promise<{ x: number; y: number }[]> {
+  const d = await sofaGet(`event/${sofaId}/player/${playerId.replace(/^s:/, "")}/heatmap`);
+  return ((d?.heatmap ?? []) as any[]).map((p) => ({ x: Number(p.x) || 0, y: Number(p.y) || 0 }));
 }

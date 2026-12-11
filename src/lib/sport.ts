@@ -164,6 +164,9 @@ export interface MatchDetail extends LiveMatch {
   round?: string;
   duel?: { home: number; away: number; draws: number }; // bilancio degli scontri diretti
   highlights?: import("./sportdata/model").Highlight[];
+  sofaId?: number; // id della partita su Sofascore (posizioni medie, heatmap)
+  theme?: { primary: string; secondary: string }; // colori della competizione
+  colors?: { home: string; away: string }; // colori delle squadre
 }
 export interface F1Standings {
   drivers: { pos: number; name: string; team: string; points: number; wins: number }[];

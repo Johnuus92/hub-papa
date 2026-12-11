@@ -1,5 +1,7 @@
 "use client";
 
+import { themeOf } from "../theme";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -175,21 +177,29 @@ export function CompView() {
   if (err) return <div className="page flex flex-col gap-4"><Back /><p className="card text-muted">{err}</p></div>;
   if (!c) return <div className="page flex flex-col gap-4"><Back /><p className="card text-muted">Carico la competizione…</p></div>;
   const list = c.top.find((x) => x.key === top) ?? c.top[0];
+  const th = c.comp.colors && /^#[0-9a-f]{6}$/i.test(c.comp.colors.primary) ? { primary: c.comp.colors.primary, secondary: c.comp.colors.secondary || c.comp.colors.primary } : themeOf(id);
   return (
     <div className="page flex flex-col gap-4">
       <Back />
-      <section className="card flex flex-wrap items-center gap-4">
-        <Crest src={c.comp.logo} name={c.comp.name} size={72} />
-        <div className="min-w-0 flex-1">
-          <h1 className="page-title">{c.comp.name}</h1>
-          {c.comp.country && <p className="text-muted">{c.comp.country}</p>}
+      <section
+        className="relative flex flex-wrap items-center gap-4 overflow-hidden rounded-2xl p-5 text-white shadow"
+        style={{ background: `radial-gradient(120% 140% at 0% 0%, ${th.primary} 0%, ${th.secondary} 60%, #0b0f19 100%)` }}
+      >
+        {c.comp.logo && (
+          // eslint-disable-next-line @next/next/no-img-element -- stemma decorativo sullo sfondo
+          <img src={c.comp.logo} alt="" aria-hidden className="pointer-events-none absolute -right-8 -top-10 h-56 w-56 object-contain opacity-[0.12]" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.display = "none")} />
+        )}
+        <span className="relative rounded-2xl bg-white/95 p-2"><Crest src={c.comp.logo} name={c.comp.name} size={64} /></span>
+        <div className="relative min-w-0 flex-1">
+          <h1 className="text-[1.8em] font-extrabold leading-tight">{c.comp.name}</h1>
+          {c.comp.country && <p className="text-white/75">{c.comp.country}</p>}
         </div>
         {c.seasons.length > 1 && (
-          <select className="input" value={c.season ?? ""} onChange={(e) => setSeason(e.target.value)} aria-label="Stagione">
+          <select className="input relative text-foreground" value={c.season ?? ""} onChange={(e) => setSeason(e.target.value)} aria-label="Stagione">
             {c.seasons.slice(0, 15).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         )}
-        <div className="flex items-center">
+        <div className="relative flex items-center rounded-xl bg-white/90 text-foreground">
           <FavStar f={{ id, kind: "comp", name: c.comp.name, logo: c.comp.logo, sport: c.comp.sport }} size={22} />
           <NotifyBell f={{ id, kind: "comp", name: c.comp.name, logo: c.comp.logo, sport: c.comp.sport }} size={20} />
         </div>
