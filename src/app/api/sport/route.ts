@@ -33,7 +33,7 @@ interface EspnEvent {
 }
 
 const okSlug = (s: string) => /^[a-z0-9._]{2,30}$/.test(s);
-const SPORTS = new Set(["soccer", "basketball", "football"]);
+const SPORTS = new Set(["soccer", "basketball", "football", "hockey", "baseball"]);
 
 function toFixture(e: EspnEvent, team: string, league: string): SportFixture | null {
   const c = e.competitions?.[0];
@@ -275,7 +275,7 @@ export async function GET(req: Request) {
         ...base,
         competition: l.name,
         venue: [v?.fullName, v?.address?.city].filter(Boolean).join(", ") || undefined,
-        ...matchExtras(d, base),
+        ...matchExtras(d, base, l.sport),
       };
       return Response.json(detail, { headers: { "Cache-Control": `public, s-maxage=${base.state === "in" ? 20 : 300}` } });
     }

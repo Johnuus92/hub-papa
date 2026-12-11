@@ -55,9 +55,9 @@ export async function dayEvents(sportKey: string, date: string): Promise<DayResu
   return { events: parts.flat().map((m) => espnEv(m, sportKey)), src: "e", note };
 }
 
-const espnSportKey = (league: string) => {
+export const espnSportKey = (league: string) => {
   const s = leagueOf(league)?.sport;
-  return s === "basketball" ? "basket" : s === "football" ? "football-americano" : "calcio";
+  return s === "basketball" ? "basket" : s === "football" ? "football-americano" : s === "hockey" ? "hockey" : s === "baseball" ? "baseball" : "calcio";
 };
 
 export async function teamPage(id: string): Promise<TeamPage> {

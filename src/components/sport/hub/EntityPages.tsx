@@ -10,7 +10,10 @@ import { compPage, playerPage, teamPage } from "@/lib/sportdata";
 import { sofaCompMedia, sofaCompStats } from "@/lib/sportdata/sofa";
 import { Highlights } from "../MatchPage";
 import type { CompPage, Ev, Highlight, PlayerPage, PlayerStatRow, TeamPage } from "@/lib/sportdata/model";
-import { compHref, linkable, matchHref, playerHref, teamHref } from "@/lib/sportdata/links";
+import { compHref, linkable, matchHref, playerHref, stadiumHref, teamHref } from "@/lib/sportdata/links";
+import { sofaTeamMissing } from "@/lib/sofascore";
+import type { MissingPlayer } from "@/lib/sport";
+import { MissingList } from "../match/Missing";
 import { useHub } from "@/lib/store";
 import { Crest } from "../MatchRow";
 import { Table } from "../StandingsTab";
@@ -78,6 +81,18 @@ function Tabs<T extends string>({ tabs, tab, set }: { tabs: { id: T; label: stri
 
 /* ---------- squadra ---------- */
 
+/** Infortunati e squalificati per la prossima partita (Sofascore). */
+function TeamMissing({ team, next }: { team: string; next: string }) {
+  const { data, err } = useLoad<MissingPlayer[]>(() => sofaTeamMissing(team, next), [team, next]);
+  if (err || !data) return null;
+  return (
+    <section className="card xl:col-span-2">
+      <h2 className="mb-2 font-semibold">Indisponibili per la prossima partita</h2>
+      <MissingList list={data} />
+    </section>
+  );
+}
+
 export function TeamView() {
   const id = useSearchParams().get("id") ?? "";
   const { data: t, err } = useLoad<TeamPage>(() => teamPage(id), [id]);
@@ -96,7 +111,15 @@ export function TeamView() {
         <Crest src={t.team.logo} name={t.team.name} size={72} />
         <div className="min-w-0 flex-1">
           <h1 className="page-title">{t.team.name}</h1>
-          <p className="text-muted">{[t.team.country, t.team.venue && `Stadio: ${t.team.venue}`, t.team.manager && `Allenatore: ${t.team.manager}`].filter(Boolean).join(" · ")}</p>
+          <p className="text-muted">
+            {[t.team.country, t.team.manager && `Allenatore: ${t.team.manager}`].filter(Boolean).join(" · ")}
+            {t.team.venue && (
+              <>
+                {" · "}Stadio:{" "}
+                <Link href={stadiumHref({ name: t.team.venue }, t.team.sport)} className="font-medium text-foreground underline decoration-line underline-offset-2 hover:decoration-current">{t.team.venue}</Link>
+              </>
+            )}
+          </p>
           {t.comps.length > 0 && (
             <p className="mt-1 flex flex-wrap gap-1.5">
               {t.comps.slice(0, 6).map((c) => (
@@ -116,6 +139,7 @@ export function TeamView() {
       <Tabs tabs={[{ id: "partite", label: "Partite" }, { id: "rosa", label: "Rosa" }, ...(mainComp ? [{ id: "classifica" as const, label: "Classifica" }] : [])]} tab={tab} set={setTab} />
       {tab === "partite" && (
         <div className="grid gap-4 xl:grid-cols-2">
+          {t.src === "s" && t.next[0] && <TeamMissing team={id} next={t.next[0].id} />}
           <EvCard title="Prossime partite" list={t.next} fav={fav} />
           <EvCard title="Ultimi risultati" list={t.last} fav={fav} />
         </div>

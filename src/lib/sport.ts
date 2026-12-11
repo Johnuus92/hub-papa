@@ -7,7 +7,7 @@ import type { HubState, SportFixture } from "./types";
  */
 export interface League {
   slug: string;
-  sport: "soccer" | "basketball" | "football";
+  sport: "soccer" | "basketball" | "football" | "hockey" | "baseball";
   name: string;
   tv: string;
   pick?: boolean; // si può scegliere una squadra da qui
@@ -32,6 +32,11 @@ export const LEAGUES: League[] = [
   { slug: "fifa.friendly", sport: "soccer", name: "Amichevoli", tv: "Rai (in chiaro)" },
   { slug: "nba", sport: "basketball", name: "NBA", tv: "Sky Sport e NBA League Pass", pick: true },
   { slug: "nfl", sport: "football", name: "NFL (football americano)", tv: "DAZN e NFL Game Pass", pick: true },
+  { slug: "wnba", sport: "basketball", name: "WNBA", tv: "NBA League Pass" },
+  { slug: "mens-college-basketball", sport: "basketball", name: "NCAA basket", tv: "ESPN Player / streaming USA" },
+  { slug: "college-football", sport: "football", name: "NCAA football", tv: "ESPN Player / streaming USA" },
+  { slug: "nhl", sport: "hockey", name: "NHL", tv: "NHL.tv / Sky Sport (alcune partite)", pick: true },
+  { slug: "mlb", sport: "baseball", name: "MLB", tv: "MLB.tv / Sky Sport (alcune partite)", pick: true },
 ];
 export const F1_TV = "Sky Sport F1 e NOW (alcuni GP in chiaro su TV8)";
 export const leagueOf = (slug: string) => LEAGUES.find((l) => l.slug === slug);
@@ -167,6 +172,97 @@ export interface MatchDetail extends LiveMatch {
   sofaId?: number; // id della partita su Sofascore (posizioni medie, heatmap)
   theme?: { primary: string; secondary: string }; // colori della competizione
   colors?: { home: string; away: string }; // colori delle squadre
+  us?: UsDetail; // basket, football americano e altri sport a punti: tabellino, parziali, azioni
+  venueInfo?: VenueRef; // stadio o palazzetto, per la sua pagina
+  missing?: MissingPlayer[]; // infortunati, squalificati, in dubbio
+}
+export interface MissingPlayer {
+  side: "home" | "away";
+  id?: string;
+  name: string;
+  photo?: string;
+  pos?: string;
+  doubt: boolean;
+  kind: "infortunio" | "squalifica" | "altro";
+  reason: string;
+  until?: number; // fine prevista (secondi)
+}
+
+/* ---------- sport a punti (basket, football americano, hockey…) ---------- */
+
+export interface VenueRef {
+  name: string;
+  city?: string;
+  capacity?: number;
+  photo?: string;
+  indoor?: boolean;
+  grass?: boolean;
+}
+export interface BoxRow {
+  id: string;
+  name: string;
+  short: string;
+  jersey?: string;
+  pos?: string;
+  photo?: string;
+  starter?: boolean;
+  dnp?: string; // motivo se non ha giocato
+  stats: string[];
+}
+export interface BoxGroup {
+  key: string;
+  title: string;
+  labels: string[];
+  descriptions?: string[];
+  rows: BoxRow[];
+  totals?: string[];
+}
+export interface UsPlay {
+  period: number;
+  clock: string;
+  text: string;
+  side: "home" | "away" | null;
+  home: number;
+  away: number;
+  scoring: boolean;
+  points?: number;
+  kind?: string;
+}
+export interface UsDrive {
+  side: "home" | "away" | null;
+  period: number;
+  start: string; // es. «Proprie 25»
+  startYard?: number; // 0-100 dalla propria end zone
+  endYard?: number;
+  result: string;
+  yards: number;
+  plays: number;
+  time: string;
+  score: boolean;
+  desc: string;
+}
+export interface UsShot {
+  x: number; // 0-50 in larghezza (piedi)
+  y: number; // 0-47 dalla linea di fondo (piedi), metà campo attaccata
+  made: boolean;
+  side: "home" | "away";
+  three: boolean;
+  player?: string;
+  text: string;
+  period: number;
+}
+export interface UsDetail {
+  periods: { labels: string[]; home: string[]; away: string[] };
+  box: { side: "home" | "away"; groups: BoxGroup[] }[];
+  leaders: { side: "home" | "away"; items: { label: string; value: string; name: string; id?: string; photo?: string }[] }[];
+  winProb: { p: number; period: number }[]; // probabilità di vittoria della squadra di casa (0-1) azione per azione
+  plays: UsPlay[];
+  drives?: UsDrive[];
+  shots?: UsShot[];
+  injuries?: { side: "home" | "away"; name: string; status: string; detail?: string }[];
+  odds?: string;
+  series?: string;
+  periodName: string; // «Quarto», «Tempo», «Periodo», «Inning»
 }
 export interface F1Standings {
   drivers: { pos: number; name: string; team: string; points: number; wins: number }[];

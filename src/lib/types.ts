@@ -436,7 +436,7 @@ export interface JobData {
 /** Sport: squadre preferite e prossime partite (dati ESPN e Jolpica, gratuiti). */
 export interface SportTeam {
   key: string; // "soccer/ita.1/110"
-  sport: "soccer" | "basketball" | "football";
+  sport: "soccer" | "basketball" | "football" | "hockey" | "baseball";
   league: string; // campionato da cui è stata scelta
   id: string;
   name: string;

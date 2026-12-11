@@ -1,3 +1,4 @@
+import { teamColorsOf, usDetail, venueOf } from "./espn-us";
 import type { MatchDetail, MatchEvent, MatchLineup, MatchPlayer, MatchShot, PastGame } from "@/lib/sport";
 
 /**
@@ -21,7 +22,7 @@ export const minuteOf = (s: string | undefined) => {
 
 /* ---------- statistiche di squadra ---------- */
 
-const STATS: Record<string, [string, string]> = {
+const STATS_SOCCER: Record<string, [string, string]> = {
   possessionPct: ["Generale", "Possesso palla"],
   totalShots: ["Generale", "Tiri totali"],
   shotsOnTarget: ["Generale", "Tiri in porta"],
@@ -44,21 +45,77 @@ const STATS: Record<string, [string, string]> = {
   foulsCommitted: ["Disciplina", "Falli"],
   yellowCards: ["Disciplina", "Ammonizioni"],
   redCards: ["Disciplina", "Espulsioni"],
-  // basket
-  fieldGoalPct: ["Generale", "Tiri dal campo"],
-  threePointFieldGoalPct: ["Generale", "Tiri da 3"],
-  freeThrowPct: ["Generale", "Tiri liberi"],
-  totalRebounds: ["Generale", "Rimbalzi"],
-  assists: ["Generale", "Assist"],
-  steals: ["Generale", "Palle rubate"],
-  blocks: ["Generale", "Stoppate"],
-  turnovers: ["Generale", "Palle perse"],
-  // football americano
-  totalYards: ["Generale", "Yard totali"],
-  netPassingYards: ["Generale", "Yard su passaggio"],
-  rushingYards: ["Generale", "Yard su corsa"],
-  firstDowns: ["Generale", "Primi down"],
-  possessionTime: ["Generale", "Possesso"],
+};
+
+/** Basket: tiro, rimbalzi, gioco, difesa. */
+const STATS_BASKET: Record<string, [string, string]> = {
+  "fieldGoalsMade-fieldGoalsAttempted": ["Tiro", "Tiri dal campo"],
+  fieldGoalPct: ["Tiro", "% tiri dal campo"],
+  "threePointFieldGoalsMade-threePointFieldGoalsAttempted": ["Tiro", "Tiri da 3"],
+  threePointFieldGoalPct: ["Tiro", "% tiri da 3"],
+  "freeThrowsMade-freeThrowsAttempted": ["Tiro", "Tiri liberi"],
+  freeThrowPct: ["Tiro", "% tiri liberi"],
+  pointsInPaint: ["Tiro", "Punti in area"],
+  fastBreakPoints: ["Tiro", "Punti in contropiede"],
+  turnoverPoints: ["Tiro", "Punti da palle perse"],
+  totalRebounds: ["Rimbalzi", "Rimbalzi"],
+  offensiveRebounds: ["Rimbalzi", "Rimbalzi offensivi"],
+  defensiveRebounds: ["Rimbalzi", "Rimbalzi difensivi"],
+  assists: ["Gioco", "Assist"],
+  turnovers: ["Gioco", "Palle perse"],
+  totalTurnovers: ["Gioco", "Palle perse totali"],
+  largestLead: ["Gioco", "Vantaggio massimo"],
+  leadChanges: ["Gioco", "Cambi di guida"],
+  leadPercentage: ["Gioco", "% del tempo in vantaggio"],
+  steals: ["Difesa", "Palle rubate"],
+  blocks: ["Difesa", "Stoppate"],
+  fouls: ["Disciplina", "Falli"],
+  technicalFouls: ["Disciplina", "Falli tecnici"],
+  flagrantFouls: ["Disciplina", "Falli flagranti"],
+};
+/** Football americano: attacco, passaggi, corse, situazioni, disciplina. */
+const STATS_NFL: Record<string, [string, string]> = {
+  totalYards: ["Attacco", "Yard totali"],
+  totalOffensivePlays: ["Attacco", "Azioni offensive"],
+  yardsPerPlay: ["Attacco", "Yard per azione"],
+  totalDrives: ["Attacco", "Drive"],
+  possessionTime: ["Attacco", "Possesso"],
+  firstDowns: ["Primi down", "Primi down"],
+  firstDownsPassing: ["Primi down", "Su passaggio"],
+  firstDownsRushing: ["Primi down", "Su corsa"],
+  firstDownsPenalty: ["Primi down", "Su penalità"],
+  netPassingYards: ["Passaggi", "Yard su passaggio"],
+  completionAttempts: ["Passaggi", "Completati/tentati"],
+  yardsPerPass: ["Passaggi", "Yard per passaggio"],
+  interceptions: ["Passaggi", "Intercetti subiti"],
+  sacksYardsLost: ["Passaggi", "Sack subiti (yard perse)"],
+  rushingYards: ["Corse", "Yard su corsa"],
+  rushingAttempts: ["Corse", "Corse"],
+  yardsPerRushAttempt: ["Corse", "Yard per corsa"],
+  thirdDownEff: ["Situazioni", "Conversioni al 3° down"],
+  fourthDownEff: ["Situazioni", "Conversioni al 4° down"],
+  redZoneAttempts: ["Situazioni", "Red zone (segnati/tentativi)"],
+  turnovers: ["Situazioni", "Palle perse"],
+  fumblesLost: ["Situazioni", "Fumble persi"],
+  defensiveTouchdowns: ["Situazioni", "Touchdown difensivi"],
+  totalPenaltiesYards: ["Disciplina", "Penalità (yard)"],
+};
+/** Hockey e baseball: quello che c'è, senza gruppi elaborati. */
+const STATS_OTHER: Record<string, [string, string]> = {
+  shotsTotal: ["Generale", "Tiri"],
+  hits: ["Generale", "Valide / hit"],
+  blockedShots: ["Generale", "Tiri bloccati"],
+  faceoffsWon: ["Generale", "Ingaggi vinti"],
+  faceoffPercent: ["Generale", "% ingaggi"],
+  powerPlayGoals: ["Generale", "Gol in superiorità"],
+  penaltyMinutes: ["Disciplina", "Minuti di penalità"],
+  giveaways: ["Generale", "Palle perse"],
+  takeaways: ["Generale", "Palle recuperate"],
+  runs: ["Generale", "Punti"],
+  errors: ["Generale", "Errori"],
+  homeRuns: ["Generale", "Fuoricampo"],
+  strikeouts: ["Generale", "Strikeout"],
+  walks: ["Generale", "Basi su ball"],
 };
 
 function statValue(name: string, s: any): { text: string; num: number } {
@@ -71,7 +128,8 @@ function statValue(name: string, s: any): { text: string; num: number } {
   return { text: String(raw ?? ""), num: n(raw) };
 }
 
-export function teamStats(d: any, base: Base): MatchDetail["stats"] {
+export function teamStats(d: any, base: Base, sport = "soccer"): MatchDetail["stats"] {
+  const STATS = sport === "basketball" ? STATS_BASKET : sport === "football" ? STATS_NFL : sport === "soccer" ? STATS_SOCCER : STATS_OTHER;
   const bt: any[] = d?.boxscore?.teams ?? [];
   const hb = bt.find((t) => t.homeAway === "home" || t.team?.id === base.home.id);
   const ab = bt.find((t) => t.homeAway === "away" || t.team?.id === base.away.id);
@@ -79,6 +137,7 @@ export function teamStats(d: any, base: Base): MatchDetail["stats"] {
   for (const s of hb?.statistics ?? []) {
     const meta = STATS[s.name];
     const o = ab?.statistics?.find((x: any) => x.name === s.name);
+    if (s.displayValue === undefined && s.value !== undefined) s.displayValue = String(s.value);
     if (!meta || !o || s.displayValue === undefined) continue;
     const h = statValue(s.name, s);
     const a = statValue(s.name, o);
@@ -334,7 +393,7 @@ export function history(d: any, base: Base): Pick<MatchDetail, "h2h" | "form"> {
 }
 
 /** Tutto il resto della scheda, a partire dai dati di base già letti. */
-export function matchExtras(d: any, base: Base) {
+export function matchExtras(d: any, base: Base, sport = "soccer") {
   const sideOf = (teamId?: string): Side | null => (teamId && teamId === base.home.id ? "home" : teamId && teamId === base.away.id ? "away" : null);
   const events = keyEvents(d, sideOf);
   const info = d?.gameInfo ?? {};
@@ -342,14 +401,17 @@ export function matchExtras(d: any, base: Base) {
   const ref = off.find((o) => /referee/i.test(o.position?.displayName ?? o.position?.name ?? "")) ?? off[0];
   return {
     events,
-    stats: teamStats(d, base),
-    lineups: lineups(d, base, events),
-    ...momentumAndShots(d, base, sideOf),
+    stats: teamStats(d, base, sport),
+    lineups: sport === "soccer" ? lineups(d, base, events) : [],
+    ...(sport === "soccer" ? momentumAndShots(d, base, sideOf) : { momentum: [], shots: [] }),
     ...history(d, base),
     ...(ref ? { referee: ref.displayName ?? ref.fullName } : {}),
     highlights: ((d?.videos ?? []) as any[])
       .map((v) => ({ title: v.headline ?? v.title ?? "Video", subtitle: v.description, url: v.links?.web?.href ?? v.links?.source?.href ?? "", thumb: v.thumbnail, video: v.links?.source?.mezzanine?.href ?? v.links?.source?.HD?.href ?? v.links?.source?.href }))
       .filter((v) => v.url || v.video),
     ...(n(info.attendance) > 0 ? { attendance: n(info.attendance) } : {}),
+    ...(venueOf(d) ? { venueInfo: venueOf(d) } : {}),
+    ...(teamColorsOf(d) ? { colors: teamColorsOf(d) } : {}),
+    ...(sport !== "soccer" ? { us: usDetail(d, sport, sideOf) } : {}),
   };
 }

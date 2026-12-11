@@ -1,5 +1,5 @@
 import { SOFA_ESPN } from "./sport";
-import type { MatchDetail, MatchEvent, MatchLineup, MatchPlayer, MatchShot, PastGame } from "./sport";
+import type { BoxGroup, UsDetail, MatchDetail, MatchEvent, MatchLineup, MatchPlayer, MatchShot, PastGame } from "./sport";
 
 /**
  * Dati avanzati da Sofascore (fonte NON ufficiale, senza API pubblica), chiesti solo dal browser: voti, momentum, tiri con xG,
@@ -150,6 +150,25 @@ const PSTAT: [string, string][] = [
   ["wasFouled", "Falli subiti"],
   ["saves", "Parate"],
   ["goalsPrevented", "Gol evitati"],
+  ["shotOffTarget", "Tiri fuori"],
+  ["blockedScoringAttempt", "Tiri respinti"],
+  ["hitWoodwork", "Pali e traverse"],
+  ["bigChanceMissed", "Grandi occasioni sbagliate"],
+  ["totalOffside", "Fuorigioco"],
+  ["totalContest", "Dribbling tentati"],
+  ["dispossessed", "Palla persa su contrasto"],
+  ["challengeLost", "Dribbling subiti"],
+  ["aerialLost", "Duelli aerei persi"],
+  ["outfielderBlock", "Tiri bloccati"],
+  ["errorLeadToAShot", "Errori che portano al tiro"],
+  ["errorLeadToAGoal", "Errori che portano al gol"],
+  ["accurateOppositionHalfPasses", "Passaggi riusciti nella metà avversaria"],
+  ["savedShotsFromInsideTheBox", "Parate su tiri in area"],
+  ["punches", "Respinte di pugno"],
+  ["goodHighClaim", "Uscite alte"],
+  ["penaltyWon", "Rigori conquistati"],
+  ["penaltyConceded", "Rigori causati"],
+  ["penaltySave", "Rigori parati"],
 ];
 const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(2));
 const POS: Record<string, string> = { G: "G", D: "CD", M: "CM", F: "CF" };
@@ -341,7 +360,7 @@ export async function sofaMatch(id: string): Promise<MatchDetail> {
     ...(ev.attendance ? { attendance: ev.attendance } : {}),
     events,
     stats: statsOf(v("statistics")) ?? [],
-    lineups: lineupsFromSofa(v("lineups"), events).map((l) => ({ ...l, coach: v("managers")?.[l.side === "home" ? "homeManager" : "awayManager"]?.name })),
+    lineups: sport !== "calcio" ? [] : lineupsFromSofa(v("lineups"), events).map((l) => ({ ...l, coach: v("managers")?.[l.side === "home" ? "homeManager" : "awayManager"]?.name })),
     momentum: momentumOf(v("graph")) ?? [],
     shots: shotsOf(v("shotmap")) ?? [],
     h2h,
@@ -350,11 +369,185 @@ export async function sofaMatch(id: string): Promise<MatchDetail> {
     highlights,
     source: "sofascore",
     sofaId: ev.id,
+    ...(sport !== "calcio" ? { us: sofaUs(ev, v("lineups"), sport) } : {}),
+    missing: missingOf(v("lineups")),
+    ...(ev.venue?.stadium?.name || ev.venue?.name
+      ? { venueInfo: { name: ev.venue?.stadium?.name ?? ev.venue?.name, ...(ev.venue?.city?.name ? { city: ev.venue.city.name } : {}), ...(ev.venue?.stadium?.capacity ? { capacity: ev.venue.stadium.capacity } : {}) } }
+      : {}),
     ...(comp.colors ? { theme: comp.colors } : {}),
     ...(ev.homeTeam?.teamColors?.primary && ev.awayTeam?.teamColors?.primary
       ? { colors: { home: pickColor(ev.homeTeam.teamColors), away: pickColor(ev.awayTeam.teamColors) } }
       : {}),
   };
+}
+
+/* ---------- unione ESPN + Sofascore (calcio) ---------- */
+
+const lab = (x: string) => x.toLowerCase().replace(/[^a-zà-ù0-9]/g, "");
+/** Unisce la scheda ESPN con quella di Sofascore: vince Sofascore, ma nulla di ciò che ha solo ESPN va perso. */
+export function mergeMatch(espn: MatchDetail, sofa: Partial<MatchDetail>): MatchDetail {
+  const out: MatchDetail = { ...espn, ...sofa } as MatchDetail;
+  const have = new Set((sofa.stats ?? []).map((x) => lab(x.label)));
+  out.stats = [...(sofa.stats ?? []), ...espn.stats.filter((x) => !have.has(lab(x.label)))];
+  if (!sofa.shots?.length) out.shots = espn.shots;
+  if (!sofa.events?.length) out.events = espn.events;
+  if (!sofa.momentum?.length) out.momentum = espn.momentum;
+  if (sofa.lineups?.length && espn.lineups.length) {
+    const all = espn.lineups.flatMap((l) => [...l.starters, ...l.bench]);
+    const find = (p: MatchPlayer) => all.find((q) => q.jersey && q.jersey === p.jersey && norm(q.short) === norm(p.short)) ?? all.find((q) => norm(q.name) === norm(p.name) || norm(q.short) === norm(p.short));
+    const up = (p: MatchPlayer): MatchPlayer => {
+      const q = find(p);
+      if (!q) return p;
+      const got = new Set(p.stats.map((x) => lab(x.label)));
+      return { ...p, stats: [...p.stats, ...q.stats.filter((x) => !got.has(lab(x.label)))], yellow: p.yellow || q.yellow, red: p.red || q.red, subIn: p.subIn ?? q.subIn, subOut: p.subOut ?? q.subOut };
+    };
+    out.lineups = sofa.lineups.map((l) => ({ ...l, coach: l.coach ?? espn.lineups.find((e) => e.side === l.side)?.coach, starters: l.starters.map(up), bench: l.bench.map(up) }));
+  } else if (!sofa.lineups?.length) out.lineups = espn.lineups;
+  const seen = new Set((sofa.highlights ?? []).map((h) => h.title));
+  out.highlights = [...(sofa.highlights ?? []), ...(espn.highlights ?? []).filter((h) => !seen.has(h.title))];
+  if (!sofa.h2h?.length) out.h2h = espn.h2h;
+  if (!sofa.form?.length) out.form = espn.form;
+  out.referee = sofa.referee ?? espn.referee;
+  out.attendance = sofa.attendance ?? espn.attendance;
+  out.venue = sofa.venue ?? espn.venue;
+  out.venueInfo = sofa.venueInfo ?? espn.venueInfo;
+  return out;
+}
+
+/* ---------- indisponibili ---------- */
+
+const MISSING_REASON: Record<number, string> = { 1: "Infortunio", 2: "Malattia", 3: "Squalifica", 5: "Squalifica", 11: "Squalifica", 12: "Squalifica", 21: "Squalifica" };
+/** Infortunati, squalificati e in dubbio dalle formazioni di Sofascore. */
+export function missingOf(lineups: any): NonNullable<MatchDetail["missing"]> {
+  const out: NonNullable<MatchDetail["missing"]> = [];
+  for (const side of ["home", "away"] as const)
+    for (const x of (lineups?.[side]?.missingPlayers ?? []) as any[]) {
+      if (!x.player?.name) continue;
+      const desc = String(x.description ?? "");
+      const susp = /suspen|card|red|yellow|ban/i.test(desc) || [3, 5, 11, 12, 21].includes(Number(x.reason));
+      out.push({
+        side,
+        id: x.player.id ? `s:${x.player.id}` : undefined,
+        name: x.player.name,
+        photo: x.player.id ? sofaPhoto(x.player.id) : undefined,
+        pos: x.player.position,
+        doubt: x.type === "doubtful",
+        kind: susp ? "squalifica" : Number(x.reason) === 1 || /injur|knock|muscle|knee|ankle|hamstring/i.test(desc) ? "infortunio" : "altro",
+        reason: susp ? "Squalificato" : desc ? injuryIt(desc) : (MISSING_REASON[Number(x.reason)] ?? "Assente"),
+        ...(x.expectedEndDate ? { until: x.expectedEndDate } : {}),
+      });
+    }
+  return out;
+}
+const INJ_IT: [RegExp, string][] = [
+  [/hamstring/i, "Infortunio al bicipite femorale"],
+  [/knee/i, "Infortunio al ginocchio"],
+  [/ankle/i, "Infortunio alla caviglia"],
+  [/muscle|muscular/i, "Problema muscolare"],
+  [/thigh/i, "Infortunio alla coscia"],
+  [/calf/i, "Infortunio al polpaccio"],
+  [/groin/i, "Infortunio all'inguine"],
+  [/foot/i, "Infortunio al piede"],
+  [/back/i, "Problema alla schiena"],
+  [/shoulder/i, "Infortunio alla spalla"],
+  [/head|concussion/i, "Trauma alla testa"],
+  [/achilles/i, "Infortunio al tendine d'Achille"],
+  [/cruciate|acl/i, "Rottura del crociato"],
+  [/illness|ill/i, "Malattia"],
+  [/knock/i, "Botta"],
+  [/injur/i, "Infortunio"],
+];
+const injuryIt = (d: string) => INJ_IT.find(([r]) => r.test(d))?.[1] ?? d;
+
+/** Indisponibili di una squadra per la sua prossima partita. */
+export async function sofaTeamMissing(teamId: string, nextEventId: string): Promise<NonNullable<MatchDetail["missing"]>> {
+  const ev = await sofaGet(`event/${nextEventId.replace(/^s:/, "")}`);
+  const side = String(ev?.event?.homeTeam?.id) === teamId.replace(/^s:/, "") ? "home" : "away";
+  const l = await sofaGet(`event/${nextEventId.replace(/^s:/, "")}/lineups`);
+  return missingOf(l).filter((x) => x.side === side);
+}
+
+/* ---------- altri sport: parziali e tabellino da Sofascore ---------- */
+
+const SOFA_BOX: [string, string, string][] = [
+  // chiave Sofascore, colonna, descrizione
+  ["secondsPlayed", "MIN", "Minuti giocati"],
+  ["minutesPlayed", "MIN", "Minuti giocati"],
+  ["points", "PUNTI", "Punti"],
+  ["goals", "GOL", "Gol"],
+  ["assists", "AST", "Assist"],
+  ["rebounds", "RIMB", "Rimbalzi"],
+  ["offensiveRebounds", "RO", "Rimbalzi offensivi"],
+  ["defensiveRebounds", "RD", "Rimbalzi difensivi"],
+  ["fieldGoalsMade", "TIRI", "Tiri dal campo segnati"],
+  ["fieldGoalAttempts", "TENT", "Tiri dal campo tentati"],
+  ["threePointsMade", "DA 3", "Tiri da tre segnati"],
+  ["threePointAttempts", "3 TENT", "Tiri da tre tentati"],
+  ["freeThrowsMade", "LIB", "Tiri liberi segnati"],
+  ["freeThrowAttempts", "LIB TENT", "Tiri liberi tentati"],
+  ["steals", "RUB", "Palle rubate"],
+  ["blocks", "STOP", "Stoppate"],
+  ["turnovers", "PP", "Palle perse"],
+  ["personalFouls", "FALLI", "Falli"],
+  ["plusMinus", "+/-", "Differenza punti con il giocatore in campo"],
+  ["shots", "TIRI", "Tiri"],
+  ["saves", "PARATE", "Parate"],
+  ["passingYards", "YARD PASS", "Yard su passaggio"],
+  ["rushingYards", "YARD CORSA", "Yard su corsa"],
+  ["receivingYards", "YARD RIC", "Yard in ricezione"],
+  ["touchdowns", "TD", "Touchdown"],
+  ["rating", "VOTO", "Voto Sofascore"],
+];
+const PERIOD_NAME: Record<string, string> = { basket: "Quarto", "football-americano": "Quarto", hockey: "Periodo", pallavolo: "Set", tennis: "Set", baseball: "Inning", pallamano: "Tempo", pallanuoto: "Tempo", rugby: "Tempo", "calcio-a-5": "Tempo" };
+
+function sofaUs(ev: any, lineups: any, sport: string): UsDetail | undefined {
+  const per = (sc: any) =>
+    Object.keys(sc ?? {})
+      .filter((k) => /^period\d+$/.test(k))
+      .sort((a, b) => Number(a.slice(6)) - Number(b.slice(6)))
+      .map((k) => String(sc[k]));
+  const home = per(ev.homeScore),
+    away = per(ev.awayScore);
+  if (ev.homeScore?.overtime !== undefined) {
+    home.push(String(ev.homeScore.overtime));
+    away.push(String(ev.awayScore?.overtime ?? ""));
+  }
+  const labels = home.map((_, i) => (ev.homeScore?.overtime !== undefined && i === home.length - 1 ? "S" : String(i + 1)));
+  const box: UsDetail["box"] = [];
+  for (const side of ["home", "away"] as const) {
+    const players: any[] = lineups?.[side]?.players ?? [];
+    if (!players.length) continue;
+    const cols = SOFA_BOX.filter(([k]) => players.some((x) => typeof x.statistics?.[k] === "number"));
+    const seen = new Set<string>();
+    const use = cols.filter(([, c]) => (seen.has(c) ? false : (seen.add(c), true)));
+    if (!use.length) continue;
+    const g: BoxGroup = {
+      key: "box",
+      title: "Tabellino",
+      labels: use.map(([, c]) => c),
+      descriptions: use.map(([, , d]) => d),
+      rows: players.map((x, i) => ({
+        id: x.player?.id ? String(x.player.id) : `x${i}`,
+        name: x.player?.name ?? "?",
+        short: x.player?.shortName ?? x.player?.name ?? "?",
+        ...(x.shirtNumber ?? x.jerseyNumber ? { jersey: String(x.shirtNumber ?? x.jerseyNumber) } : {}),
+        ...(x.position ? { pos: x.position } : {}),
+        ...(x.player?.id ? { photo: sofaPhoto(x.player.id) } : {}),
+        starter: !x.substitute,
+        stats: use.map(([k]) => {
+          const v = x.statistics?.[k];
+          if (typeof v !== "number") return "–";
+          if (k === "secondsPlayed") return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`;
+          if (k === "rating") return v.toFixed(1);
+          return String(v);
+        }),
+        ...(!x.statistics || !Object.keys(x.statistics).length ? { dnp: "Non ha giocato" } : {}),
+      })),
+    };
+    box.push({ side, groups: [g] });
+  }
+  if (!home.length && !box.length) return undefined;
+  return { periods: { labels, home, away }, box, leaders: [], winProb: [], plays: [], periodName: PERIOD_NAME[sport] ?? "Periodo" };
 }
 
 /** Le parti di scheda partita che Sofascore fa meglio (per una partita ESPN). Lancia un errore se Sofascore non risponde o la partita non si trova. */
@@ -363,9 +556,10 @@ export async function sofaEnrich(m: MatchDetail): Promise<Partial<MatchDetail>> 
   if (!id) throw new Error("Partita non trovata su Sofascore");
   const [graph, lineups, shotmap, statistics] = await Promise.allSettled(["graph", "lineups", "shotmap", "statistics"].map((p) => sofaGet(`event/${id}/${p}`)));
   const val = (x: PromiseSettledResult<any>) => (x.status === "fulfilled" ? x.value : null);
-  const out: Partial<MatchDetail> = { source: "sofascore" };
+  const out: Partial<MatchDetail> = { source: "sofascore", sofaId: Number(id) };
   const mo = momentumOf(val(graph));
   if (mo) out.momentum = mo;
+  if (val(lineups)?.home) out.missing = missingOf(val(lineups));
   if (val(lineups)?.home) {
     const ls = (["home", "away"] as const).map((sd) => mergeLineup(m.lineups.find((l) => l.side === sd), sd, val(lineups))).filter((l): l is MatchLineup => !!l);
     if (ls.length) out.lineups = ls;

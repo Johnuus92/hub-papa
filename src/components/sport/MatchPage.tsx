@@ -8,9 +8,9 @@ import { useHub } from "@/lib/store";
 import { usePlayer } from "@/lib/player";
 import { leagueOf, roleIt, tvFor, type MatchDetail, type MatchPlayer, type PastGame } from "@/lib/sport";
 import type { Highlight, TableX } from "@/lib/sportdata/model";
-import { compHref, linkable, playerHref, teamHref } from "@/lib/sportdata/links";
-import { compPage } from "@/lib/sportdata";
-import { findSofaEvent, sofaEnrich, sofaMatch } from "@/lib/sofascore";
+import { compHref, linkable, playerHref, stadiumHref, teamHref } from "@/lib/sportdata/links";
+import { compPage, espnSportKey } from "@/lib/sportdata";
+import { findSofaEvent, mergeMatch, sofaEnrich, sofaMatch } from "@/lib/sofascore";
 import { Crest, LiveDot } from "./MatchRow";
 import { json } from "./useSport";
 import { Table } from "./StandingsTab";
@@ -19,11 +19,18 @@ import Momentum from "./match/Momentum";
 import { themeOf } from "./theme";
 import Pitch from "./match/Pitch";
 import Stats from "./match/Stats";
+import Missing from "./match/Missing";
+import PlayerTable from "./match/PlayerTable";
+import { BoxScore, Drives, Plays, ShotChart, UsSummary } from "./match/UsMatch";
 import { FavStar, NotifyBell } from "./hub/Marks";
 
 const TABS = [
   { id: "partita", label: "Cronaca" },
+  { id: "tabellino", label: "Tabellino" },
+  { id: "azioni", label: "Azioni" },
+  { id: "tiri", label: "Tiri" },
   { id: "formazioni", label: "Formazioni" },
+  { id: "giocatori", label: "Giocatori" },
   { id: "statistiche", label: "Statistiche" },
   { id: "precedenti", label: "Precedenti" },
   { id: "classifica", label: "Classifica" },
@@ -69,7 +76,7 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
       else if (espn) {
         const d = await json<MatchDetail>(`/api/sport?op=summary&league=${encodeURIComponent(espn[1])}&id=${encodeURIComponent(espn[2])}`);
         const pre = (t: MatchDetail["home"]) => ({ ...t, id: `e:${espn[1]}:${t.id}` });
-        setBase({ ...d, id, compId: `e:${espn[1]}`, home: pre(d.home), away: pre(d.away), sport: leagueOf(espn[1])?.sport === "basketball" ? "basket" : leagueOf(espn[1])?.sport === "football" ? "football-americano" : "calcio" });
+        setBase({ ...d, id, compId: `e:${espn[1]}`, home: pre(d.home), away: pre(d.away), sport: espnSportKey(espn[1]) });
       } else throw new Error("Partita non valida");
       setErr("");
     } catch (e) {
@@ -108,7 +115,7 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
       dead = true;
     };
   }, [base, useSofa]);
-  const m: MatchDetail | null = base && sofa && useSofa && base.source !== "sofascore" ? { ...base, ...sofa } : base;
+  const m: MatchDetail | null = base && sofa && useSofa && base.source !== "sofascore" ? mergeMatch(base, sofa) : base;
 
   // foto dei giocatori che mancano
   const missing = (m?.lineups ?? []).flatMap((l) => [...l.starters, ...l.bench]).filter((p) => !p.photo).map((p) => p.name).sort().join("|");
@@ -132,7 +139,8 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
     m.events
       .filter((e) => (e.kind === "gol" || e.kind === "rigore" ? e.side === side : e.kind === "autogol" ? e.side !== side && e.side : false))
       .map((e) => `${e.player ? e.player.split(" ").slice(-1)[0] : "Gol"} ${e.minute}${e.kind === "rigore" ? " (rig.)" : e.kind === "autogol" ? " (aut.)" : ""}`);
-  const tabs = TABS.filter((t) => (t.id === "formazioni" ? m.lineups.length > 0 : t.id === "precedenti" ? m.h2h.length + m.form.length > 0 || !!m.duel : t.id === "statistiche" ? m.stats.length + m.shots.length > 0 : true));
+  const us = m.us;
+  const tabs = TABS.filter((t) => (t.id === "tabellino" ? !!us?.box.length : t.id === "azioni" ? !!us?.plays.length || !!us?.drives?.length : t.id === "tiri" ? !!us?.shots?.length : t.id === "formazioni" ? m.lineups.length > 0 : t.id === "giocatori" ? !us && m.lineups.some((l) => [...l.starters, ...l.bench].some((p) => p.stats.length > 0)) : t.id === "precedenti" ? m.h2h.length + m.form.length > 0 || !!m.duel : t.id === "statistiche" ? m.stats.length + m.shots.length > 0 : true));
   const sport = m.sport ?? "calcio";
   const theme = m.theme ?? themeOf(m.compId ?? m.league);
   const compLogo = m.compId?.startsWith("s:") ? `https://img.sofascore.com/api/v1/unique-tournament/${m.compId.slice(2)}/image` : undefined;
@@ -225,7 +233,15 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
           )}
           <div className="mt-1 flex w-full flex-wrap justify-center gap-x-4 gap-y-1 border-t border-white/10 pt-3 text-[0.82em] text-white/75">
             <span className="first-letter:uppercase">{when}{m.round ? ` · ${m.round}` : ""}</span>
-            {m.venue && <span className="inline-flex items-center gap-1"><MapPin size={13} /> {m.venue}</span>}
+            {m.venue && (
+              <Link
+                href={stadiumHref(m.venueInfo ?? { name: m.venue.split(",")[0].trim(), city: m.venue.split(",").slice(1).join(",").trim() || undefined }, sport)}
+                className="inline-flex items-center gap-1 underline decoration-white/30 underline-offset-2 hover:decoration-white"
+                title="Apri lo stadio in 3D"
+              >
+                <MapPin size={13} /> {m.venue}
+              </Link>
+            )}
             {m.referee && <span className="inline-flex items-center gap-1"><Whistle size={13} /> {m.referee}</span>}
             {m.attendance && <span className="inline-flex items-center gap-1"><Users size={13} /> {m.attendance.toLocaleString("it-IT")}</span>}
             {tv && m.state !== "post" && <span className="inline-flex items-center gap-1"><Tv size={13} /> {tv}</span>}
@@ -242,12 +258,14 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
             aria-pressed={tab === t.id}
             onClick={() => setTab(t.id)}
           >
-            {t.label}
+            {t.id === "partita" && us ? "Riepilogo" : t.label}
           </button>
         ))}
       </nav>
       <p className="-mt-2 text-[0.8em] text-muted">
-        {m.source === "sofascore"
+        {us && m.source !== "sofascore"
+          ? "Dati da ESPN: tabellino, azioni e probabilità di vittoria."
+          : m.source === "sofascore"
           ? base?.source === "sofascore"
             ? "Dati da Sofascore (fonte non ufficiale)."
             : "Voti, momentum, tiri e statistiche da Sofascore (fonte non ufficiale); il resto da ESPN."
@@ -256,10 +274,25 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
             : "Dati da ESPN; voti e momentum sono stime dell'hub."}
       </p>
 
-      {tab === "partita" && (
+      {tab === "partita" && us && (
+        <>
+          {!!m.highlights?.length && <Highlights list={m.highlights} />}
+          <UsSummary m={m} us={us} onTab={setTab} />
+        </>
+      )}
+      {tab === "tabellino" && us && <BoxScore m={m} us={us} />}
+      {tab === "azioni" && us && (
+        <>
+          <Drives m={m} us={us} />
+          {us.plays.length > 0 && <Plays m={m} us={us} />}
+        </>
+      )}
+      {tab === "tiri" && us && <ShotChart m={m} us={us} />}
+      {tab === "partita" && !us && (
         <>
           {!!m.highlights?.length && <Highlights list={m.highlights} />}
           <Momentum m={m} show3d={show3d} set3d={setShow3d} />
+          {m.state === "pre" && <Missing m={m} />}
           <div className={`grid gap-4 ${compact ? "" : "xl:grid-cols-2"}`}>
             <Timeline m={m} />
             <section className="card">
@@ -282,7 +315,13 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
           </div>
         </>
       )}
-      {tab === "formazioni" && <Pitch m={m} photos={photos} onPick={(p, side) => setPick({ p, side })} />}
+      {tab === "formazioni" && (
+        <>
+          <Pitch m={m} photos={photos} onPick={(p, side) => setPick({ p, side })} />
+          <Missing m={m} />
+        </>
+      )}
+      {tab === "giocatori" && <PlayerTable m={m} photos={photos} />}
       {tab === "statistiche" && <Stats m={m} />}
       {tab === "precedenti" && <History m={m} />}
       {tab === "classifica" && <MiniStandings m={m} />}
