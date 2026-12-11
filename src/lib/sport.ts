@@ -59,3 +59,57 @@ export function localWhen(f: SportFixture) {
   const s = new Date(f.date).toLocaleString("sv-SE", { timeZone: "Europe/Rome", hour12: false });
   return { date: s.slice(0, 10), time: s.slice(11, 16) };
 }
+
+/* ---------- Risultati, classifiche e dettaglio partita (forme già tradotte dal server) ---------- */
+
+export interface LiveMatch {
+  id: string;
+  league: string;
+  date: string;
+  state: "pre" | "in" | "post";
+  status: string; // "20:45", "67'", "Intervallo", "Finale", "Rinviata"
+  home: { id: string; name: string; logo?: string; score?: string; winner?: boolean };
+  away: { id: string; name: string; logo?: string; score?: string; winner?: boolean };
+}
+export interface StandingRow {
+  rank: number;
+  team: { id: string; name: string; logo?: string };
+  played: number;
+  win: number;
+  draw: number;
+  loss: number;
+  gf: number;
+  ga: number;
+  diff: number;
+  points: number;
+  pct?: string; // basket/NFL: percentuale vittorie
+  zone?: { color: string; label: string };
+}
+export interface StandingTable {
+  name: string;
+  rows: StandingRow[];
+}
+export interface MatchEvent {
+  minute: string;
+  kind: "gol" | "rigore" | "autogol" | "giallo" | "rosso" | "cambio" | "altro";
+  text: string;
+  side: "home" | "away" | null;
+}
+export interface MatchDetail extends LiveMatch {
+  competition: string;
+  venue?: string;
+  events: MatchEvent[];
+  stats: { label: string; home: string; away: string }[];
+  lineups: { side: "home" | "away"; formation?: string; starters: string[]; bench: string[] }[];
+}
+export interface F1Standings {
+  drivers: { pos: number; name: string; team: string; points: number; wins: number }[];
+  teams: { pos: number; name: string; points: number; wins: number }[];
+}
+
+/** Competizioni seguite nei risultati: quelle scelte, più quelle delle squadre preferite. */
+export function followedLeagues(state: HubState): string[] {
+  const s = new Set(state.sport.follow ?? []);
+  for (const t of state.sport.teams) s.add(t.league);
+  return [...s].filter((l) => leagueOf(l));
+}

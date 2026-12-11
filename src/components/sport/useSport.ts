@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { useHub } from "@/lib/store";
 import type { SportFixture, SportTeam } from "@/lib/types";
 
-async function json<T>(url: string): Promise<T> {
+export async function json<T>(url: string): Promise<T> {
   const r = await fetch(url);
   const d = await r.json();
   if (!r.ok) throw new Error((d as { error?: string }).error ?? "Dati non disponibili");

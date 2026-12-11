@@ -461,6 +461,7 @@ export interface SportData {
   tv: Record<string, string>; // dove vederla, modificabile per competizione
   remind: "giorno" | "prima" | "no"; // avviso: il giorno della partita, anche 30 minuti prima, nessuno
   inCalendar: boolean;
+  follow?: string[]; // competizioni seguite in «Risultati» e «Classifiche»
   fixtures: SportFixture[];
   fetchedAt: number;
 }
