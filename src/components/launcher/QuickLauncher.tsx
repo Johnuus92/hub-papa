@@ -22,7 +22,7 @@ export const openLauncher = () => window.dispatchEvent(new Event(EVENT));
 const PAGES: [string, string][] = [
   ["/", "Oggi"], ["/calendario", "Calendario"], ["/attivita", "Attività"], ["/note", "Note"], ["/notifiche", "Notifiche"],
   ["/borsa", "Borsa e analisi tecnica"], ["/portafogli", "Portafogli"], ["/budget", "Budget familiare"], ["/notizie", "Notizie"],
-  ["/video", "Video"], ["/ascolta", "Podcast e audiolibri"], ["/posta", "Posta"], ["/spesa", "Lista della spesa"], ["/spedizioni", "Spedizioni"], ["/giochi", "Giochi del giorno"], ["/chat", "Chat e WhatsApp"], ["/impostazioni", "Impostazioni"],
+  ["/video", "Video"], ["/ascolta", "Audio: podcast, audiolibri e Spotify"], ["/posta", "Posta"], ["/spesa", "Lista della spesa"], ["/spedizioni", "Spedizioni"], ["/giochi", "Giochi del giorno"], ["/chat", "Chat e WhatsApp"], ["/impostazioni", "Impostazioni"],
   ["/impostazioni#scadenze", "Impostazioni › Scadenze automatiche"], ["/impostazioni#riquadri", "Impostazioni › Pagina iniziale"],
   ["/notifiche", "Casa e fisco (scadenze, bollette)"], ["/lavoro", "Ferie e permessi"], ["/pagine", "Pagine personali"],
   ["/impostazioni#lavoro", "Impostazioni › Lavoro e orario"], ["/impostazioni#menu", "Impostazioni › Menu e sezioni"], ["/impostazioni#spotify", "Impostazioni › Spotify"],

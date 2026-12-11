@@ -17,7 +17,7 @@ export default function Novita() {
     return (
       <div className="flex flex-col items-start gap-2">
         <p className="text-muted">Aggiungi i canali YouTube, i podcast e i contenuti Spotify che segui.</p>
-        <div className="flex gap-2"><Link href="/video" className="btn btn-primary">Aggiungi video</Link><Link href="/ascolta" className="btn">Podcast e audiolibri</Link></div>
+        <div className="flex gap-2"><Link href="/video" className="btn btn-primary">Aggiungi video</Link><Link href="/ascolta" className="btn">Audio</Link></div>
       </div>
     );
 
@@ -53,7 +53,7 @@ export default function Novita() {
           </li>
         ))}
       </ul>
-      <div className="flex flex-wrap gap-2"><Link href="/video" className="btn">Tutti i video</Link><Link href="/ascolta" className="btn">Podcast e audiolibri</Link></div>
+      <div className="flex flex-wrap gap-2"><Link href="/video" className="btn">Tutti i video</Link><Link href="/ascolta" className="btn">Audio</Link></div>
     </div>
   );
 }

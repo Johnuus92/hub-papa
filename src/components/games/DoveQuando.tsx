@@ -4,21 +4,14 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { Maximize2, X } from "lucide-react";
 import { dayNumber } from "@/lib/games/daily";
+import { commonsThumb, doveQueryUrl, parseDove, pickDove, ROUNDS, YEAR_MAX, YEAR_MIN, type DoveRound } from "@/lib/games/dove";
 import { useGame } from "@/lib/games/useGame";
 import GameShell from "./GameShell";
 import type { LatLon } from "./GuessMap";
 
 const GuessMap = dynamic(() => import("./GuessMap"), { ssr: false, loading: () => <div className="h-full min-h-72 w-full animate-pulse rounded-2xl bg-surface" /> });
 
-interface Round {
-  id: string;
-  title: string;
-  year: number;
-  lat: number;
-  lon: number;
-  country: string;
-  wiki: string | null;
-}
+type Round = DoveRound;
 interface Guess {
   lat: number;
   lon: number;
@@ -30,9 +23,6 @@ interface P {
   guesses: Guess[];
 }
 
-const YEAR_MIN = 1900;
-const YEAR_MAX = 2015;
-const ROUNDS = 5;
 
 /** Distanza in km tra due punti (formula dell'emisenoverso). */
 function km(a: LatLon, b: LatLon) {
@@ -59,10 +49,20 @@ export default function DoveQuando() {
 
   useEffect(() => {
     if (!day) return;
-    fetch(`/api/giochi/dove?day=${day}`)
-      .then((r) => r.json())
-      .then((d: { rounds?: Round[]; error?: string }) => (d.rounds?.length ? setRounds(d.rounds) : setErr(d.error ?? "Foto non disponibili")))
-      .catch(() => setErr("Foto non disponibili, riprova più tardi."));
+    // prima il nostro server; se non risponde, il browser chiede direttamente a Wikidata (stessa scelta del giorno)
+    const direct = () =>
+      fetch(doveQueryUrl(), { headers: { Accept: "application/sparql-results+json" } })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((d: { results: { bindings: Record<string, { value: string } | undefined>[] } }) => {
+          const pool = parseDove(d.results.bindings);
+          if (pool.length < ROUNDS) throw new Error("vuoto");
+          setRounds(pickDove(pool, day));
+        });
+    fetch(`/api/giochi/dove?day=${day}`, { signal: AbortSignal.timeout(45000) })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d: { rounds?: Round[] }) => (d.rounds?.length ? setRounds(d.rounds) : Promise.reject(new Error("vuoto"))))
+      .catch(() => direct())
+      .catch(() => setErr("Le foto di oggi non si caricano: Wikidata non risponde. Riprova tra qualche minuto."));
   }, [day]);
 
   const guesses = progress?.guesses ?? [];
@@ -93,7 +93,10 @@ export default function DoveQuando() {
     setImgErr(false);
   };
 
-  const photo = `/api/giochi/dove/foto?day=${day}&n=${idx}`;
+  // foto direttamente da Wikimedia; se non si carica, tramite il nostro server
+  const [viaServer, setViaServer] = useState<string | null>(null);
+  const photo = !round ? "" : viaServer === round.file ? `/api/giochi/dove/foto?file=${encodeURIComponent(round.file)}` : commonsThumb(round.file);
+  const onImgError = () => (round && viaServer !== round.file ? setViaServer(round.file) : setImgErr(true));
 
   return (
     <GameShell
@@ -136,7 +139,7 @@ export default function DoveQuando() {
                 <p className="p-6 text-center text-white/80">Questa foto non si carica. Puoi comunque provare a indovinare dagli indizi dopo, oppure riprova più tardi.</p>
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element -- immagine servita dal nostro server
-                <img key={photo} src={photo} alt={done ? round.title : "Foto storica misteriosa"} className="h-full w-full object-contain" onError={() => setImgErr(true)} />
+                <img key={photo} src={photo} alt={done ? round.title : "Foto storica misteriosa"} className="h-full w-full object-contain" onError={onImgError} referrerPolicy="no-referrer" />
               )}
               {!imgErr && (
                 <button className="btn-icon absolute right-2 top-2 bg-black/50 text-white" onClick={() => setZoom(true)} aria-label="Ingrandisci la foto"><Maximize2 size={18} /></button>

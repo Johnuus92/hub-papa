@@ -32,7 +32,7 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
     items: [
       { href: "/notizie", label: "Notizie", Icon: Newspaper },
       { href: "/video", label: "Video", Icon: SquarePlay },
-      { href: "/ascolta", label: "Podcast e audiolibri", Icon: Headphones },
+      { href: "/ascolta", label: "Audio", Icon: Headphones },
       { href: "/posta", label: "Posta", Icon: Mail },
     ],
   },

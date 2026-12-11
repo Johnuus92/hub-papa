@@ -166,12 +166,12 @@ export default function SettingsPage() {
             <SourceManager />
           </Section>
 
-          <Section id="media" title="Video e podcast" intro="Canali e podcast che segui. Spotify e audiolibri si gestiscono nella sezione Podcast e audiolibri.">
+          <Section id="media" title="Video e podcast" intro="Canali e podcast che segui. Spotify e audiolibri si gestiscono nella sezione Audio.">
             <ChannelAdder />
             <PodcastAdder />
             <div className="flex flex-wrap gap-2">
               <Link href="/video" className="btn">Apri Video</Link>
-              <Link href="/ascolta" className="btn">Apri Podcast e audiolibri</Link>
+              <Link href="/ascolta" className="btn">Apri Audio</Link>
             </div>
           </Section>
 

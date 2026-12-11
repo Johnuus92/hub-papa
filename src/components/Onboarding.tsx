@@ -99,7 +99,7 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
           )}
 
           {step === 3 && (
-            <Section intro="Aggiungi i canali YouTube e i podcast che segui: ti avviserò quando escono nuove puntate. Spotify e gli audiolibri si aggiungono dalla sezione Podcast e audiolibri.">
+            <Section intro="Aggiungi i canali YouTube e i podcast che segui: ti avviserò quando escono nuove puntate. Spotify e gli audiolibri si aggiungono dalla sezione Audio.">
               <ChannelAdder />
               <PodcastAdder />
             </Section>

@@ -16,7 +16,7 @@ export default function SpotifySettings() {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-[0.92em] text-muted">
-        Con Spotify <b>Premium</b> l&apos;hub diventa un dispositivo Spotify («Hub personale»): brani, playlist e podcast si ascoltano per intero nel lettore dell&apos;hub, con ricerca e libreria nella pagina «Podcast e audiolibri › Spotify». Senza collegamento resta il lettore incorporato.
+        Con Spotify <b>Premium</b> l&apos;hub diventa un dispositivo Spotify («Hub personale»): brani, playlist e podcast si ascoltano per intero nel lettore dell&apos;hub, con ricerca e libreria nella pagina «Audio › Spotify». Senza collegamento resta il lettore incorporato.
       </p>
       {!fromEnv && (
         <div className="flex flex-col gap-1">
