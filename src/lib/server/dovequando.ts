@@ -22,7 +22,7 @@ export async function roundsOfDay(day: string) {
 
 /** Miniatura standard (1280 px) di un file di Commons, per quando il browser non riesce a caricarla da solo. */
 export async function commonsPhoto(file: string) {
-  if (!/\.jpe?g$/i.test(file) || file.length > 300) throw new Error("File non ammesso");
+  if (!/\.(jpe?g|png|tiff?)$/i.test(file) || file.length > 300) throw new Error("File non ammesso");
   const q = new URLSearchParams({ action: "query", titles: `File:${file}`, prop: "imageinfo", iiprop: "url", iiurlwidth: "1280", format: "json", formatversion: "2" });
   const info = await fetch(`https://commons.wikimedia.org/w/api.php?${q}`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(10000) });
   if (!info.ok) throw new Error("Foto non disponibile");

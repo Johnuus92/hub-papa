@@ -5,7 +5,6 @@
  */
 export const ROUNDS = 5;
 export const YEAR_MIN = 1900;
-export const YEAR_MAX = 2015;
 
 export interface DoveRound {
   id: string; // Qxxx
@@ -16,48 +15,26 @@ export interface DoveRound {
   country: string;
   file: string; // file su Wikimedia Commons
   wiki: string | null; // voce su it.wikipedia
+  famous?: boolean; // ha almeno una voce su Wikipedia
 }
 
 /**
- * Query leggera: solo alcune classi di eventi (con P31 diretto e VALUES, molto più veloce di P279*),
- * niente servizio etichette.
+ * Fotografie storiche che su Wikidata sono elementi a sé (es. famose foto di cronaca):
+ * l'immagine è la foto stessa, la data è quella dello scatto e il luogo è dove è stata scattata
+ * (coordinate proprie, oppure del luogo di creazione o del luogo raffigurato).
+ * Così niente dipinti, niente foto moderne del posto, niente coordinate in mezzo al mare.
  */
-const CLASSES = [
-  "Q178561", // battaglia
-  "Q3839081", // disastro
-  "Q8065", // disastro naturale
-  "Q7944", // terremoto
-  "Q8068", // alluvione
-  "Q744913", // incidente aereo
-  "Q1078765", // incidente ferroviario
-  "Q11822042", // naufragio
-  "Q2223653", // attentato terroristico
-  "Q175331", // manifestazione
-  "Q273120", // protesta
-  "Q124734", // rivolta
-  "Q1361229", // conquista
-  "Q645883", // operazione militare
-  "Q2001676", // offensiva
-  "Q188055", // assedio
-  "Q1656682", // evento
-  "Q132241", // festival
-  "Q18608583", // edizione di evento sportivo ricorrente
-  "Q27020041", // stagione/evento sportivo
-  "Q3010205", // celebrazione
-  "Q15275719", // evento ricorrente
-  "Q168983", // incendio
-  "Q7692360", // eruzione
-  "Q8072", // ciclone tropicale
-  "Q1190554", // avvenimento
-];
-export const DOVE_QUERY = `SELECT ?item ?it ?en ?img ?coord ?date ?article WHERE {
-  VALUES ?cls { ${CLASSES.map((c) => `wd:${c}`).join(" ")} }
-  ?item wdt:P31 ?cls; wdt:P585 ?date; wdt:P625 ?coord; wdt:P18 ?img .
-  FILTER(YEAR(?date) >= ${YEAR_MIN} && YEAR(?date) <= ${YEAR_MAX})
+export const DOVE_QUERY = `SELECT ?item ?it ?en ?img ?date ?coord ?lc ?l2c ?sl ?article WHERE {
+  ?item wdt:P31 wd:Q125191; wdt:P18 ?img; wdt:P571 ?date; wikibase:sitelinks ?sl .
+  FILTER(YEAR(?date) >= ${YEAR_MIN})
+  OPTIONAL { ?item wdt:P625 ?coord }
+  OPTIONAL { ?item wdt:P1071 ?loc . ?loc wdt:P625 ?lc }
+  OPTIONAL { ?item wdt:P276 ?loc2 . ?loc2 wdt:P625 ?l2c }
+  FILTER(BOUND(?coord) || BOUND(?lc) || BOUND(?l2c))
   OPTIONAL { ?item rdfs:label ?it FILTER(LANG(?it) = "it") }
   OPTIONAL { ?item rdfs:label ?en FILTER(LANG(?en) = "en") }
   OPTIONAL { ?article schema:about ?item; schema:isPartOf <https://it.wikipedia.org/> . }
-} LIMIT 20000`;
+} LIMIT 8000`;
 
 export const doveQueryUrl = () => `https://query.wikidata.org/sparql?${new URLSearchParams({ query: DOVE_QUERY, format: "json" })}`;
 
@@ -70,14 +47,14 @@ export function parseDove(bindings: Binding[]): DoveRound[] {
     const id = b.item?.value.split("/").pop() ?? "";
     if (!id || seen.has(id)) continue;
     const file = decodeURIComponent((b.img?.value ?? "").split("/").pop() ?? "").replace(/_/g, " ");
-    if (!/\.jpe?g$/i.test(file) || /(map|mappa|karte|carte|logo|stemma|coat of arms|flag|poster|manifesto|locandina|diagram|plan\b|painting|dipinto|gemälde)/i.test(file)) continue;
-    const m = b.coord?.value.match(/Point\(([-\d.]+) ([-\d.]+)\)/);
+    if (!/\.(jpe?g|png|tiff?)$/i.test(file)) continue;
+    const m = (b.coord ?? b.lc ?? b.l2c)?.value.match(/Point\(([-\d.]+) ([-\d.]+)\)/);
     const year = Number((b.date?.value ?? "").slice(0, 4));
     // preferenza alle voci con titolo italiano (più note in Italia)
     const title = b.it?.value || b.en?.value || "";
     if (!m || !year || !title) continue;
     const art = b.article?.value;
-    seen.set(id, { id, title, year, lat: Number(m[2]), lon: Number(m[1]), country: "", file, wiki: art ? decodeURIComponent(art.split("/wiki/")[1] ?? "") : null });
+    seen.set(id, { id, title, year, lat: Number(m[2]), lon: Number(m[1]), country: "", file, wiki: art ? decodeURIComponent(art.split("/wiki/")[1] ?? "") : null, famous: Number(b.sl?.value ?? 0) > 0 });
   }
   return [...seen.values()];
 }
@@ -92,9 +69,9 @@ function fnv(s: string) {
   return h;
 }
 
-/** Le 5 manche del giorno: anni in decenni diversi e luoghi lontani; prima le voci con pagina italiana. */
+/** Le 5 manche del giorno: anni in decenni diversi e luoghi lontani; prima le foto famose (con voce su Wikipedia). */
 export function pickDove(pool: DoveRound[], day: string): DoveRound[] {
-  const sorted = pool.map((x) => ({ x, k: fnv(`dove:${day}:${x.id}`) - (x.wiki ? 2 ** 31 : 0) })).sort((a, b) => a.k - b.k);
+  const sorted = pool.map((x) => ({ x, k: fnv(`dove:${day}:${x.id}`) - (x.famous ? 2 ** 32 : 0) - (x.wiki ? 2 ** 31 : 0) })).sort((a, b) => a.k - b.k);
   const out: DoveRound[] = [];
   for (const { x } of sorted) {
     if (out.some((o) => Math.floor(o.year / 10) === Math.floor(x.year / 10) || (Math.abs(o.lat - x.lat) < 3 && Math.abs(o.lon - x.lon) < 3))) continue;

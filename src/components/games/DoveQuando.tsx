@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { Maximize2, X } from "lucide-react";
 import { dayNumber } from "@/lib/games/daily";
-import { commonsThumb, doveQueryUrl, parseDove, pickDove, ROUNDS, YEAR_MAX, YEAR_MIN, type DoveRound } from "@/lib/games/dove";
+import { commonsThumb, doveQueryUrl, parseDove, pickDove, ROUNDS, YEAR_MIN, type DoveRound } from "@/lib/games/dove";
 import { useGame } from "@/lib/games/useGame";
 import GameShell from "./GameShell";
 import type { LatLon } from "./GuessMap";
@@ -20,8 +20,10 @@ interface Guess {
   pts: number;
 }
 interface P {
+  v?: number; // versione delle foto: le partite iniziate con la vecchia fonte ripartono da capo
   guesses: Guess[];
 }
+const V = 2;
 
 
 /** Distanza in km tra due punti (formula dell'emisenoverso). */
@@ -39,12 +41,18 @@ const square = (p: number) => (p >= 850 ? "🟩" : p >= 550 ? "🟨" : p >= 250 
 const fmtKm = (d: number) => (d < 1 ? "meno di 1 km" : `${Math.round(d).toLocaleString("it-IT")} km`);
 
 export default function DoveQuando() {
-  const { day, progress, save, result, finish } = useGame<P>("dove", () => ({ guesses: [] }));
+  const { day, progress, save, result, finish } = useGame<P>("dove", () => ({ v: V, guesses: [] }));
   const [rounds, setRounds] = useState<Round[] | null>(null);
   const [err, setErr] = useState("");
   const [pick, setPick] = useState<LatLon | null>(null);
   const [year, setYear] = useState(1960);
   const [zoom, setZoom] = useState(false);
+  // fino all'anno in corso (calcolato nel browser)
+  const [YEAR_MAX, setYearMax] = useState(2026);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- anno corrente, solo lato client
+    setYearMax(new Date().getFullYear());
+  }, []);
   const [imgErr, setImgErr] = useState(false);
 
   useEffect(() => {
@@ -65,7 +73,7 @@ export default function DoveQuando() {
       .catch(() => setErr("Le foto di oggi non si caricano: Wikidata non risponde. Riprova tra qualche minuto."));
   }, [day]);
 
-  const guesses = progress?.guesses ?? [];
+  const guesses = progress?.v === V ? progress.guesses : [];
   const over = !!result;
   // manche mostrata: quella in corso, oppure l'ultima giocata finché non si passa alla successiva
   const [viewing, setViewing] = useState<number | null>(null);
@@ -79,7 +87,7 @@ export default function DoveQuando() {
     const d = km(pick, round);
     const g: Guess = { ...pick, year, km: d, pts: placePts(d) + yearPts(Math.abs(year - round.year)) };
     const next = [...guesses, g];
-    save({ guesses: next });
+    save({ v: V, guesses: next });
     setViewing(idx);
     if (next.length === ROUNDS) {
       const t = next.reduce((s, x) => s + x.pts, 0);
@@ -189,7 +197,7 @@ export default function DoveQuando() {
       )}
 
       {zoom && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onClick={() => setZoom(false)} role="dialog" aria-label="Foto ingrandita">
+        <div className="fixed inset-0 z-[5000] flex items-center justify-center bg-black/95 p-4" onClick={() => setZoom(false)} role="dialog" aria-label="Foto ingrandita">
           {/* eslint-disable-next-line @next/next/no-img-element -- stessa foto, a tutto schermo */}
           <img src={photo} alt="" className="max-h-full max-w-full object-contain" />
           <button className="btn-icon absolute right-4 top-4 bg-white/20 text-white" aria-label="Chiudi"><X size={20} /></button>
