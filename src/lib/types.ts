@@ -462,6 +462,7 @@ export interface SportData {
   remind: "giorno" | "prima" | "no"; // avviso: il giorno della partita, anche 30 minuti prima, nessuno
   inCalendar: boolean;
   follow?: string[]; // competizioni seguite in «Risultati» e «Classifiche»
+  sofa?: boolean; // dati avanzati da Sofascore (fonte non ufficiale): attivi se non è false
   fixtures: SportFixture[];
   fetchedAt: number;
 }

@@ -1,4 +1,5 @@
-import { competitionsFor, leagueOf, type F1Standings, type LiveMatch, type MatchDetail, type MatchEvent, type StandingRow, type StandingTable } from "@/lib/sport";
+import { competitionsFor, leagueOf, type F1Standings, type LiveMatch, type MatchDetail, type StandingRow, type StandingTable } from "@/lib/sport";
+import { matchExtras } from "@/lib/server/espn-match";
 import { fail } from "@/lib/server/respond";
 import type { SportFixture } from "@/lib/types";
 
@@ -164,49 +165,6 @@ function tables(node: EspnStandingNode, out: StandingTable[], fallback: string) 
   for (const c of node.children ?? []) tables(c, out, fallback);
 }
 
-const STAT_IT: Record<string, string> = {
-  possessionPct: "Possesso palla",
-  totalShots: "Tiri totali",
-  shotsOnTarget: "Tiri in porta",
-  wonCorners: "Calci d'angolo",
-  offsides: "Fuorigioco",
-  foulsCommitted: "Falli",
-  yellowCards: "Ammonizioni",
-  redCards: "Espulsioni",
-  saves: "Parate",
-  totalPasses: "Passaggi",
-  accuratePasses: "Passaggi riusciti",
-  totalTackles: "Contrasti",
-  // basket
-  fieldGoalPct: "Tiri dal campo %",
-  threePointFieldGoalPct: "Tiri da 3 %",
-  freeThrowPct: "Tiri liberi %",
-  totalRebounds: "Rimbalzi",
-  assists: "Assist",
-  steals: "Palle rubate",
-  blocks: "Stoppate",
-  turnovers: "Palle perse",
-  // football americano
-  totalYards: "Yard totali",
-  netPassingYards: "Yard su passaggio",
-  rushingYards: "Yard su corsa",
-  firstDowns: "Primi down",
-  possessionTime: "Possesso",
-};
-
-function eventKind(t: string): MatchEvent["kind"] | null {
-  const s = t.toLowerCase();
-  if (/own.?goal/.test(s)) return "autogol";
-  if (/penalty.*(scored|goal)|penalty---scored/.test(s)) return "rigore";
-  if (/goal/.test(s)) return "gol";
-  if (/red|second.?yellow/.test(s)) return "rosso";
-  if (/yellow/.test(s)) return "giallo";
-  if (/substitution/.test(s)) return "cambio";
-  if (/penalty.*(missed|saved)/.test(s)) return "altro";
-  return null;
-}
-const KIND_IT: Record<MatchEvent["kind"], string> = { gol: "Gol", rigore: "Rigore", autogol: "Autogol", giallo: "Ammonizione", rosso: "Espulsione", cambio: "Sostituzione", altro: "Rigore sbagliato" };
-
 const GP_IT: Record<string, string> = {
   Australia: "GP d'Australia", China: "GP di Cina", Japan: "GP del Giappone", Bahrain: "GP del Bahrein", "Saudi Arabia": "GP dell'Arabia Saudita", USA: "GP degli Stati Uniti", "United States": "GP degli Stati Uniti",
   Italy: "GP d'Italia", Monaco: "GP di Monaco", Spain: "GP di Spagna", Canada: "GP del Canada", Austria: "GP d'Austria", UK: "GP di Gran Bretagna", "United Kingdom": "GP di Gran Bretagna", Belgium: "GP del Belgio",
@@ -308,63 +266,52 @@ export async function GET(req: Request) {
       const id = sp.get("id") ?? "";
       const l = leagueOf(league);
       if (!l || !/^\d{1,12}$/.test(id)) throw new Error("Partita non valida");
-      const d = await get<{
-        header?: { competitions?: { date: string; status?: EspnStatus; competitors?: EspnCompetitor[] }[] };
-        gameInfo?: { venue?: { fullName?: string; address?: { city?: string } } };
-        keyEvents?: { type?: { type?: string; text?: string }; clock?: { displayValue?: string }; team?: { id?: string }; text?: string; shortText?: string; participants?: { athlete?: { displayName?: string } }[] }[];
-        boxscore?: { teams?: { homeAway?: string; team?: { id?: string }; statistics?: { name: string; label?: string; displayValue?: string }[] }[] };
-        rosters?: { homeAway?: string; formation?: string; roster?: { starter?: boolean; subbedIn?: boolean; jersey?: string; athlete?: { displayName?: string }; position?: { abbreviation?: string } }[] }[];
-      }>(`${ESPN}/${l.sport}/${league}/summary?event=${id}`, 20);
+      const d = await get<{ header?: { competitions?: { date: string; status?: EspnStatus; competitors?: EspnCompetitor[] }[] }; gameInfo?: { venue?: { fullName?: string; address?: { city?: string } } } }>(`${ESPN}/${l.sport}/${league}/summary?event=${id}`, 20);
       const c = d?.header?.competitions?.[0];
       const base = c ? toLive(id, c.date, league, c.status, c.competitors) : null;
       if (!base) throw new Error("Partita non trovata");
-      const sideOf = (teamId?: string) => (teamId && teamId === base.home.id ? "home" : teamId && teamId === base.away.id ? "away" : null);
-      const events: MatchEvent[] = [];
-      for (const k of d?.keyEvents ?? []) {
-        const kind = eventKind(`${k.type?.type ?? ""} ${k.type?.text ?? ""}`);
-        if (!kind) continue;
-        const names = (k.participants ?? []).map((p) => p.athlete?.displayName).filter(Boolean) as string[];
-        // ESPN scrive «X replaces Y»: X entra, Y esce
-        const sub = /([^.,]+?) replaces ([^.,]+)/.exec(k.text ?? "");
-        const text =
-          kind === "cambio"
-            ? sub ? `Entra ${sub[1].trim()}, esce ${sub[2].trim()}` : names.length ? `Cambio: ${names.join(" ⇄ ")}` : KIND_IT[kind]
-            : names.length ? `${KIND_IT[kind]}: ${names[0]}` : KIND_IT[kind];
-        events.push({ minute: k.clock?.displayValue ?? "", kind, text, side: sideOf(k.team?.id) });
-      }
-      const bt = d?.boxscore?.teams ?? [];
-      const hb = bt.find((t) => t.homeAway === "home" || t.team?.id === base.home.id);
-      const ab = bt.find((t) => t.homeAway === "away" || t.team?.id === base.away.id);
-      const stats: MatchDetail["stats"] = [];
-      for (const s of hb?.statistics ?? []) {
-        const label = STAT_IT[s.name];
-        const other = ab?.statistics?.find((x) => x.name === s.name);
-        if (!label || !other || s.displayValue === undefined) continue;
-        const pct = s.name === "possessionPct" ? "%" : "";
-        stats.push({ label, home: `${s.displayValue}${pct}`, away: `${other.displayValue ?? ""}${pct}` });
-      }
-      const lineups: MatchDetail["lineups"] = (d?.rosters ?? [])
-        .filter((r) => r.homeAway === "home" || r.homeAway === "away")
-        .map((r) => {
-          const name = (p: NonNullable<typeof r.roster>[number]) => [p.jersey, p.athlete?.displayName].filter(Boolean).join(" ");
-          return {
-            side: r.homeAway as "home" | "away",
-            formation: r.formation,
-            starters: (r.roster ?? []).filter((p) => p.starter).map(name),
-            bench: (r.roster ?? []).filter((p) => !p.starter).map(name),
-          };
-        })
-        .filter((r) => r.starters.length);
       const v = d?.gameInfo?.venue;
       const detail: MatchDetail = {
         ...base,
         competition: l.name,
         venue: [v?.fullName, v?.address?.city].filter(Boolean).join(", ") || undefined,
-        events,
-        stats,
-        lineups,
+        ...matchExtras(d, base),
       };
       return Response.json(detail, { headers: { "Cache-Control": `public, s-maxage=${base.state === "in" ? 20 : 300}` } });
+    }
+
+    if (op === "photos") {
+      // foto dei calciatori da Wikidata (libere, da Wikimedia Commons): ESPN ne ha pochissime
+      const names = [...new Set((sp.get("names") ?? "").split("|").map((x) => x.trim()).filter((x) => x.length > 2 && x.length < 60 && !/["\\]/.test(x)))].slice(0, 60);
+      if (!names.length) return Response.json({});
+      const values = names.flatMap((x) => [`"${x}"@en`, `"${x}"@it`, `"${x}"@es`]).join(" ");
+      const q = `SELECT ?name ?img ?sl WHERE { VALUES ?name { ${values} } ?p rdfs:label ?name; wdt:P106 wd:Q937857; wdt:P18 ?img; wikibase:sitelinks ?sl. }`;
+      const r = await fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`, {
+        headers: { "User-Agent": UA, Accept: "application/sparql-results+json" },
+        signal: AbortSignal.timeout(15000),
+        next: { revalidate: 604800 },
+      });
+      if (!r.ok) throw new Error("Foto non disponibili");
+      const d = (await r.json()) as { results?: { bindings?: { name: { value: string }; img: { value: string }; sl: { value: string } }[] } };
+      const best = new Map<string, { img: string; sl: number }>();
+      for (const b of d.results?.bindings ?? []) {
+        const sl = Number(b.sl.value) || 0;
+        if ((best.get(b.name.value)?.sl ?? -1) < sl) best.set(b.name.value, { img: b.img.value, sl });
+      }
+      const out: Record<string, string> = {};
+      for (const [k, v] of best) out[k] = `${v.img.replace(/^http:/, "https:")}?width=160`;
+      return Response.json(out, { headers: { "Cache-Control": "public, s-maxage=604800" } });
+    }
+
+    if (op === "sofa") {
+      // Sofascore non ha un'API pubblica: si leggono solo questi percorsi, con richieste normali e poche (cache).
+      // Se Sofascore rifiuta, l'hub resta sui dati ESPN.
+      const path = sp.get("path") ?? "";
+      const day = /^sport\/football\/scheduled-events\/\d{4}-\d{2}-\d{2}$/.test(path);
+      if (!day && !/^event\/\d{1,12}\/(graph|lineups|shotmap|statistics)$/.test(path)) throw new Error("Richiesta non valida");
+      const r = await fetch(`https://api.sofascore.com/api/v1/${path}`, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(10000), next: { revalidate: day ? 600 : 30 } });
+      if (!r.ok) throw new Error(`Sofascore non disponibile (${r.status})`);
+      return Response.json(await r.json(), { headers: { "Cache-Control": `public, s-maxage=${day ? 600 : 30}` } });
     }
 
     if (op === "f1standings") {

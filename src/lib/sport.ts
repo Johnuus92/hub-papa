@@ -91,16 +91,66 @@ export interface StandingTable {
 }
 export interface MatchEvent {
   minute: string;
+  player?: string;
   kind: "gol" | "rigore" | "autogol" | "giallo" | "rosso" | "cambio" | "altro";
   text: string;
   side: "home" | "away" | null;
 }
+export interface MatchPlayer {
+  id: string;
+  name: string;
+  short: string; // cognome, per il campo
+  jersey?: string;
+  pos?: string; // sigla ESPN (G, CD-L, AM-R, CF…)
+  place?: number; // posto nello schieramento (1 = portiere)
+  photo?: string;
+  starter: boolean;
+  subIn?: string; // minuto di entrata
+  subOut?: string; // minuto di uscita
+  goals: number;
+  assists: number;
+  yellow: boolean;
+  red: boolean;
+  stats: { label: string; value: string }[];
+  rating?: number; // stima dell'hub, non un voto ufficiale
+}
+export interface MatchLineup {
+  side: "home" | "away";
+  formation?: string;
+  starters: MatchPlayer[];
+  bench: MatchPlayer[];
+  coach?: string;
+}
+export interface MatchShot {
+  minute: number;
+  side: "home" | "away";
+  kind: "gol" | "porta" | "fuori" | "murato";
+  player?: string;
+  x?: number; // 0-1 verso la porta avversaria (solo se la fonte dà la posizione)
+  y?: number;
+  xg?: number; // gol attesi (solo Sofascore)
+}
+export interface PastGame {
+  date: string;
+  home: string;
+  away: string;
+  score: string;
+  competition?: string;
+  result?: "V" | "N" | "P"; // dal punto di vista della squadra
+}
 export interface MatchDetail extends LiveMatch {
   competition: string;
   venue?: string;
+  referee?: string;
+  attendance?: number;
   events: MatchEvent[];
-  stats: { label: string; home: string; away: string }[];
-  lineups: { side: "home" | "away"; formation?: string; starters: string[]; bench: string[] }[];
+  stats: { group: string; label: string; home: string; away: string; hv: number; av: number }[];
+  lineups: MatchLineup[];
+  momentum: number[]; // per minuto: > 0 spinge la squadra di casa, < 0 quella ospite
+  shots: MatchShot[];
+  h2h: PastGame[];
+  form: { side: "home" | "away"; games: PastGame[] }[];
+  source?: "sofascore"; // voti, momentum, tiri e statistiche arrivano da Sofascore
 }
 export interface F1Standings {
   drivers: { pos: number; name: string; team: string; points: number; wins: number }[];
@@ -112,4 +162,51 @@ export function followedLeagues(state: HubState): string[] {
   const s = new Set(state.sport.follow ?? []);
   for (const t of state.sport.teams) s.add(t.league);
   return [...s].filter((l) => leagueOf(l));
+}
+
+/* ---------- schieramento sul campo ---------- */
+
+const posCore = (pos = "") => pos.toUpperCase().replace(/-[LRC]$/, "");
+/** Quanto è avanzato un ruolo: 0 portiere … 5 punta. */
+export function depthOf(p: MatchPlayer): number {
+  const c = posCore(p.pos);
+  if (p.place === 1 || c === "G" || c === "GK") return 0;
+  if (/^(L|R)?WB$/.test(c)) return 1.6;
+  if (/^(CD|CB|D|LB|RB|SW|LCB|RCB)$/.test(c)) return 1;
+  if (/^(DM|CDM|LDM|RDM)$/.test(c)) return 2;
+  if (/^(AM|CAM|LAM|RAM)$/.test(c)) return 4;
+  if (/^(LW|RW|W|LM-F|RM-F)$/.test(c)) return 4.5;
+  if (/^(F|CF|ST|LF|RF|SS|FW)$/.test(c)) return 5;
+  if (/^(M|CM|LM|RM|LCM|RCM)$/.test(c)) return 3;
+  return 3;
+}
+/** Lato del campo dal punto di vista del giocatore: 0 fascia sinistra … 1 centro … 2 fascia destra. */
+export function sideOfRole(p: MatchPlayer): number {
+  const s = (p.pos ?? "").toUpperCase();
+  // le fasce (LM, RB, LW…) stanno più in fuori dei centrali spostati (CM-L, CD-R…)
+  if (/^L/.test(s)) return 0;
+  if (/-L$/.test(s)) return 0.5;
+  if (/^R/.test(s)) return 2;
+  if (/-R$/.test(s)) return 1.5;
+  return 1;
+}
+export function roleIt(p: MatchPlayer): string {
+  const d = depthOf(p);
+  return d === 0 ? "Portiere" : d < 2 ? "Difensore" : d < 4.5 ? "Centrocampista" : "Attaccante";
+}
+/** Righe dello schieramento (dal portiere alle punte), ciascuna ordinata da sinistra a destra. */
+export function pitchRows(l: MatchLineup): MatchPlayer[][] {
+  const gk = l.starters.filter((p) => depthOf(p) === 0).slice(0, 1);
+  const rest = l.starters.filter((p) => !gk.includes(p)).sort((a, b) => depthOf(a) - depthOf(b) || (a.place ?? 99) - (b.place ?? 99));
+  const counts = (l.formation ?? "").split("-").map(Number).filter((x) => x > 0);
+  let rows: MatchPlayer[][] = [];
+  if (counts.length && counts.reduce((a, b) => a + b, 0) === rest.length) {
+    let i = 0;
+    rows = counts.map((c) => rest.slice(i, (i += c)));
+  } else {
+    const by = new Map<number, MatchPlayer[]>();
+    for (const p of rest) by.set(Math.round(depthOf(p)), [...(by.get(Math.round(depthOf(p))) ?? []), p]);
+    rows = [...by.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+  }
+  return [gk, ...rows].filter((r) => r.length).map((r) => [...r].sort((a, b) => sideOfRole(a) - sideOfRole(b) || (a.place ?? 0) - (b.place ?? 0)));
 }

@@ -7,7 +7,7 @@ import { Crest } from "./MatchRow";
 import { json } from "./useSport";
 
 // competizioni a eliminazione diretta o amichevoli: niente classifica
-const NO_TABLE = new Set(["ita.coppa_italia", "ita.super_cup", "fifa.friendly"]);
+export const NO_TABLE = new Set(["ita.coppa_italia", "ita.super_cup", "fifa.friendly"]);
 
 /** Classifiche con zone (Champions, retrocessione…) e squadre preferite evidenziate; Formula 1 piloti e costruttori. */
 export default function StandingsTab() {
@@ -113,7 +113,7 @@ export default function StandingsTab() {
   );
 }
 
-function Table({ t, fav, multi }: { t: StandingTable; fav: Set<string>; multi: boolean }) {
+export function Table({ t, fav, multi }: { t: StandingTable; fav: Set<string>; multi: boolean }) {
   const us = t.rows.some((r) => r.pct !== undefined); // basket e NFL: vittorie, sconfitte e percentuale
   const zones = [...new Map(t.rows.filter((r) => r.zone).map((r) => [r.zone!.label, r.zone!.color])).entries()];
   const th = "px-1.5 text-right font-medium";

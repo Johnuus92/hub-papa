@@ -296,6 +296,22 @@ export default function SportPage() {
                 />
                 Mostra le partite nel calendario (anche su Google e iCloud)
               </label>
+              <label className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-5 w-5"
+                  checked={sport.sofa !== false}
+                  onChange={(e) => set({ sofa: e.target.checked })}
+                />
+                <span>
+                  Dati avanzati da Sofascore nelle partite di calcio (voti,
+                  momentum, tiri con xG)
+                  <span className="block text-[0.82em] text-muted">
+                    Fonte non ufficiale: se non risponde, restano i dati ESPN e
+                    le stime dell&apos;hub.
+                  </span>
+                </span>
+              </label>
             </section>
             {(leaguesShown.length > 0 || sport.f1) && (
               <section className="card flex flex-col gap-2">
