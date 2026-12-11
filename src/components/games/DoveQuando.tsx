@@ -66,7 +66,7 @@ export default function DoveQuando() {
           if (pool.length < ROUNDS) throw new Error("vuoto");
           setRounds(pickDove(pool, day));
         });
-    fetch(`/api/giochi/dove?day=${day}`, { signal: AbortSignal.timeout(45000) })
+    fetch(`/api/giochi/dove?day=${day}&v=${V}`, { signal: AbortSignal.timeout(45000) })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: { rounds?: Round[] }) => (d.rounds?.length ? setRounds(d.rounds) : Promise.reject(new Error("vuoto"))))
       .catch(() => direct())

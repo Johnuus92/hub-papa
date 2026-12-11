@@ -8,7 +8,7 @@ export const maxDuration = 60;
 export async function GET(req: Request) {
   try {
     const rounds = await roundsOfDay(dayParam(req));
-    return Response.json({ rounds }, { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } });
+    return Response.json({ rounds }, { headers: { "Cache-Control": "public, max-age=600, s-maxage=86400" } });
   } catch (e) {
     return fail(e, 502);
   }
