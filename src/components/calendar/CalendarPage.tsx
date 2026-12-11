@@ -138,7 +138,7 @@ export default function CalendarPage() {
                         {e.time && <span className="tabular-nums">{e.time}{e.end && `–${e.end}`} · </span>}
                         {e.href ? <Link href={e.href} className="hover:underline">{e.title}</Link> : e.title}
                       </div>
-                      <div className="text-[0.85em] text-muted">{e.source}{e.detail ? ` · ${e.detail}` : ""}</div>
+                      <div className="text-[0.85em] text-muted">{e.source}{e.also?.length ? ` (anche in ${e.also.join(", ")})` : ""}{e.detail ? ` · ${e.detail}` : ""}</div>
                     </div>
                     {e.href?.startsWith("/calendario?evento=") && (
                       <Link href={e.href} className="btn-icon h-8 w-8 shrink-0 opacity-60 hover:opacity-100" aria-label={`Apri o elimina ${e.title}`} title="Apri per modificare o eliminare">

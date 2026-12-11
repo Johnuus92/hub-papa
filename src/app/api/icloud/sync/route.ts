@@ -5,6 +5,8 @@ import { eventId } from "@/lib/server/google";
 import { fail } from "@/lib/server/respond";
 import { buildIcs } from "@/lib/ics";
 
+export const maxDuration = 60;
+
 interface Item {
   key: string;
   title: string;
@@ -69,8 +71,17 @@ export async function POST(req: Request) {
     }
     for (const url of existing.keys()) if (!wanted.has(url)) tasks.push(async () => { await deleteObject(creds, url); removed++; });
 
-    for (let i = 0; i < tasks.length; i += 6) await Promise.all(tasks.slice(i, i + 6).map((t) => t()));
-    return Response.json({ created, updated, removed });
+    // a gruppi, entro un tempo massimo: se resta lavoro (o qualcosa fallisce) il browser richiama la sincronizzazione
+    const t0 = Date.now();
+    let failed = 0;
+    let done = 0;
+    for (let i = 0; i < tasks.length && Date.now() - t0 < 40000; i += 6) {
+      const r = await Promise.allSettled(tasks.slice(i, i + 6).map((t) => t()));
+      failed += r.filter((x) => x.status === "rejected").length;
+      done = i + 6;
+    }
+    const more = failed > 0 || done < tasks.length;
+    return Response.json({ created, updated, removed, more });
   } catch (e) {
     return fail(e, 502);
   }

@@ -2,6 +2,8 @@ import { requireSignedIn } from "@/lib/server/auth";
 import { eventId, gapi, getLink, setHubCalendarId } from "@/lib/server/google";
 import { fail } from "@/lib/server/respond";
 
+export const maxDuration = 60;
+
 const C = "https://www.googleapis.com/calendar/v3";
 
 interface Item {
@@ -94,12 +96,30 @@ export async function POST(req: Request) {
       }
     }
     for (const id of existing.keys()) {
-      if (!wanted.has(id)) tasks.push(async () => { await gapi(u, `${base}/${id}`, { method: "DELETE" }); removed++; });
+      if (!wanted.has(id))
+        tasks.push(async () => {
+          try {
+            await gapi(u, `${base}/${id}`, { method: "DELETE" });
+          } catch (e) {
+            const st = (e as { status?: number }).status;
+            if (st !== 404 && st !== 410) throw e; // già tolto
+          }
+          removed++;
+        });
     }
 
     // poche richieste alla volta per rispettare i limiti di Google
-    for (let i = 0; i < tasks.length; i += 5) await Promise.all(tasks.slice(i, i + 5).map((t) => t()));
-    return Response.json({ created, updated, removed, calendarId: calId });
+    // a gruppi, entro un tempo massimo: se resta lavoro (o qualcosa fallisce) il browser richiama la sincronizzazione
+    const t0 = Date.now();
+    let failed = 0;
+    let done = 0;
+    for (let i = 0; i < tasks.length && Date.now() - t0 < 40000; i += 5) {
+      const r = await Promise.allSettled(tasks.slice(i, i + 5).map((t) => t()));
+      failed += r.filter((x) => x.status === "rejected").length;
+      done = i + 5;
+    }
+    const more = failed > 0 || done < tasks.length;
+    return Response.json({ created, updated, removed, more, calendarId: calId });
   } catch (e) {
     return fail(e, 502);
   }

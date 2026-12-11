@@ -25,6 +25,42 @@ export interface CalEvent {
   important?: boolean;
   href?: string;
   googleUid?: string; // evento di Google Calendar (si può eliminare)
+  also?: string[]; // altri calendari che hanno lo stesso evento (mostrato una volta sola)
+}
+
+const normTitle = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+const RANK: Record<CalEvent["kind"], number> = { hub: 0, attivita: 0, nota: 0, esterno: 1 };
+
+/**
+ * Lo stesso evento può arrivare da più calendari (festività dell'hub, di Google e di iCloud; compleanni; partite; ferie).
+ * Stesso giorno, stessa ora e titolo uguale (o uno che comincia con l'altro: «Immacolata» e «Immacolata Concezione»)
+ * → se ne tiene uno, preferendo quello dell'hub, e gli altri calendari finiscono in «also».
+ */
+export function dedupeEvents(list: CalEvent[]): CalEvent[] {
+  const out: (CalEvent & { n: string })[] = [];
+  const sorted = [...list].sort((a, b) => RANK[a.kind] - RANK[b.kind]);
+  for (const e of sorted) {
+    const n = normTitle(e.title);
+    const twin = n
+      ? out.find((o) => o.date === e.date && (o.time || "") === (e.time || "") && o.key !== e.key && (o.n === n || o.n.startsWith(n + " ") || n.startsWith(o.n + " ")))
+      : undefined;
+    if (twin) {
+      if (twin.source !== e.source && !(twin.also ?? []).includes(e.source)) twin.also = [...(twin.also ?? []), e.source];
+      continue;
+    }
+    out.push({ ...e, n });
+  }
+  return out.map((x) => {
+    const { n, ...e } = x;
+    void n;
+    return e;
+  });
 }
 
 export const HUB_COLORS: Record<string, string> = { scadenza: "#ec4647", budget: "#f47230", cedola: "#008a17", promemoria: "#6a4ce2", attivita: "#3b82f6", nota: "#a16207", condiviso: "#db2777" };
@@ -101,7 +137,7 @@ export function useCalendarEvents(from: Date, to: Date, refresh = 0) {
       if (e.calendar === "Hub personale") continue;
       out.push({ key: `g:${e.uid}`, title: e.title, ...toLocal(e), source: e.calendar ?? "Google", kind: "esterno", color: e.color ?? "#257de0", detail: e.location, googleUid: e.uid });
     }
-    return out.sort((a, b) => (a.date + (a.time || "00:00")).localeCompare(b.date + (b.time || "00:00")));
+    return dedupeEvents(out).sort((a, b) => (a.date + (a.time || "00:00")).localeCompare(b.date + (b.time || "00:00")));
   }, [state, ext.results, fromIso, toIso]);
 
   const byDay = useMemo(() => {

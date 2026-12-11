@@ -50,9 +50,17 @@ export default function ICloudCalendarSync() {
     const t = setTimeout(async () => {
       set({ status: "sync", message: "" });
       try {
-        const r = await apiFetch("/api/icloud/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items }) });
-        const d = await r.json();
-        if (!r.ok) throw new Error(d.error);
+        // il server lavora a blocchi: si ripete finché ha finito (al massimo 8 giri)
+        const d = { created: 0, updated: 0, removed: 0 };
+        for (let round = 0; round < 8; round++) {
+          const r = await apiFetch("/api/icloud/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items }) });
+          const x = await r.json();
+          if (!r.ok) throw new Error(x.error);
+          d.created += x.created;
+          d.updated += x.updated;
+          d.removed += x.removed;
+          if (!x.more) break;
+        }
         localStorage.setItem(storeKey, sig);
         set({ status: "ok", at: Date.now(), message: `${d.created} aggiunti, ${d.updated} aggiornati, ${d.removed} tolti` });
       } catch (e) {
