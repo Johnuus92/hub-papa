@@ -1,47 +1,86 @@
 import { COMP_PRIORITY, STATUS_IT, ageOf, countryIt, liveMinute, sportBySofa, type Comp, type CompPage, type Ev, type Highlight, type PlayerPage, type TableX, type TeamPage, type TopList } from "./model";
 
 /**
- * Sofascore (fonte non ufficiale, senza API pubblica). Prima prova dal browser; se non va,
- * passa dal server dell'hub (/api/sport?op=sofa), che si presenta come un normale browser.
- * Se Sofascore rifiuta, chi chiama passa a ESPN.
+ * Sofascore (fonte non ufficiale, senza API pubblica). Le richieste partono SOLO dal browser di chi usa
+ * l'hub, mai dal server: niente Referer (referrerPolicy "no-referrer"), al massimo 4 alla volta,
+ * in cache, e con pause crescenti se Sofascore risponde 403 o 429. Se non risponde, chi chiama passa a ESPN.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- JSON esterno non documentato */
 
 const API = "https://api.sofascore.com/api/v1/";
-const IMG = "https://api.sofascore.app/api/v1/";
+const IMG = "https://img.sofascore.com/api/v1/";
 export const teamLogo = (id: number | string) => `${IMG}team/${id}/image`;
 export const compLogo = (id: number | string) => `${IMG}unique-tournament/${id}/image`;
 export const playerPhoto = (id: number | string) => `${IMG}player/${id}/image`;
 
-let direct: boolean | null = null; // il browser riesce a parlare direttamente con Sofascore?
 let downUntil = 0;
-
 export function sofaDown() {
   return Date.now() < downUntil;
 }
 
-export async function sofaGet(path: string): Promise<any> {
-  if (sofaDown()) throw new Error("Sofascore non risponde");
-  if (direct !== false) {
-    try {
-      const r = await fetch(API + path, { headers: { Accept: "application/json" } });
-      if (r.ok) {
-        direct = true;
-        return await r.json();
-      }
-      if (r.status === 404) throw Object.assign(new Error("Non trovato"), { notFound: true });
-    } catch (e) {
-      if ((e as { notFound?: boolean }).notFound) throw e;
-      direct = false; // CORS o rete: d'ora in poi si passa dal server
-    }
+/* al massimo 4 richieste insieme */
+const MAX = 4;
+let running = 0;
+const queue: (() => void)[] = [];
+async function slot<T>(fn: () => Promise<T>): Promise<T> {
+  if (running >= MAX) await new Promise<void>((r) => queue.push(r));
+  running++;
+  try {
+    return await fn();
+  } finally {
+    running--;
+    queue.shift()?.();
   }
-  const r = await fetch(`/api/sport?op=sofa&path=${encodeURIComponent(path)}`);
-  if (r.status === 404) throw new Error("Non trovato");
-  if (!r.ok) {
-    downUntil = Date.now() + 3 * 60 * 1000;
-    throw new Error("Sofascore non risponde");
-  }
-  return r.json();
+}
+
+/* cache: la stessa richiesta non si ripete finché è valida; errori e risposte vuote non restano */
+const cache = new Map<string, { at: number; ttl: number; p: Promise<any> }>();
+function once<T>(key: string, fn: () => Promise<T>, ttl: number): Promise<T> {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < hit.ttl) return hit.p;
+  const p = fn().then(
+    (v) => {
+      if (v === null || v === undefined) cache.delete(key);
+      return v;
+    },
+    (e) => {
+      cache.delete(key);
+      throw e;
+    },
+  );
+  cache.set(key, { at: Date.now(), ttl, p });
+  return p;
+}
+const ttlOf = (path: string) => (/^event\/|scheduled-events/.test(path) ? 25_000 : /^player\//.test(path) ? 3_600_000 : 600_000);
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export function sofaGet(path: string): Promise<any> {
+  return once(
+    path,
+    () =>
+      slot(async () => {
+        if (sofaDown()) throw new Error("Sofascore non risponde");
+        const pauses = [800, 2000, 4500]; // 403 e 429: si riprova con pause crescenti
+        for (let i = 0; ; i++) {
+          let r: Response;
+          try {
+            r = await fetch(API + path, { referrerPolicy: "no-referrer", credentials: "omit" });
+          } catch {
+            downUntil = Date.now() + 60_000; // rete o CORS: per un minuto si usa la riserva
+            throw new Error("Sofascore non risponde");
+          }
+          if (r.ok) return r.json();
+          if (r.status === 404) throw new Error("Non trovato");
+          if ((r.status === 403 || r.status === 429) && i < pauses.length) {
+            await wait(pauses[i]);
+            continue;
+          }
+          downUntil = Date.now() + 60_000;
+          throw new Error(`Sofascore non risponde (${r.status})`);
+        }
+      }),
+    ttlOf(path),
+  );
 }
 
 /* ---------- mappatura ---------- */

@@ -1,8 +1,8 @@
 import type { MatchDetail, MatchEvent, MatchLineup, MatchPlayer, MatchShot, PastGame } from "./sport";
 
 /**
- * Dati avanzati da Sofascore (fonte NON ufficiale, senza API pubblica): voti, momentum, tiri con xG,
- * statistiche dettagliate e foto. Prima si prova dal browser, poi dal server dell'hub; se Sofascore
+ * Dati avanzati da Sofascore (fonte NON ufficiale, senza API pubblica), chiesti solo dal browser: voti, momentum, tiri con xG,
+ * statistiche dettagliate e foto. Le richieste partono solo dal browser; se Sofascore
  * rifiuta si resta sui dati ESPN. Richieste normali, nessun tentativo di aggirare blocchi.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- JSON esterno non documentato */
