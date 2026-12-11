@@ -32,6 +32,27 @@ interface EspnEvent {
   }[];
 }
 
+const SOFA_PATH = new RegExp(
+  "^(" +
+    [
+      "sport/[a-z-]+/scheduled-events/\\d{4}-\\d{2}-\\d{2}",
+      "sport/[a-z-]+/events/live",
+      "event/\\d{1,12}(/(incidents|lineups|statistics|graph|shotmap|highlights|h2h|pregame-form))?",
+      "event/[A-Za-z0-9]{2,12}/h2h/events",
+      "team/\\d{1,9}(/(players|unique-tournaments|events/(next|last)/\\d))?",
+      "unique-tournament/\\d{1,9}(/seasons|/season/\\d{1,9}/(standings/total|top-players/overall|events/(next|last)/\\d))?",
+      "player/\\d{1,10}(/statistics/seasons|/events/last/\\d|/unique-tournament/\\d{1,9}/season/\\d{1,9}/statistics/overall)?",
+    ].join("|") +
+    ")$",
+);
+const SOFA_HEADERS = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  Accept: "application/json, text/plain, */*",
+  "Accept-Language": "it-IT,it;q=0.9,en;q=0.8",
+  Referer: "https://www.sofascore.com/",
+  Origin: "https://www.sofascore.com",
+};
+
 const okSlug = (s: string) => /^[a-z0-9._]{2,30}$/.test(s);
 const SPORTS = new Set(["soccer", "basketball", "football"]);
 
@@ -237,7 +258,7 @@ export async function GET(req: Request) {
       const league = sp.get("league") ?? "";
       const date = sp.get("date") ?? "";
       const l = leagueOf(league);
-      if (!l || !/^\d{8}$/.test(date)) throw new Error("Richiesta non valida");
+      if (!l || !/^\d{8}(-\d{8})?$/.test(date)) throw new Error("Richiesta non valida");
       const d = await get<{ events?: (EspnEvent & { status?: EspnStatus; competitions?: { status?: EspnStatus; competitors?: EspnCompetitor[] }[] })[] }>(
         `${ESPN}/${l.sport}/${league}/scoreboard?dates=${date}`,
         20,
@@ -304,14 +325,41 @@ export async function GET(req: Request) {
     }
 
     if (op === "sofa") {
-      // Sofascore non ha un'API pubblica: si leggono solo questi percorsi, con richieste normali e poche (cache).
-      // Se Sofascore rifiuta, l'hub resta sui dati ESPN.
+      // Sofascore non ha un'API pubblica. Uso personale deciso dal proprietario dell'hub: le richieste partono
+      // con le intestazioni di un browser normale, poche e in cache. Nessun tentativo di risolvere verifiche anti-bot:
+      // se Sofascore rifiuta, il browser passa a ESPN.
       const path = sp.get("path") ?? "";
-      const day = /^sport\/football\/scheduled-events\/\d{4}-\d{2}-\d{2}$/.test(path);
-      if (!day && !/^event\/\d{1,12}\/(graph|lineups|shotmap|statistics)$/.test(path)) throw new Error("Richiesta non valida");
-      const r = await fetch(`https://api.sofascore.com/api/v1/${path}`, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(10000), next: { revalidate: day ? 600 : 30 } });
+      if (!SOFA_PATH.test(path)) throw new Error("Richiesta non valida");
+      const ttl = /scheduled-events|^event\//.test(path) ? 30 : /^player\//.test(path) ? 3600 : 600;
+      const r = await fetch(`https://api.sofascore.com/api/v1/${path}`, { headers: SOFA_HEADERS, signal: AbortSignal.timeout(10000), next: { revalidate: ttl } });
+      if (r.status === 404) return Response.json({ error: "Non trovato" }, { status: 404 });
       if (!r.ok) throw new Error(`Sofascore non disponibile (${r.status})`);
-      return Response.json(await r.json(), { headers: { "Cache-Control": `public, s-maxage=${day ? 600 : 30}` } });
+      const ct = r.headers.get("content-type") ?? "";
+      if (!ct.includes("json")) throw new Error("Sofascore ha risposto con una verifica, non con i dati");
+      return Response.json(await r.json(), { headers: { "Cache-Control": `public, s-maxage=${ttl}` } });
+    }
+
+    if (op === "roster") {
+      const league = sp.get("league") ?? "";
+      const id = sp.get("team") ?? "";
+      const l = leagueOf(league);
+      if (!l || !/^\d{1,8}$/.test(id)) throw new Error("Squadra non valida");
+      const [info, roster] = await Promise.all([
+        get<{ team?: { displayName?: string; logos?: { href: string }[]; location?: string; franchise?: { venue?: { fullName?: string } } } }>(`${ESPN}/${l.sport}/${league}/teams/${id}`, 86400),
+        get<{ athletes?: ({ id: string; displayName: string; jersey?: string; position?: { abbreviation?: string }; age?: number; citizenship?: string; headshot?: { href?: string } } | { items?: { id: string; displayName: string; jersey?: string; position?: { abbreviation?: string }; age?: number; citizenship?: string; headshot?: { href?: string } }[] })[]; coach?: { firstName?: string; lastName?: string }[] }>(`${ESPN}/${l.sport}/${league}/teams/${id}/roster`, 86400),
+      ]);
+      // il basket/NFL raggruppa gli atleti per reparto
+      const flat = (roster?.athletes ?? []).flatMap((a) => ("items" in a && a.items ? a.items : [a])) as { id: string; displayName: string; jersey?: string; position?: { abbreviation?: string }; age?: number; citizenship?: string; headshot?: { href?: string } }[];
+      return Response.json(
+        {
+          name: info?.team?.displayName,
+          logo: info?.team?.logos?.[0]?.href,
+          venue: info?.team?.franchise?.venue?.fullName,
+          manager: roster?.coach?.[0] ? `${roster.coach[0].firstName ?? ""} ${roster.coach[0].lastName ?? ""}`.trim() : undefined,
+          players: flat.filter((a) => a.id && a.displayName).map((a) => ({ id: a.id, name: a.displayName, number: a.jersey, pos: a.position?.abbreviation, age: a.age, country: a.citizenship, photo: a.headshot?.href })),
+        },
+        { headers: { "Cache-Control": "public, s-maxage=86400" } },
+      );
     }
 
     if (op === "f1standings") {

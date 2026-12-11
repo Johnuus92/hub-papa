@@ -347,6 +347,9 @@ export function matchExtras(d: any, base: Base) {
     ...momentumAndShots(d, base, sideOf),
     ...history(d, base),
     ...(ref ? { referee: ref.displayName ?? ref.fullName } : {}),
+    highlights: ((d?.videos ?? []) as any[])
+      .map((v) => ({ title: v.headline ?? v.title ?? "Video", subtitle: v.description, url: v.links?.web?.href ?? v.links?.source?.href ?? "", thumb: v.thumbnail, video: v.links?.source?.mezzanine?.href ?? v.links?.source?.HD?.href ?? v.links?.source?.href }))
+      .filter((v) => v.url || v.video),
     ...(n(info.attendance) > 0 ? { attendance: n(info.attendance) } : {}),
   };
 }

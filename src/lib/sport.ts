@@ -44,7 +44,14 @@ export function competitionsFor(sport: string, league: string): string[] {
   return [league, ...cups, "uefa.champions", "uefa.europa", "uefa.europa.conf"];
 }
 
+/** Competizioni Sofascore → campionato ESPN corrispondente (per canali TV e riserva dati). */
+export const SOFA_ESPN: Record<string, string> = {
+  "s:23": "ita.1", "s:53": "ita.2", "s:17": "eng.1", "s:8": "esp.1", "s:35": "ger.1", "s:34": "fra.1", "s:10783": "uefa.nations",
+  "s:328": "ita.coppa_italia", "s:341": "ita.super_cup", "s:7": "uefa.champions", "s:679": "uefa.europa", "s:17015": "uefa.europa.conf",
+  "s:11": "fifa.worldq.uefa", "s:1": "uefa.euro", "s:16": "fifa.world", "s:851": "fifa.friendly", "s:132": "nba", "s:9464": "nfl",
+};
 export function tvFor(state: HubState, league: string) {
+  league = SOFA_ESPN[league] ?? league;
   return state.sport.tv[league] ?? (league === "f1" ? F1_TV : leagueOf(league)?.tv ?? "");
 }
 
@@ -112,7 +119,8 @@ export interface MatchPlayer {
   yellow: boolean;
   red: boolean;
   stats: { label: string; value: string }[];
-  rating?: number; // stima dell'hub, non un voto ufficiale
+  rating?: number; // stima dell'hub o voto Sofascore
+  lat?: number; // ordine da sinistra a destra nella linea, se la fonte lo dà già (Sofascore)
 }
 export interface MatchLineup {
   side: "home" | "away";
@@ -151,6 +159,11 @@ export interface MatchDetail extends LiveMatch {
   h2h: PastGame[];
   form: { side: "home" | "away"; games: PastGame[] }[];
   source?: "sofascore"; // voti, momentum, tiri e statistiche arrivano da Sofascore
+  sport?: string; // chiave SPORTS (calcio, basket…)
+  compId?: string; // competizione, con prefisso di fonte
+  round?: string;
+  duel?: { home: number; away: number; draws: number }; // bilancio degli scontri diretti
+  highlights?: import("./sportdata/model").Highlight[];
 }
 export interface F1Standings {
   drivers: { pos: number; name: string; team: string; points: number; wins: number }[];
@@ -208,5 +221,5 @@ export function pitchRows(l: MatchLineup): MatchPlayer[][] {
     for (const p of rest) by.set(Math.round(depthOf(p)), [...(by.get(Math.round(depthOf(p))) ?? []), p]);
     rows = [...by.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
   }
-  return [gk, ...rows].filter((r) => r.length).map((r) => [...r].sort((a, b) => sideOfRole(a) - sideOfRole(b) || (a.place ?? 0) - (b.place ?? 0)));
+  return [gk, ...rows].filter((r) => r.length).map((r) => [...r].sort((a, b) => (a.lat ?? sideOfRole(a)) - (b.lat ?? sideOfRole(b)) || (a.place ?? 0) - (b.place ?? 0)));
 }

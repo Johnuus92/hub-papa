@@ -1,13 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import type { LiveMatch } from "@/lib/sport";
 
 /** Stemma della squadra (da ESPN), o un cerchio con l'iniziale. */
 export function Crest({ src, name, size = 22 }: { src?: string; name: string; size?: number }) {
-  if (!src) return <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-hover text-[0.7em] font-bold text-muted" style={{ width: size, height: size }}>{name.slice(0, 1)}</span>;
+  const [bad, setBad] = useState("");
+  if (!src || bad === src) return <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-hover text-[0.7em] font-bold text-muted" style={{ width: size, height: size }}>{name.slice(0, 1)}</span>;
   // eslint-disable-next-line @next/next/no-img-element -- stemmi da ESPN
-  return <img src={src} alt="" width={size} height={size} className="shrink-0 object-contain" style={{ width: size, height: size }} referrerPolicy="no-referrer" loading="lazy" />;
+  return <img src={src} alt="" width={size} height={size} className="shrink-0 object-contain" style={{ width: size, height: size }} referrerPolicy="no-referrer" loading="lazy" onError={() => setBad(src)} />;
 }
 
 export function LiveDot() {

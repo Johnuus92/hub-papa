@@ -1,4 +1,4 @@
-import type { MatchDetail, MatchLineup, MatchPlayer, MatchShot } from "./sport";
+import type { MatchDetail, MatchEvent, MatchLineup, MatchPlayer, MatchShot, PastGame } from "./sport";
 
 /**
  * Dati avanzati da Sofascore (fonte NON ufficiale, senza API pubblica): voti, momentum, tiri con xG,
@@ -7,20 +7,10 @@ import type { MatchDetail, MatchLineup, MatchPlayer, MatchShot } from "./sport";
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- JSON esterno non documentato */
 
-const API = "https://api.sofascore.com/api/v1/";
-export const sofaPhoto = (id: number | string) => `https://api.sofascore.app/api/v1/player/${id}/image`;
+import { sofaGet, compOf, playerPhoto, sofaHighlights, teamLogo } from "./sportdata/sofa";
+import { STATUS_IT, liveMinute, sportBySofa } from "./sportdata/model";
 
-async function sofaGet(path: string): Promise<any> {
-  try {
-    const r = await fetch(API + path, { headers: { Accept: "application/json" } });
-    if (r.ok) return await r.json();
-  } catch {
-    /* il browser non può (CORS o rete): si passa dal server */
-  }
-  const r = await fetch(`/api/sport?op=sofa&path=${encodeURIComponent(path)}`);
-  if (!r.ok) throw new Error("Sofascore non disponibile");
-  return r.json();
-}
+export const sofaPhoto = playerPhoto;
 
 const norm = (s: string) =>
   s
@@ -148,12 +138,13 @@ function sofaPlayers(side: any): MatchPlayer[] {
   return ((side?.players ?? []) as any[]).map((x, i) => {
     const s = x.statistics ?? {};
     return {
-      id: `s${x.player?.id ?? i}`,
+      id: x.player?.id ? `s:${x.player.id}` : `x${i}`,
       name: x.player?.name ?? "?",
       short: x.player?.shortName?.split(" ").slice(-1)[0] ?? x.player?.name ?? "?",
       jersey: String(x.shirtNumber ?? x.jerseyNumber ?? ""),
       pos: POS[x.position ?? x.player?.position ?? ""] ?? x.position,
       place: x.substitute ? undefined : i + 1,
+      lat: -i, // Sofascore elenca ogni linea da destra a sinistra
       photo: x.player?.id ? sofaPhoto(x.player.id) : undefined,
       starter: !x.substitute,
       goals: s.goals ?? 0,
@@ -180,48 +171,187 @@ function mergeLineup(espn: MatchLineup | undefined, side: "home" | "away", sofa:
   return { ...espn, formation: espn.formation ?? sofa[side].formation, starters: espn.starters.map(up), bench: espn.bench.map(up) };
 }
 
-/** Le parti di scheda partita che Sofascore fa meglio. Lancia un errore se Sofascore non risponde o la partita non si trova. */
+function momentumOf(graph: any): number[] | undefined {
+  const pts: { minute: number; value: number }[] = graph?.graphPoints ?? [];
+  if (!pts.length) return undefined;
+  const last = Math.ceil(Math.max(...pts.map((p) => p.minute)));
+  const arr = Array.from({ length: last + 1 }, () => 0);
+  for (const p of pts) arr[Math.min(last, Math.round(p.minute))] = Math.max(-1, Math.min(1, p.value / 100));
+  return arr;
+}
+function shotsOf(shotmap: any): MatchShot[] | undefined {
+  const list: any[] = shotmap?.shotmap ?? [];
+  if (!list.length) return undefined;
+  const kind: Record<string, MatchShot["kind"]> = { goal: "gol", save: "porta", miss: "fuori", post: "fuori", block: "murato" };
+  return list
+    .map((s) => ({
+      minute: (s.time ?? 0) + (s.addedTime ?? 0),
+      side: s.isHome ? "home" : "away",
+      kind: kind[s.shotType] ?? "fuori",
+      player: s.player?.name,
+      // Sofascore: x = distanza dalla porta attaccata (in % della lunghezza), y = posizione in larghezza
+      ...(s.playerCoordinates ? { x: 1 - s.playerCoordinates.x / 100, y: s.playerCoordinates.y / 100 } : {}),
+      ...(typeof s.xg === "number" ? { xg: Math.round(s.xg * 100) / 100 } : {}),
+    }) as MatchShot)
+    .sort((a, b) => a.minute - b.minute);
+}
+function statsOf(statistics: any): MatchDetail["stats"] | undefined {
+  const all = (statistics?.statistics ?? []).find((p: any) => p.period === "ALL");
+  const stats: MatchDetail["stats"] = [];
+  for (const g of all?.groups ?? [])
+    for (const it of g.statisticsItems ?? []) {
+      const label = STAT_IT[it.name] ?? it.name;
+      if (stats.some((x) => x.label === label)) continue;
+      stats.push({ group: GROUP_IT[g.groupName] ?? g.groupName, label, home: String(it.home), away: String(it.away), hv: Number(it.homeValue) || 0, av: Number(it.awayValue) || 0 });
+    }
+  return stats.length ? stats : undefined;
+}
+
+const mins = (i: any) => `${i.time ?? ""}${i.addedTime ? `+${i.addedTime}` : ""}'`;
+function eventsOf(incidents: any): MatchEvent[] {
+  const out: MatchEvent[] = [];
+  for (const i of ((incidents?.incidents ?? []) as any[]).slice().reverse()) {
+    const side = i.isHome === undefined ? null : i.isHome ? "home" : "away";
+    if (i.incidentType === "goal") {
+      const kind: MatchEvent["kind"] = i.incidentClass === "penalty" ? "rigore" : i.incidentClass === "ownGoal" ? "autogol" : "gol";
+      const who = i.player?.name ?? i.playerName;
+      const label = kind === "rigore" ? "Rigore" : kind === "autogol" ? "Autogol" : "Gol";
+      const score = i.homeScore !== undefined ? ` (${i.homeScore}-${i.awayScore})` : "";
+      out.push({ minute: mins(i), kind, side, player: who, text: `${label}: ${who ?? ""}${i.assist1?.name ? `, assist ${i.assist1.name}` : ""}${score}` });
+    } else if (i.incidentType === "card") {
+      const red = i.incidentClass === "red" || i.incidentClass === "yellowRed";
+      const who = i.player?.name ?? i.playerName;
+      out.push({ minute: mins(i), kind: red ? "rosso" : "giallo", side, player: who, text: `${red ? (i.incidentClass === "yellowRed" ? "Doppia ammonizione" : "Espulsione") : "Ammonizione"}: ${who ?? ""}` });
+    } else if (i.incidentType === "substitution") {
+      out.push({ minute: mins(i), kind: "cambio", side, player: i.playerIn?.name, text: `Entra ${i.playerIn?.name ?? "?"}, esce ${i.playerOut?.name ?? "?"}` });
+    } else if (i.incidentType === "inGamePenalty" && /miss/i.test(i.incidentClass ?? "")) {
+      out.push({ minute: mins(i), kind: "altro", side, player: i.player?.name, text: `Rigore sbagliato: ${i.player?.name ?? ""}` });
+    }
+  }
+  return out;
+}
+
+function lineupsFromSofa(lineups: any, events: MatchEvent[]): MatchLineup[] {
+  return (["home", "away"] as const)
+    .map((side) => {
+      const sp = sofaPlayers(lineups?.[side]);
+      for (const p of sp) {
+        for (const e of events) {
+          if (e.side !== side) continue;
+          const m = /^Entra (.+), esce (.+)$/.exec(e.text);
+          if (m && norm(m[1]) === norm(p.name)) p.subIn = e.minute;
+          if (m && norm(m[2]) === norm(p.name)) p.subOut = e.minute;
+          if (e.player && norm(e.player) === norm(p.name)) {
+            if (e.kind === "giallo") p.yellow = true;
+            if (e.kind === "rosso") p.red = true;
+          }
+        }
+      }
+      return { side, formation: lineups?.[side]?.formation, starters: sp.filter((p) => p.starter), bench: sp.filter((p) => !p.starter) } as MatchLineup;
+    })
+    .filter((l) => l.starters.length);
+}
+
+/** Scheda partita intera da Sofascore (id «s:123»). */
+export async function sofaMatch(id: string): Promise<MatchDetail> {
+  const n = id.replace(/^s:/, "");
+  const ev = (await sofaGet(`event/${n}`))?.event;
+  if (!ev) throw new Error("Partita non trovata");
+  const parts = ["incidents", "lineups", "statistics", "graph", "shotmap", "h2h", "pregame-form"];
+  const r = await Promise.allSettled(parts.map((p) => sofaGet(`event/${n}/${p}`)));
+  const v = (k: string) => {
+    const x = r[parts.indexOf(k)];
+    return x.status === "fulfilled" ? x.value : null;
+  };
+  const sport = sportBySofa(ev.tournament?.category?.sport?.slug ?? "")?.key ?? "calcio";
+  const comp = compOf(ev.tournament, sport);
+  const type: string = ev.status?.type ?? "notstarted";
+  const state: MatchDetail["state"] = type === "inprogress" ? "in" : type === "notstarted" ? "pre" : "post";
+  const desc: string = ev.status?.description ?? "";
+  const date = new Date(ev.startTimestamp * 1000).toISOString();
+  const status =
+    state === "pre"
+      ? new Date(date).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" })
+      : state === "in"
+        ? ((sport === "calcio" ? liveMinute(ev, Date.now()) : null) ?? STATUS_IT[desc] ?? desc)
+        : (STATUS_IT[desc] ?? "Finale");
+  const show = state !== "pre" && type !== "postponed" && type !== "canceled";
+  const side = (t: any, s: any, win: boolean) => ({
+    id: `s:${t.id}`,
+    name: t.name,
+    logo: teamLogo(t.id),
+    ...(show && (s?.display ?? s?.current) !== undefined ? { score: String(s.display ?? s.current) } : {}),
+    ...(win ? { winner: true } : {}),
+  });
+  const events = eventsOf(v("incidents"));
+  let h2h: PastGame[] = [];
+  if (ev.customId) {
+    try {
+      const d = await sofaGet(`event/${ev.customId}/h2h/events`);
+      h2h = ((d?.events ?? []) as any[])
+        .filter((e) => e.id !== ev.id && e.status?.type === "finished")
+        .slice(0, 10)
+        .map((e) => ({ date: new Date(e.startTimestamp * 1000).toISOString(), home: e.homeTeam?.name, away: e.awayTeam?.name, score: `${e.homeScore?.display ?? e.homeScore?.current ?? ""}-${e.awayScore?.display ?? e.awayScore?.current ?? ""}`, competition: e.tournament?.name }));
+    } catch {
+      /* nessun precedente */
+    }
+  }
+  const pf = v("pregame-form");
+  const letter = (x: string): PastGame["result"] => (x === "W" ? "V" : x === "D" ? "N" : x === "L" ? "P" : undefined);
+  const form = (["home", "away"] as const)
+    .map((s) => ({ side: s, games: ((pf?.[s === "home" ? "homeTeam" : "awayTeam"]?.form ?? []) as string[]).map((x) => ({ date: "", home: "", away: "", score: "", result: letter(x) })) }))
+    .filter((f) => f.games.length);
+  const duel = v("h2h")?.teamDuel;
+  let highlights: MatchDetail["highlights"] = [];
+  if (state === "post") highlights = await sofaHighlights(id).catch(() => []);
+  return {
+    id,
+    league: comp.id,
+    compId: comp.id,
+    sport,
+    competition: comp.name,
+    round: ev.roundInfo?.round ? `Giornata ${ev.roundInfo.round}` : ev.roundInfo?.name,
+    date,
+    state,
+    status,
+    home: side(ev.homeTeam, ev.homeScore, ev.winnerCode === 1),
+    away: side(ev.awayTeam, ev.awayScore, ev.winnerCode === 2),
+    venue: [ev.venue?.stadium?.name ?? ev.venue?.name, ev.venue?.city?.name].filter(Boolean).join(", ") || undefined,
+    referee: ev.referee?.name,
+    ...(ev.attendance ? { attendance: ev.attendance } : {}),
+    events,
+    stats: statsOf(v("statistics")) ?? [],
+    lineups: lineupsFromSofa(v("lineups"), events),
+    momentum: momentumOf(v("graph")) ?? [],
+    shots: shotsOf(v("shotmap")) ?? [],
+    h2h,
+    form,
+    ...(duel ? { duel: { home: duel.homeWins ?? 0, away: duel.awayWins ?? 0, draws: duel.draws ?? 0 } } : {}),
+    highlights,
+    source: "sofascore",
+  };
+}
+
+/** Le parti di scheda partita che Sofascore fa meglio (per una partita ESPN). Lancia un errore se Sofascore non risponde o la partita non si trova. */
 export async function sofaEnrich(m: MatchDetail): Promise<Partial<MatchDetail>> {
   const id = await findSofaEvent(m);
   if (!id) throw new Error("Partita non trovata su Sofascore");
   const [graph, lineups, shotmap, statistics] = await Promise.allSettled(["graph", "lineups", "shotmap", "statistics"].map((p) => sofaGet(`event/${id}/${p}`)));
+  const val = (x: PromiseSettledResult<any>) => (x.status === "fulfilled" ? x.value : null);
   const out: Partial<MatchDetail> = { source: "sofascore" };
-
-  if (graph.status === "fulfilled" && graph.value?.graphPoints?.length) {
-    const pts: { minute: number; value: number }[] = graph.value.graphPoints;
-    const last = Math.ceil(Math.max(...pts.map((p) => p.minute)));
-    const arr = Array.from({ length: last + 1 }, () => 0);
-    for (const p of pts) arr[Math.min(last, Math.round(p.minute))] = Math.max(-1, Math.min(1, p.value / 100));
-    out.momentum = arr;
-  }
-  if (lineups.status === "fulfilled" && lineups.value?.home) {
-    const ls = (["home", "away"] as const).map((sd) => mergeLineup(m.lineups.find((l) => l.side === sd), sd, lineups.value)).filter((l): l is MatchLineup => !!l);
+  const mo = momentumOf(val(graph));
+  if (mo) out.momentum = mo;
+  if (val(lineups)?.home) {
+    const ls = (["home", "away"] as const).map((sd) => mergeLineup(m.lineups.find((l) => l.side === sd), sd, val(lineups))).filter((l): l is MatchLineup => !!l);
     if (ls.length) out.lineups = ls;
   }
-  if (shotmap.status === "fulfilled" && shotmap.value?.shotmap?.length) {
-    const kind: Record<string, MatchShot["kind"]> = { goal: "gol", save: "porta", miss: "fuori", post: "fuori", block: "murato" };
-    out.shots = (shotmap.value.shotmap as any[])
-      .map((s) => ({
-        minute: (s.time ?? 0) + (s.addedTime ?? 0),
-        side: s.isHome ? "home" : "away",
-        kind: kind[s.shotType] ?? "fuori",
-        player: s.player?.name,
-        // Sofascore: x = distanza dalla porta attaccata (in % della lunghezza), y = posizione in larghezza
-        ...(s.playerCoordinates ? { x: 1 - s.playerCoordinates.x / 100, y: s.playerCoordinates.y / 100 } : {}),
-        ...(typeof s.xg === "number" ? { xg: Math.round(s.xg * 100) / 100 } : {}),
-      }) as MatchShot)
-      .sort((a, b) => a.minute - b.minute);
-  }
-  if (statistics.status === "fulfilled") {
-    const all = (statistics.value?.statistics ?? []).find((p: any) => p.period === "ALL");
-    const stats: MatchDetail["stats"] = [];
-    for (const g of all?.groups ?? [])
-      for (const it of g.statisticsItems ?? []) {
-        const label = STAT_IT[it.name] ?? it.name;
-        if (stats.some((x) => x.label === label)) continue;
-        stats.push({ group: GROUP_IT[g.groupName] ?? g.groupName, label, home: String(it.home), away: String(it.away), hv: Number(it.homeValue) || 0, av: Number(it.awayValue) || 0 });
-      }
-    if (stats.length) out.stats = stats;
+  const sh = shotsOf(val(shotmap));
+  if (sh) out.shots = sh;
+  const st = statsOf(val(statistics));
+  if (st) out.stats = st;
+  if (m.state === "post") {
+    const hl = await sofaHighlights(`s:${id}`).catch(() => []);
+    if (hl.length) out.highlights = hl;
   }
   return out;
 }

@@ -2,8 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useHub } from "@/lib/store";
+import type { TableX } from "@/lib/sportdata/model";
 import { LEAGUES, followedLeagues, leagueOf, type F1Standings, type StandingTable } from "@/lib/sport";
+import Link from "next/link";
 import { Crest } from "./MatchRow";
+import { linkable, teamHref } from "@/lib/sportdata/links";
 import { json } from "./useSport";
 
 // competizioni a eliminazione diretta o amichevoli: niente classifica
@@ -113,7 +116,7 @@ export default function StandingsTab() {
   );
 }
 
-export function Table({ t, fav, multi }: { t: StandingTable; fav: Set<string>; multi: boolean }) {
+export function Table({ t, fav, multi }: { t: StandingTable | TableX; fav: Set<string>; multi: boolean }) {
   const us = t.rows.some((r) => r.pct !== undefined); // basket e NFL: vittorie, sconfitte e percentuale
   const zones = [...new Map(t.rows.filter((r) => r.zone).map((r) => [r.zone!.label, r.zone!.color])).entries()];
   const th = "px-1.5 text-right font-medium";
@@ -152,7 +155,11 @@ export function Table({ t, fav, multi }: { t: StandingTable; fav: Set<string>; m
               <td className="px-1.5">
                 <span className="flex items-center gap-2">
                   <Crest src={r.team.logo} name={r.team.name} size={20} />
-                  <span className="truncate">{r.team.name}</span>
+                  {linkable(r.team.id) ? (
+                    <Link href={teamHref(r.team.id)} className="truncate hover:underline">{r.team.name}</Link>
+                  ) : (
+                    <span className="truncate">{r.team.name}</span>
+                  )}
                 </span>
               </td>
               <td className="px-1.5 text-right">{r.played}</td>

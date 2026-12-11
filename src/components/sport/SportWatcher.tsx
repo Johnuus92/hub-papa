@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useHub } from "@/lib/store";
 import { tvFor, upcoming } from "@/lib/sport";
 import { fetchFixtures } from "./useSport";
+import LiveAlerts from "./hub/LiveAlerts";
 
 /** Aggiorna le partite ogni 3 ore e avvisa 30 minuti prima dell'inizio (se scelto). */
 export default function SportWatcher() {
@@ -61,5 +62,5 @@ export default function SportWatcher() {
     return () => clearInterval(t);
   }, [update, router]);
 
-  return null;
+  return <LiveAlerts />;
 }

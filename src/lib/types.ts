@@ -442,6 +442,15 @@ export interface SportTeam {
   name: string;
   logo?: string;
 }
+export interface SportFav {
+  id: string; // con prefisso di fonte (s:… Sofascore, e:… ESPN)
+  kind: "team" | "comp" | "match";
+  name: string;
+  logo?: string;
+  sport: string; // chiave dello sport (calcio, basket…)
+  date?: string; // per le partite: inizio
+}
+
 export interface SportFixture {
   id: string;
   team: string; // key della squadra preferita (o "f1")
@@ -463,6 +472,9 @@ export interface SportData {
   inCalendar: boolean;
   follow?: string[]; // competizioni seguite in «Risultati» e «Classifiche»
   sofa?: boolean; // dati avanzati da Sofascore (fonte non ufficiale): attivi se non è false
+  favs?: SportFav[]; // squadre e competizioni preferite (stella)
+  bells?: SportFav[]; // notifiche attive (campanella): partite, squadre, competizioni
+  lastSport?: string; // ultimo sport aperto
   fixtures: SportFixture[];
   fetchedAt: number;
 }
