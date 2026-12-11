@@ -1,8 +1,6 @@
 import "server-only";
 import { gameDay, pickOfDay } from "@/lib/games/daily";
-import { LUOGHI } from "@/lib/games/luoghi";
 import { CANZONI } from "@/lib/games/canzoni";
-import { photoUrl, photoQueryUrl, type PhotoQuery } from "@/lib/games/wikiPhoto";
 
 const UA = "HubPersonale/1.0 (giochi del giorno)";
 const MAX = 6 * 1024 * 1024;
@@ -23,21 +21,6 @@ async function bytes(url: string, accept: string) {
   const buf = await r.arrayBuffer();
   if (buf.byteLength > MAX) throw new Error("File troppo grande");
   return { buf, type: r.headers.get("content-type") ?? "application/octet-stream" };
-}
-
-/** Foto del luogo del giorno, dalla voce di Wikipedia (larghezza ~1200 px). */
-export async function photoOfDay(day: string) {
-  const place = pickOfDay(LUOGHI, "foto", day);
-  const r = await fetch(photoQueryUrl(place.wiki), {
-    headers: { "User-Agent": UA, Accept: "application/json" },
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!r.ok) throw new Error("Foto non disponibile oggi");
-  const src = photoUrl((await r.json()) as PhotoQuery);
-  if (!src) throw new Error("Foto non disponibile oggi");
-  const u = new URL(src);
-  if (u.hostname !== "upload.wikimedia.org") throw new Error("Origine della foto non ammessa");
-  return bytes(u.toString(), "image/*");
 }
 
 /** Anteprima audio (30 s) della canzone del giorno, dalla ricerca pubblica di iTunes. */

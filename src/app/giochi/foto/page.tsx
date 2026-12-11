@@ -1,7 +1,6 @@
-import Foto from "@/components/games/Foto";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Giochi · Hub personale" };
-
+// il vecchio «Indovina il luogo» è diventato «Dove e quando»
 export default function Page() {
-  return <Foto />;
+  redirect("/giochi/dove");
 }

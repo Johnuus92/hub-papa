@@ -329,7 +329,7 @@ export interface HubState {
 }
 
 /** Giochi del giorno */
-export type GameId = "parola" | "sudoku" | "cruciverba" | "foto" | "canzone";
+export type GameId = "parola" | "sudoku" | "cruciverba" | "dove" | "canzone";
 export interface GameResult {
   game: GameId;
   day: string; // YYYY-MM-DD
