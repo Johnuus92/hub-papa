@@ -1,5 +1,5 @@
 import "server-only";
-import { doveQueryUrl, parseDove, pickDove, ROUNDS, type DoveRound } from "@/lib/games/dove";
+import { doveQueryUrl, parseDove, ROUNDS, verifiedRounds, type DoveRound } from "@/lib/games/dove";
 
 const UA = "HubPersonale/1.0 (gioco del giorno; uso personale)";
 let memo: { at: number; pool: DoveRound[] } | null = null;
@@ -16,8 +16,18 @@ export async function pool(): Promise<DoveRound[]> {
   return list;
 }
 
+const byDay = new Map<string, DoveRound[]>();
 export async function roundsOfDay(day: string) {
-  return pickDove(await pool(), day);
+  const hit = byDay.get(day);
+  if (hit) return hit;
+  const rounds = await verifiedRounds(await pool(), day, async (url) => {
+    const r = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error(`Commons non risponde (${r.status})`);
+    return r.json();
+  });
+  byDay.set(day, rounds);
+  if (byDay.size > 5) byDay.delete(byDay.keys().next().value!);
+  return rounds;
 }
 
 /** Miniatura standard (1280 px) di un file di Commons, per quando il browser non riesce a caricarla da solo. */

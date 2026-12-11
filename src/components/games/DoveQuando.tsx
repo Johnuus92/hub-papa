@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { Maximize2, X } from "lucide-react";
 import { dayNumber } from "@/lib/games/daily";
-import { commonsThumb, doveQueryUrl, parseDove, pickDove, ROUNDS, YEAR_MIN, type DoveRound } from "@/lib/games/dove";
+import { commonsThumb, doveQueryUrl, parseDove, ROUNDS, verifiedRounds, YEAR_MIN, type DoveRound } from "@/lib/games/dove";
 import { useGame } from "@/lib/games/useGame";
 import GameShell from "./GameShell";
 import type { LatLon } from "./GuessMap";
@@ -23,7 +23,7 @@ interface P {
   v?: number; // versione delle foto: le partite iniziate con la vecchia fonte ripartono da capo
   guesses: Guess[];
 }
-const V = 2;
+const V = 3;
 
 
 /** Distanza in km tra due punti (formula dell'emisenoverso). */
@@ -64,8 +64,9 @@ export default function DoveQuando() {
         .then((d: { results: { bindings: Record<string, { value: string } | undefined>[] } }) => {
           const pool = parseDove(d.results.bindings);
           if (pool.length < ROUNDS) throw new Error("vuoto");
-          setRounds(pickDove(pool, day));
-        });
+          return verifiedRounds(pool, day, (u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))));
+        })
+        .then(setRounds);
     fetch(`/api/giochi/dove?day=${day}&v=${V}`, { signal: AbortSignal.timeout(45000) })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: { rounds?: Round[] }) => (d.rounds?.length ? setRounds(d.rounds) : Promise.reject(new Error("vuoto"))))
