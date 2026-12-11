@@ -185,7 +185,7 @@ export default function SportPage() {
             </div>
           </div>
 
-          {res?.src === "e" && <p className="border-b border-line px-4 py-2 text-[0.8em] text-muted">Sofascore non risponde: dati da ESPN (solo le competizioni principali).</p>}
+          {res?.src === "e" && <p className="border-b border-line px-4 py-2 text-[0.8em] text-muted">Elenco partite da ESPN (competizioni principali); aprendo una partita i dettagli arrivano da Sofascore.</p>}
           {res?.src === null && <p className="px-4 py-6 text-muted">{res.note}</p>}
           {!res && <p className="px-4 py-6 text-muted">Carico le partite…</p>}
 

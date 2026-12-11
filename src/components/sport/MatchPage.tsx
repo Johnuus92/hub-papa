@@ -10,7 +10,7 @@ import { leagueOf, roleIt, tvFor, type MatchDetail, type MatchPlayer, type PastG
 import type { Highlight, TableX } from "@/lib/sportdata/model";
 import { compHref, linkable, playerHref, teamHref } from "@/lib/sportdata/links";
 import { compPage } from "@/lib/sportdata";
-import { sofaEnrich, sofaMatch } from "@/lib/sofascore";
+import { findSofaEvent, sofaEnrich, sofaMatch } from "@/lib/sofascore";
 import { Crest, LiveDot } from "./MatchRow";
 import { json } from "./useSport";
 import { Table } from "./StandingsTab";
@@ -93,8 +93,14 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
   useEffect(() => {
     if (!base || !useSofa || base.source === "sofascore") return;
     let dead = false;
-    sofaEnrich(base)
-      .then((d) => !dead && (setSofa(d), setSofaErr("")))
+    // se la partita si trova su Sofascore si usa la sua scheda completa; altrimenti solo i dati in più
+    findSofaEvent(base)
+      .then(async (sid) => {
+        if (!sid) throw new Error("partita non trovata su Sofascore");
+        const full = await sofaMatch(`s:${sid}`);
+        if (!dead) (setSofa({ ...full, id: base.id, venue: full.venue ?? base.venue }), setSofaErr(""));
+      })
+      .catch(() => sofaEnrich(base).then((d) => !dead && (setSofa(d), setSofaErr(""))))
       .catch((e: Error) => !dead && setSofaErr(e.message));
     return () => {
       dead = true;

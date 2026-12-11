@@ -1,3 +1,4 @@
+import { SOFA_ESPN } from "./sport";
 import type { MatchDetail, MatchEvent, MatchLineup, MatchPlayer, MatchShot, PastGame } from "./sport";
 
 /**
@@ -30,19 +31,38 @@ function sameTeam(a: string, b: string) {
 }
 
 const memo = new Map<string, number | null>();
-/** Trova la partita su Sofascore per data e squadre. */
-export async function findSofaEvent(m: Pick<MatchDetail, "id" | "date" | "home" | "away">): Promise<number | null> {
+const ESPN_SOFA = Object.fromEntries(Object.entries(SOFA_ESPN).map(([s, e]) => [e, s.slice(2)]));
+
+/**
+ * Trova la partita su Sofascore per data e squadre. L'elenco del giorno di Sofascore
+ * (scheduled-events) può rispondere 404: si cercano prima le partite della competizione
+ * (ultime e prossime della stagione in corso), poi il giorno.
+ */
+export async function findSofaEvent(m: Pick<MatchDetail, "id" | "date" | "home" | "away" | "league">): Promise<number | null> {
   if (memo.has(m.id)) return memo.get(m.id)!;
   const t = new Date(m.date).getTime();
-  const days = [...new Set([new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }), new Date(t).toISOString().slice(0, 10)])];
-  for (const d of days) {
-    const data = await sofaGet(`sport/football/scheduled-events/${d}`);
-    const ev = (data?.events ?? []).find(
-      (e: any) => Math.abs(e.startTimestamp * 1000 - t) < 3 * 3600 * 1000 && sameTeam(e.homeTeam?.name ?? "", m.home.name) && sameTeam(e.awayTeam?.name ?? "", m.away.name),
-    );
-    if (ev) {
-      memo.set(m.id, ev.id);
-      return ev.id;
+  const match = (list: any[]) =>
+    list.find((e: any) => Math.abs(e.startTimestamp * 1000 - t) < 3 * 3600 * 1000 && sameTeam(e.homeTeam?.name ?? "", m.home.name) && sameTeam(e.awayTeam?.name ?? "", m.away.name));
+  const tid = ESPN_SOFA[m.league] ?? (m.league.startsWith("s:") ? m.league.slice(2) : undefined);
+  const tries: string[] = [];
+  if (tid) {
+    try {
+      const sid = (await sofaGet(`unique-tournament/${tid}/seasons`))?.seasons?.[0]?.id;
+      if (sid) tries.push(`unique-tournament/${tid}/season/${sid}/events/next/0`, `unique-tournament/${tid}/season/${sid}/events/last/0`, `unique-tournament/${tid}/season/${sid}/events/last/1`);
+    } catch {
+      /* competizione non trovata: si prova col giorno */
+    }
+  }
+  for (const d of new Set([new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }), new Date(t).toISOString().slice(0, 10)])) tries.push(`sport/football/scheduled-events/${d}`);
+  for (const path of tries) {
+    try {
+      const ev = match((await sofaGet(path))?.events ?? []);
+      if (ev) {
+        memo.set(m.id, ev.id);
+        return ev.id;
+      }
+    } catch {
+      /* si passa al tentativo successivo */
     }
   }
   memo.set(m.id, null);
