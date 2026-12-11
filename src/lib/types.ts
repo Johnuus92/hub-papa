@@ -311,6 +311,7 @@ export interface HubState {
   parcels: ParcelsData;
   job: JobData;
   pages: PagesData;
+  sport: SportData;
   settings: {
     theme: Theme;
     fontScale: FontScale;
@@ -430,6 +431,38 @@ export interface JobData {
   holidays: boolean; // festività nazionali italiane non lavorative
   patron: string; // santo patrono "MM-DD" ("" = nessuno)
   allowance: { ferieDays: number; permessoHours: number; carryFerie: number; carryPermesso: number; year: number };
+}
+
+/** Sport: squadre preferite e prossime partite (dati ESPN e Jolpica, gratuiti). */
+export interface SportTeam {
+  key: string; // "soccer/ita.1/110"
+  sport: "soccer" | "basketball" | "football";
+  league: string; // campionato da cui è stata scelta
+  id: string;
+  name: string;
+  logo?: string;
+}
+export interface SportFixture {
+  id: string;
+  team: string; // key della squadra preferita (o "f1")
+  league: string; // slug della competizione
+  competition: string; // nome della competizione
+  date: string; // ISO UTC
+  title: string; // "Inter – Milan" o "GP d'Italia"
+  home?: string;
+  away?: string;
+  venue?: string;
+  completed: boolean;
+  score?: string; // "2-1"
+}
+export interface SportData {
+  teams: SportTeam[];
+  f1: boolean;
+  tv: Record<string, string>; // dove vederla, modificabile per competizione
+  remind: "giorno" | "prima" | "no"; // avviso: il giorno della partita, anche 30 minuti prima, nessuno
+  inCalendar: boolean;
+  fixtures: SportFixture[];
+  fetchedAt: number;
 }
 
 /** Pagine personali (stile Notion): blocchi di testo, liste e tabelle. */

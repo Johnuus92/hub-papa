@@ -28,7 +28,7 @@ export function useNotifications() {
   const visible = items.filter(
     (i) =>
       !dismissed.has(i.key) &&
-      !(i.holiday && i.date < today) &&
+      !((i.holiday || i.sport) && i.date < today) &&
       !(i.date < today && (i.done || i.source === "cedola" || i.source === "budget")) &&
       // scadenze generali: discrete, solo nel periodo di avviso
       !(i.discreet && (i.done || !isDue(i, new Date(now)))),

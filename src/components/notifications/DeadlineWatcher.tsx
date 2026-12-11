@@ -25,7 +25,7 @@ export default function DeadlineWatcher() {
         (i) =>
           isDue(i, now) &&
           !notified.has(i.key) &&
-          !(i.holiday && i.date < now.toLocaleDateString("en-CA")) &&
+          !((i.holiday || i.sport) && i.date < now.toLocaleDateString("en-CA")) &&
           !s.notifications.dismissed.includes(i.key) &&
           // attività con orario: avviso all'ora indicata
           !(i.key.startsWith("t:") && i.time && new Date(`${i.date}T${i.time}`) > now),

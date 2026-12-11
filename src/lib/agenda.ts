@@ -2,6 +2,7 @@ import { upcomingCoupons, positions } from "./finance";
 import type { Deadline, HubState, Repeat } from "./types";
 import { nextDue } from "./work";
 import { italianHolidays } from "./job";
+import { localWhen, tvFor } from "./sport";
 
 /** Un evento dell'agenda dell'hub (scadenza, movimento futuro, cedola, promemoria). */
 export interface AgendaItem {
@@ -22,6 +23,7 @@ export interface AgendaItem {
   location?: string;
   day?: [number, number]; // evento su più giorni: giorno n di m
   holiday?: boolean; // festività riconosciuta in automatico
+  sport?: boolean; // partita di una squadra preferita
 }
 
 const MONTHS_STEP: Record<Repeat, number> = { no: 0, settimanale: 0, mensile: 1, bimestrale: 2, trimestrale: 3, quadrimestrale: 4, semestrale: 6, annuale: 12, biennale: 24 };
@@ -218,6 +220,31 @@ export function agenda(state: HubState, from: Date, to: Date): AgendaItem[] {
         note: `Con ${x.owner_name}${x.note ? ` · ${x.note}` : ""}`,
         refId: x.id,
         done: dismissed.has(key),
+      });
+    }
+  }
+
+  // partite delle squadre preferite (e Formula 1)
+  if (state.sport?.inCalendar) {
+    const f0 = iso(from), t0 = iso(to);
+    for (const f of state.sport.fixtures) {
+      const w = localWhen(f);
+      if (w.date < f0 || w.date > t0) continue;
+      items.push({
+        key: `sp:${f.id}`,
+        source: "promemoria",
+        title: `${f.title}${f.score ? ` ${f.score}` : ""}`,
+        date: w.date,
+        time: w.time,
+        amount: null,
+        sign: 0,
+        remindDays: state.sport.remind === "no" || f.completed ? null : 0,
+        note: [f.competition, !f.completed && tvFor(state, f.league) ? `In TV: ${tvFor(state, f.league)}` : "", f.venue].filter(Boolean).join(" · "),
+        refId: f.id,
+        done: false,
+        discreet: true,
+        sport: true,
+        location: f.venue,
       });
     }
   }

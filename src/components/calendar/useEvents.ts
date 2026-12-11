@@ -60,6 +60,8 @@ export function useCalendarEvents(from: Date, to: Date, refresh = 0) {
     const tasks = new Map(state.work.tasks.map((t) => [t.id, t]));
     const out: CalEvent[] = agenda(state, new Date(fromIso + "T00:00:00"), new Date(toIso + "T23:59:59")).map((i) => {
       const task = i.key.startsWith("t:") ? tasks.get(i.refId) : undefined;
+      if (i.sport)
+        return { key: i.key, title: i.title, date: i.date, time: i.time, end: "", source: "Sport", kind: "hub", color: "#0891b2", detail: i.note, refId: i.refId, done: false, important: false, href: "/sport" } satisfies CalEvent;
       if (i.holiday)
         return { key: i.key, title: i.title, date: i.date, time: "", end: "", source: "Festività", kind: "hub", color: "#f59e0b", detail: i.note, refId: "", done: false, important: false, href: "/impostazioni#scadenze" } satisfies CalEvent;
       if (i.key.startsWith("x:"))

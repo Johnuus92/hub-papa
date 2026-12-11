@@ -75,6 +75,7 @@ export const DEFAULT_STATE: HubState = {
     allowance: { ferieDays: 26, permessoHours: 72, carryFerie: 0, carryPermesso: 0, year: 2026 },
   },
   pages: { list: [] },
+  sport: { teams: [], f1: false, tv: {}, remind: "prima", inCalendar: true, fixtures: [], fetchedAt: 0 },
   shopping: { lists: [], items: [], frequent: {} },
   chat: { contacts: [], lastRead: {} },
   games: { results: {}, progress: {}, shareScores: true },

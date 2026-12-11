@@ -15,6 +15,7 @@ import QuickLauncher, { openLauncher } from "./launcher/QuickLauncher";
 import DeadlineWatcher from "./notifications/DeadlineWatcher";
 import GoogleCalendarSync from "./calendar/GoogleCalendarSync";
 import ICloudCalendarSync from "./calendar/ICloudCalendarSync";
+import SportWatcher from "./sport/SportWatcher";
 import { useNotifications } from "./notifications/useNotifications";
 import ChatWatcher from "./chat/ChatWatcher";
 import SharedWatcher from "./people/SharedWatcher";
@@ -126,6 +127,7 @@ function Shell({ children }: { children: ReactNode }) {
       {ready && <MediaWatcher />}
       {ready && <DeadlineWatcher />}
       {ready && <ChatWatcher />}
+      {ready && <SportWatcher />}
       {ready && <SharedWatcher />}
       {ready && authStatus === "connesso" && <GoogleCalendarSync />}
       {ready && authStatus === "connesso" && <ICloudCalendarSync />}
