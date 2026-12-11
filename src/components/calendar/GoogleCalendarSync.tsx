@@ -12,8 +12,10 @@ import type { HubState } from "@/lib/types";
 /** Eventi dell'hub da copiare sui calendari esterni (Google, iCloud). */
 export function buildSyncItems(state: HubState, day: string) {
     const now = new Date(day + "T12:00:00").getTime();
+    // le partite restano solo nell'agenda dell'hub: sul calendario personale ci sono già (richiesta di Pierluigi);
+    // quelle copiate in passato spariscono alla prossima sincronizzazione, perché non sono più nell'elenco
     // i giorni successivi di un evento lungo non si copiano: l'evento su Google ha già la sua data di fine
-    return agenda(state, new Date(now - 30 * 86400000), new Date(now + 365 * 86400000)).filter((i) => !i.key.startsWith("m:") && !i.holiday).map((i) => ({
+    return agenda(state, new Date(now - 30 * 86400000), new Date(now + 365 * 86400000)).filter((i) => !i.key.startsWith("m:") && !i.holiday && !i.sport).map((i) => ({
       key: i.key,
       title: `${i.title}${i.amount != null ? ` (${i.sign < 0 ? "−" : i.sign > 0 ? "+" : ""}${formatEur(i.amount)})` : ""}`,
       date: i.date,
