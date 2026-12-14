@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import { Bold, CalendarDays, CheckSquare, Folder, Heading, List, Pin, Plus, Search, Trash2 } from "lucide-react";
+import { CalendarDays, CheckSquare, ChevronDown, Folder, Heading, List, ListOrdered, Pin, Plus, Quote, Search, Trash2 } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { tagStyle } from "@/lib/work";
 import type { NoteDoc } from "@/lib/types";
-import Markdown from "./Markdown";
+import BlockEditor, { type BlockType } from "./BlockEditor";
 
 const ICONS = ["📝", "💡", "📌", "💶", "🏠", "📈", "🧾", "✈️", "🩺", "🚗", "🎁", "📚", "🍝", "⭐"];
 
@@ -109,10 +109,10 @@ export default function NotesPage() {
 function Editor({ note }: { note: NoteDoc }) {
   const { state, update } = useHub();
   const router = useRouter();
-  const [mode, setMode] = useState<"leggi" | "scrivi">(note.body ? "leggi" : "scrivi");
   const [tagText, setTagText] = useState("");
   const [iconOpen, setIconOpen] = useState(false);
-  const area = useRef<HTMLTextAreaElement>(null);
+  const [props, setProps] = useState(false);
+  const setLine = useRef<((t: BlockType) => void) | null>(null);
 
   const patch = (p: Partial<NoteDoc>) =>
     update((s) => ({ ...s, work: { ...s.work, notes: s.work.notes.map((n) => (n.id === note.id ? { ...n, ...p, updatedAt: Date.now() } : n)) } }));
@@ -121,29 +121,23 @@ function Editor({ note }: { note: NoteDoc }) {
     update((s) => ({ ...s, work: { ...s.work, notes: s.work.notes.filter((n) => n.id !== note.id) } }));
     router.push("/note");
   };
-  const toggleLine = (i: number) => {
-    const lines = note.body.split("\n");
-    lines[i] = lines[i].replace(/\[( |x|X)\]/, (m) => (m === "[ ]" ? "[x]" : "[ ]"));
-    patch({ body: lines.join("\n") });
-  };
-  const insert = (prefix: string, wrap = false) => {
-    const el = area.current;
-    if (!el) return;
-    const { selectionStart: a, selectionEnd: b, value } = el;
-    let next: string;
-    if (wrap) next = value.slice(0, a) + prefix + value.slice(a, b) + prefix + value.slice(b);
-    else {
-      const ls = value.lastIndexOf("\n", a - 1) + 1;
-      next = value.slice(0, ls) + prefix + value.slice(ls);
-    }
-    patch({ body: next });
-    setTimeout(() => el.focus(), 0);
-  };
   const asset = state.portfolios.assets.find((a) => a.id === note.assetId);
   const fmt = (ms: number) => new Date(ms).toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" });
+  const tool = (t: BlockType, label: string, icon: React.ReactNode) => (
+    <button
+      className="btn-icon"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => setLine.current?.(t)}
+      title={label}
+      aria-label={label}
+    >
+      {icon}
+    </button>
+  );
+  const row = "grid grid-cols-[8.5rem_1fr] items-center gap-2 py-1";
 
   return (
-    <article className="flex min-h-[70vh] flex-col gap-4 rounded-2xl bg-background p-1">
+    <article className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col gap-3 rounded-2xl bg-background px-2 py-1">
       <div className="flex items-start gap-3">
         <div className="relative">
           <button className="text-[2.2em] leading-none" onClick={() => setIconOpen(!iconOpen)} aria-label="Cambia icona">{note.icon}</button>
@@ -158,60 +152,67 @@ function Editor({ note }: { note: NoteDoc }) {
         <button className="btn-icon" onClick={remove} aria-label="Elimina nota" title="Elimina"><Trash2 size={15} /></button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-[0.85em]">
-        <span className="chip py-0.5">Creata {fmt(note.createdAt)}</span>
-        <span className="chip py-0.5">Modificata {fmt(note.updatedAt)}</span>
-        <select className="chip py-0.5" value={note.folder} onChange={(e) => patch({ folder: e.target.value })} aria-label="Cartella">
-          <option value="">Nessuna cartella</option>
-          {state.work.folders.map((f) => <option key={f} value={f}>📁 {f}</option>)}
-        </select>
-        <label className="chip flex items-center gap-1 py-0.5">
-          <CalendarDays size={13} />
-          <input type="date" className="bg-transparent outline-none" value={note.date ?? ""} onChange={(e) => patch({ date: e.target.value || null })} aria-label="Collega a un giorno" title="Collega a un giorno del calendario" />
-        </label>
-        <select className="chip py-0.5" value={note.assetId ?? ""} onChange={(e) => patch({ assetId: e.target.value || null })} aria-label="Collega a un titolo">
-          <option value="">Nessun titolo collegato</option>
-          {state.portfolios.assets.map((a) => <option key={a.id} value={a.id}>📈 {a.name}</option>)}
-        </select>
-        {asset && <Link href="/portafogli" className="text-primary underline">vai al portafoglio</Link>}
-        {note.tags.map((t) => (
-          <button key={t} className="tag" style={tagStyle(t)} onClick={() => patch({ tags: note.tags.filter((x) => x !== t) })} title="Togli">{t} ✕</button>
-        ))}
-        <form onSubmit={(e) => { e.preventDefault(); const v = tagText.trim(); if (v && !note.tags.includes(v)) patch({ tags: [...note.tags, v] }); setTagText(""); }}>
-          <input className="w-28 rounded-full border border-dashed border-line bg-transparent px-2 py-0.5 outline-none" placeholder="+ etichetta" value={tagText} onChange={(e) => setTagText(e.target.value)} aria-label="Nuova etichetta" />
-        </form>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.85em] text-muted">
+        <span>Modificata {fmt(note.updatedAt)}</span>
+        {note.folder && <span className="flex items-center gap-1"><Folder size={13} /> {note.folder}</span>}
+        {note.date && <span className="flex items-center gap-1"><CalendarDays size={13} /> {new Date(note.date + "T12:00").toLocaleDateString("it-IT", { day: "numeric", month: "short" })}</span>}
+        {asset && <Link href="/portafogli" className="text-primary hover:underline">📈 {asset.name}</Link>}
+        {note.tags.map((t) => <span key={t} className="tag" style={tagStyle(t)}>{t}</span>)}
+        <button className="flex items-center gap-1 rounded-full px-2 py-0.5 hover:bg-hover" onClick={() => setProps(!props)} aria-expanded={props}>
+          <ChevronDown size={13} className={props ? "rotate-180 transition" : "transition"} /> {props ? "Nascondi dettagli" : "Dettagli"}
+        </button>
       </div>
 
-      <div className="flex items-center gap-2 border-b border-line pb-2">
-        <div className="flex gap-1 rounded-full bg-hover p-1">
-          <button className={`rounded-full px-3 py-0.5 ${mode === "leggi" ? "bg-background font-semibold shadow-sm" : ""}`} onClick={() => setMode("leggi")}>Leggi</button>
-          <button className={`rounded-full px-3 py-0.5 ${mode === "scrivi" ? "bg-background font-semibold shadow-sm" : ""}`} onClick={() => setMode("scrivi")}>Scrivi</button>
-        </div>
-        {mode === "scrivi" && (
-          <div className="flex gap-1 text-muted">
-            <button className="btn-icon" onClick={() => insert("## ")} title="Titolo" aria-label="Titolo"><Heading size={15} /></button>
-            <button className="btn-icon" onClick={() => insert("- ")} title="Elenco" aria-label="Elenco"><List size={15} /></button>
-            <button className="btn-icon" onClick={() => insert("- [ ] ")} title="Casella da spuntare" aria-label="Casella"><CheckSquare size={15} /></button>
-            <button className="btn-icon" onClick={() => insert("**", true)} title="Grassetto" aria-label="Grassetto"><Bold size={15} /></button>
+      {props && (
+        <div className="rounded-xl border border-line px-3 py-1 text-[0.9em]">
+          <div className={row}>
+            <span className="text-muted">Cartella</span>
+            <select className="w-fit rounded-md bg-transparent px-1 py-0.5 hover:bg-hover" value={note.folder} onChange={(e) => patch({ folder: e.target.value })} aria-label="Cartella">
+              <option value="">Nessuna</option>
+              {state.work.folders.map((f) => <option key={f} value={f}>📁 {f}</option>)}
+            </select>
           </div>
-        )}
-      </div>
-
-      {mode === "scrivi" ? (
-        <textarea
-          ref={area}
-          className="min-h-[50vh] flex-1 resize-none bg-transparent leading-relaxed outline-none placeholder:text-muted"
-          value={note.body}
-          onChange={(e) => patch({ body: e.target.value })}
-          placeholder={"Scrivi qui…\n\n## Titolo\n- elenco\n- [ ] cosa da fare\n**grassetto**"}
-          aria-label="Testo della nota"
-          autoFocus
-        />
-      ) : (
-        <div className="min-h-[50vh] cursor-text" onDoubleClick={() => setMode("scrivi")}>
-          {note.body ? <Markdown text={note.body} onToggle={toggleLine} /> : <p className="text-muted">Nota vuota: premi «Scrivi».</p>}
+          <div className={row}>
+            <span className="text-muted">Giorno collegato</span>
+            <input type="date" className="w-fit rounded-md bg-transparent px-1 py-0.5 outline-none hover:bg-hover" value={note.date ?? ""} onChange={(e) => patch({ date: e.target.value || null })} aria-label="Collega a un giorno" />
+          </div>
+          <div className={row}>
+            <span className="text-muted">Titolo in portafoglio</span>
+            <select className="w-fit rounded-md bg-transparent px-1 py-0.5 hover:bg-hover" value={note.assetId ?? ""} onChange={(e) => patch({ assetId: e.target.value || null })} aria-label="Collega a un titolo">
+              <option value="">Nessuno</option>
+              {state.portfolios.assets.map((a) => <option key={a.id} value={a.id}>📈 {a.name}</option>)}
+            </select>
+          </div>
+          <div className={row}>
+            <span className="text-muted">Etichette</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {note.tags.map((t) => (
+                <button key={t} className="tag" style={tagStyle(t)} onClick={() => patch({ tags: note.tags.filter((x) => x !== t) })} title="Togli">{t} ✕</button>
+              ))}
+              <form onSubmit={(e) => { e.preventDefault(); const v = tagText.trim(); if (v && !note.tags.includes(v)) patch({ tags: [...note.tags, v] }); setTagText(""); }}>
+                <input className="w-28 rounded-full border border-dashed border-line bg-transparent px-2 py-0.5 outline-none" placeholder="+ etichetta" value={tagText} onChange={(e) => setTagText(e.target.value)} aria-label="Nuova etichetta" />
+              </form>
+            </div>
+          </div>
+          <div className={`${row} text-muted`}>
+            <span>Creata</span>
+            <span>{fmt(note.createdAt)}</span>
+          </div>
         </div>
       )}
+
+      <div className="sticky top-0 z-[1] flex items-center gap-1 border-b border-line bg-background pb-2 text-muted">
+        {tool("h2", "Titolo", <Heading size={15} />)}
+        {tool("ul", "Elenco puntato", <List size={15} />)}
+        {tool("ol", "Elenco numerato", <ListOrdered size={15} />)}
+        {tool("todo", "Casella da spuntare", <CheckSquare size={15} />)}
+        {tool("quote", "Citazione", <Quote size={15} />)}
+        <span className="ml-auto hidden text-[0.8em] sm:inline">Invio continua l&apos;elenco · Tab rientra · Invio su riga vuota esce</span>
+      </div>
+
+      <div className="min-h-[50vh] flex-1 cursor-text pb-10">
+        <BlockEditor key={note.id} value={note.body} onChange={(body) => patch({ body })} focusRef={setLine} />
+      </div>
     </article>
   );
 }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { bumpUsage } from "@/lib/usage";
 import { useEffect, useState, type ReactNode } from "react";
 import { Calculator, Timer, PanelLeft, Search, Settings } from "lucide-react";
 import { useHub } from "@/lib/store";
@@ -39,7 +40,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
 function Shell({ children }: { children: ReactNode }) {
   const { item } = usePlayer();
-  const { state, ready, authStatus, session, signOut } = useHub();
+  const { state, ready, authStatus, session, signOut, update } = useHub();
   const path = usePathname();
   const [sidebar, setSidebar] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -49,6 +50,14 @@ function Shell({ children }: { children: ReactNode }) {
     root.dataset.theme = state.settings.theme;
     root.style.fontSize = FONT_SIZES[state.settings.fontScale];
   }, [state.settings.theme, state.settings.fontScale]);
+
+  // impara quali sezioni si usano di più (per il riassunto di Oggi)
+  useEffect(() => {
+    if (!ready || authStatus === "ospite") return;
+    const sec = path.split("/")[1] || "oggi";
+    update((s) => ({ ...s, usage: bumpUsage(s.usage, sec) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una volta per pagina
+  }, [path, ready]);
 
   // chiude la barra laterale su schermi piccoli quando si cambia pagina
   const [lastPath, setLastPath] = useState(path);
@@ -65,7 +74,7 @@ function Shell({ children }: { children: ReactNode }) {
 
   const user = session?.user;
   const name = (user?.user_metadata?.full_name as string | undefined) ?? user?.email ?? "";
-  const avatar = user?.user_metadata?.avatar_url as string | undefined;
+  const avatar = state.settings.avatar || (user?.user_metadata?.avatar_url as string | undefined);
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-frame text-frame-fg">

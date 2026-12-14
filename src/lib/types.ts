@@ -314,6 +314,7 @@ export interface RadioData {
 export interface HubState {
   version: 1;
   aiUsage?: { day: string; n: number }; // aggiornamenti manuali del riassunto IA nel giorno (max 10)
+  usage?: { day: string; s: Record<string, number> }; // sezioni più usate (src/lib/usage.ts)
   layout: ModuleSlot[];
   links: QuickLink[];
   reminders: Reminder[];
@@ -343,6 +344,8 @@ export interface HubState {
     userName: string;
     weatherCity: { name: string; lat: number; lon: number } | null;
     onboarded: boolean;
+    avatar?: string; // foto profilo scelta dall'utente (data URL piccolo, 160px)
+    onboardStep?: string; // ultimo passo della configurazione guidata (per riprenderla)
     newsRefreshMin: number; // aggiornamento automatico delle notizie, in minuti
     driveSync?: boolean; // copia automatica di calendario, attività, note e spesa su Google Drive
     hiddenNav?: string[]; // sezioni del menu nascoste (href)
@@ -426,6 +429,16 @@ export interface ShoppingData {
 export interface ParcelsData {
   manual: { key: string; title: string; carrier: string | null; tracking: string; added: string }[];
   hidden: string[];
+  /** Correzioni fatte a mano (anche alle spedizioni trovate nelle email), per chiave. */
+  edits?: Record<string, ParcelEdit>;
+}
+export interface ParcelEdit {
+  title?: string;
+  merchant?: string;
+  carrier?: string | null;
+  tracking?: string;
+  status?: "ordinato" | "spedito" | "in-consegna" | "ritiro" | "consegnato" | "problema";
+  statusAt?: string; // ISO: quando è stato scelto lo stato a mano
 }
 
 /** Lavoro: orario settimanale, ferie e permessi. */

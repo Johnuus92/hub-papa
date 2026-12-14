@@ -7,9 +7,9 @@ import { useHub } from "@/lib/store";
 import TradingViewWidget from "@/components/markets/TradingViewWidget";
 
 const DEFAULT_TAPE = [
-  { proName: "FTSEMIB", title: "FTSE MIB" },
-  { proName: "SP:SPX", title: "S&P 500" },
-  { proName: "NASDAQ:NDX", title: "Nasdaq 100" },
+  { proName: "INDEX:FTSEMIB", title: "FTSE MIB" },
+  { proName: "FOREXCOM:SPXUSD", title: "S&P 500" },
+  { proName: "FOREXCOM:NSXUSD", title: "Nasdaq 100" },
   { proName: "TVC:IT10Y", title: "BTP 10A" },
   { proName: "FX:EURUSD", title: "EUR/USD" },
   { proName: "TVC:GOLD", title: "Oro" },

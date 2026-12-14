@@ -31,16 +31,21 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
     title: "Informazione",
     items: [
       { href: "/notizie", label: "Notizie", Icon: Newspaper },
-      { href: "/video", label: "Video", Icon: SquarePlay },
-      { href: "/ascolta", label: "Audio", Icon: Headphones },
-      { href: "/radio", label: "Radio", Icon: Radio },
+      { href: "/sport", label: "Sport", Icon: Trophy },
       { href: "/posta", label: "Posta", Icon: Mail },
+    ],
+  },
+  {
+    title: "Multimedia",
+    items: [
+      { href: "/video", label: "Video", Icon: SquarePlay },
+      { href: "/ascolta", label: "Podcast e audiolibri", Icon: Headphones },
+      { href: "/radio", label: "Radio", Icon: Radio },
     ],
   },
   {
     title: "Tempo libero",
     items: [
-      { href: "/sport", label: "Sport", Icon: Trophy },
       { href: "/giochi", label: "Giochi del giorno", Icon: Gamepad2 },
       { href: "/chat", label: "Chat", Icon: MessageCircle, badge: "chat" },
     ],

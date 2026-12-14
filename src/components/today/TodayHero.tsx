@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Plus, RefreshCw, Sparkles } from "lucide-react";
 import { useHub } from "@/lib/store";
@@ -12,10 +12,12 @@ import TaskComposer from "@/components/tasks/TaskComposer";
 import TopNews from "./TopNews";
 import { useDayContext, type DayContext } from "./useDayContext";
 import { writeDay } from "./summaryText";
+import { personalNotes } from "./personal";
+import { topSections } from "@/lib/usage";
 import { useCalendarEvents, type CalEvent } from "@/components/calendar/useEvents";
 import { openLauncher } from "@/components/launcher/QuickLauncher";
 import { useShipments } from "@/components/parcels/useShipments";
-import { effectiveStatus } from "@/lib/shipments";
+import { effectiveStatus, mergeShipments } from "@/lib/shipments";
 import type { Task } from "@/lib/types";
 
 const addDays = (d: Date, n: number) => {
@@ -74,9 +76,9 @@ export default function TodayHero() {
   const isToday = selected === today;
   const sel = selected ? new Date(selected + "T12:00:00") : base;
   const name = state.settings.userName;
-  const parcels = shipments.filter((p) => {
+  const parcels = mergeShipments(state.parcels, shipments).filter((p) => {
     const st = effectiveStatus(p).status;
-    return (st === "in-consegna" || st === "ritiro") && !state.parcels.hidden.includes(p.key);
+    return st === "in-consegna" || st === "ritiro";
   });
 
   const parcelKey = parcels.map((p) => `${p.merchant}|${effectiveStatus(p).status}`).join(",");
@@ -246,18 +248,22 @@ function AiSummary({ day, isToday, events, tasks, overdue, parcels }: { day: str
   const { state, update } = useHub();
   const ctx = useDayContext(day, isToday);
   const [hour, setHour] = useState(12);
+  const [now, setNow] = useState(0);
   useEffect(() => {
-    const upd = () => setHour(new Date().getHours());
+    const upd = () => {
+      setHour(new Date().getHours());
+      setNow(Date.now());
+    };
     upd();
     const t = setInterval(upd, 10 * 60 * 1000);
     return () => clearInterval(t);
   }, []);
   const extra: Extra = useMemo(() => ({ spedizioni: isToday ? parcels : [], sport: ctx.sport, giochi: ctx.giochi }), [isToday, parcels, ctx.sport, ctx.giochi]);
+  const perTe = useMemo(() => personalNotes(state, day, isToday, now), [state, day, isToday, now]);
   const [available, setAvailable] = useState<boolean | null>(null);
   const [cache, setCache] = useState<Cached | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const asked = useRef("");
 
   const payload = useMemo(
     () => ({
@@ -275,8 +281,11 @@ function AiSummary({ day, isToday, events, tasks, overdue, parcels }: { day: str
       spedizioni_in_arrivo: extra.spedizioni.length ? extra.spedizioni : undefined,
       sport_squadre_preferite: extra.sport.length ? extra.sport : undefined,
       giochi_settimana_scorsa: extra.giochi ?? undefined,
+      per_te: perTe.length ? perTe.map((p) => p.testo) : undefined,
+      sezioni_che_usa_di_piu: topSections(state).filter((k) => k !== "oggi"),
     }),
-    [day, events, tasks, overdue, state.settings.userName, extra, hour],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- state serve solo per le sezioni più usate
+    [day, events, tasks, overdue, state.settings.userName, extra, hour, perTe, state.usage],
   );
   const hash = JSON.stringify(payload);
 
@@ -318,18 +327,9 @@ function AiSummary({ day, isToday, events, tasks, overdue, parcels }: { day: str
     }
   }
 
-  // una sola richiesta automatica al giorno (solo per oggi), quando tutti i dati dell'hub sono pronti;
-  // poi si aggiorna a mano, al massimo 10 volte al giorno
-  useEffect(() => {
-    if (!available || !isToday || !ctx.ready || busy || asked.current === day || (cache && cache.day === day)) return;
-    asked.current = day;
-    void generate();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- generate legge lo stato corrente
-  }, [available, isToday, day, cache, ctx.ready]);
-
   const aiText = available && cache?.day === day ? cache.text : "";
   const stale = aiText && cache?.hash !== hash;
-  const text = aiText || writeDay({ isToday, events, tasks, overdue, spedizioni: extra.spedizioni, sport: extra.sport, giochi: extra.giochi, hour });
+  const text = aiText || writeDay({ isToday, events, tasks, overdue, spedizioni: extra.spedizioni, sport: extra.sport, giochi: extra.giochi, perTe: perTe.map((p) => p.testo), hour });
 
   return (
     <div className="flex items-start gap-3 rounded-2xl border border-line px-5 py-3">
@@ -337,11 +337,16 @@ function AiSummary({ day, isToday, events, tasks, overdue, parcels }: { day: str
       <div className="min-w-0 flex-1">
         <p className="leading-relaxed">{busy && !aiText ? "Preparo il riassunto…" : text}</p>
         <p className="mt-1 text-[0.8em] text-muted">
-          {available ? (aiText ? (stale ? "Riassunto IA: qualcosa è cambiato da quando l'ho scritto." : "Riassunto scritto dall'IA.") : "Riassunto automatico.") : "Riassunto automatico. Per farlo scrivere all'IA (gratis) vedi la guida «IA gratuita»."}
+          {available ? (aiText ? (stale ? "Riassunto IA: qualcosa è cambiato da quando l'ho scritto." : "Riassunto scritto dall'IA.") : "Riassunto scritto dall'hub con i tuoi dati.") : "Riassunto scritto dall'hub con i tuoi dati. Per farlo scrivere all'IA (gratis) vedi la guida «IA gratuita»."}
           {err && <span className="text-critical"> {err}</span>}
         </p>
       </div>
-      {available && (
+      {available && !aiText && isToday && (
+        <button className="flex shrink-0 items-center gap-1.5 rounded-full bg-hover px-3 py-1 text-[0.85em] hover:bg-primary/15 disabled:opacity-50" onClick={() => void generate(true)} disabled={busy || left <= 0} title={left > 0 ? `Ancora ${left} volte oggi` : "Hai usato i 10 riassunti IA di oggi"}>
+          <Sparkles size={14} className={busy ? "animate-pulse" : ""} /> {busy ? "Scrivo…" : "Scrivi con l'IA"}
+        </button>
+      )}
+      {available && aiText && (
         <button className="btn-icon h-8 w-8 shrink-0" onClick={() => void generate(true)} disabled={busy || left <= 0} aria-label="Rifai il riassunto con l'IA" title={left > 0 ? `Rifai il riassunto con l'IA (ancora ${left} oggi)` : "Hai usato i 10 aggiornamenti di oggi: domani si riparte"}>
           <RefreshCw size={15} className={busy ? "animate-spin" : ""} />
         </button>

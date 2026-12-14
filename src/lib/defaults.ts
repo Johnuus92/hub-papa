@@ -1,6 +1,7 @@
 import type { BudgetCategory, HubState, QuickLink } from "./types";
 
-export const DEFAULT_LINKS: QuickLink[] = [
+/** Siti suggeriti: si aggiungono con un clic, nessuno è preimpostato. */
+export const SUGGESTED_LINKS: QuickLink[] = [
   { id: "fineco", label: "Fineco", url: "https://www.finecobank.com/it/online/" },
   { id: "investing", label: "Investing", url: "https://it.investing.com/" },
   { id: "borsaitaliana", label: "Borsa Italiana", url: "https://www.borsaitaliana.it/" },
@@ -11,7 +12,22 @@ export const DEFAULT_LINKS: QuickLink[] = [
   { id: "sole24ore", label: "Il Sole 24 Ore", url: "https://www.ilsole24ore.com/" },
   { id: "youtube", label: "YouTube", url: "https://www.youtube.com/" },
   { id: "spotify", label: "Spotify", url: "https://open.spotify.com/" },
+  { id: "corriere", label: "Corriere della Sera", url: "https://www.corriere.it/" },
+  { id: "repubblica", label: "la Repubblica", url: "https://www.repubblica.it/" },
+  { id: "ansa", label: "ANSA", url: "https://www.ansa.it/" },
+  { id: "milanofinanza", label: "Milano Finanza", url: "https://www.milanofinanza.it/" },
+  { id: "marketwatch", label: "MarketWatch", url: "https://www.marketwatch.com/" },
+  { id: "wsj", label: "Wall Street Journal", url: "https://www.wsj.com/" },
+  { id: "ft", label: "Financial Times", url: "https://www.ft.com/" },
+  { id: "ispi", label: "ISPI", url: "https://www.ispionline.it/" },
+  { id: "limes", label: "Limes", url: "https://www.limesonline.com/" },
+  { id: "gazzetta", label: "La Gazzetta dello Sport", url: "https://www.gazzetta.it/" },
+  { id: "meteoit", label: "3B Meteo", url: "https://www.3bmeteo.com/" },
+  { id: "amazon", label: "Amazon", url: "https://www.amazon.it/" },
+  { id: "inps", label: "INPS", url: "https://www.inps.it/" },
+  { id: "agenzia", label: "Agenzia delle Entrate", url: "https://www.agenziaentrate.gov.it/" },
 ];
+export const DEFAULT_LINKS = SUGGESTED_LINKS.slice(0, 10); // i vecchi preimpostati (per riconoscerli e toglierli)
 
 const cat = (id: string, name: string, kind: BudgetCategory["kind"]): BudgetCategory => ({
   id,
@@ -50,12 +66,11 @@ export const DEFAULT_STATE: HubState = {
     { id: "scadenze", visible: true, size: "piccolo" },
     { id: "posta", visible: true, size: "piccolo" },
     { id: "promemoria", visible: false, size: "piccolo" },
-    { id: "calcolatrice", visible: true, size: "piccolo" },
     { id: "portafogli", visible: true, size: "piccolo" },
     { id: "budget", visible: true, size: "piccolo" },
     { id: "note", visible: true, size: "piccolo" },
   ],
-  links: DEFAULT_LINKS,
+  links: [],
   reminders: [],
   notes: "",
   shared: { incoming: [] },
@@ -101,7 +116,7 @@ export const DEFAULT_STATE: HubState = {
       ],
     },
   },
-  markets: { watchlist: [], lastSymbol: "FTSEMIB", interval: "D", style: "1", studies: [] },
+  markets: { watchlist: [], lastSymbol: "INDEX:FTSEMIB", interval: "D", style: "1", studies: [] },
   settings: {
     theme: "chiaro",
     fontScale: "grande",

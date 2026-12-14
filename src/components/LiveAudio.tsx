@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { bindVolume } from "@/lib/volume";
 
 /**
  * Audio in diretta (radio): flussi normali e HLS (.m3u8, con hls.js dove il browser non li legge da solo).
@@ -21,6 +22,7 @@ export default function LiveAudio({ url, alts }: { url: string; alts?: string[] 
   useEffect(() => {
     const el = ref.current;
     if (!el || !current) return;
+    bindVolume(el);
     let destroy = () => {};
     let gone = false;
     viaHlsJs.current = false;

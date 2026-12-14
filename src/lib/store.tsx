@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { DEFAULT_STATE } from "./defaults";
+import { DEFAULT_LINKS, DEFAULT_STATE } from "./defaults";
 import { ensurePresets } from "./scadenze-italia";
 import { migrateWork } from "./work";
 import { MODULES } from "@/modules/registry";
@@ -51,6 +51,8 @@ function normalize(saved: Partial<HubState> | null): HubState {
       projection: { ...DEFAULT_STATE.portfolios.projection, ...(saved?.portfolios?.projection ?? {}) },
     },
   } as HubState;
+  // i siti preferiti preimpostati di una volta si tolgono: ora li sceglie la persona
+  if (base.links?.length === DEFAULT_LINKS.length && base.links.every((l, i) => l.id === DEFAULT_LINKS[i].id && l.url === DEFAULT_LINKS[i].url)) base.links = [];
   const known = new Set(Object.keys(MODULES));
   // «Oggi e mercati» è stato unito a «Mercati»: se il primo era visibile, resta visibile il secondo
   const hadClock = (base.layout ?? []).some((s) => s.id === "orologio" && s.visible);

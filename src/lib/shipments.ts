@@ -24,6 +24,7 @@ export interface Shipment {
   history: { date: string; status: ShipStatus; subject: string; messageId: string }[];
   orders: string[];
   manual?: boolean;
+  edited?: boolean; // corretta a mano (stato o dati)
 }
 
 /**
@@ -225,4 +226,47 @@ export function htmlToText(html: string) {
 
 export function extractLinks(html: string) {
   return [...html.matchAll(/href\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1].replace(/&amp;/g, "&")).filter((l) => /^https?:/i.test(l)).slice(0, 200);
+}
+
+/**
+ * Tutte le spedizioni da mostrare: quelle aggiunte a mano, quelle trovate nelle email
+ * e le correzioni fatte a mano (che vincono su quanto letto nelle email), senza quelle nascoste.
+ */
+export function mergeShipments(parcels: import("./types").ParcelsData, fromEmail: Shipment[]): Shipment[] {
+  const manual: Shipment[] = parcels.manual.map((m) => ({
+    key: m.key,
+    merchant: "Aggiunta a mano",
+    title: m.title || "Spedizione",
+    carrier: m.carrier,
+    tracking: m.tracking,
+    trackUrl: trackUrlFor(m.carrier, m.tracking),
+    status: "spedito",
+    updated: m.added,
+    messageId: "",
+    history: [],
+    orders: [],
+    manual: true,
+  }));
+  const hidden = new Set(parcels.hidden);
+  const edits = parcels.edits ?? {};
+  return [...manual, ...fromEmail.filter((s) => !manual.some((m) => m.tracking && m.tracking === s.tracking))]
+    .filter((s) => !hidden.has(s.key))
+    .map((s) => {
+      const e = edits[s.key];
+      if (!e) return s;
+      const carrier = e.carrier !== undefined ? e.carrier : s.carrier;
+      const tracking = e.tracking !== undefined ? e.tracking || null : s.tracking;
+      const changedTrack = e.carrier !== undefined || e.tracking !== undefined;
+      return {
+        ...s,
+        title: e.title ?? s.title,
+        merchant: e.merchant ?? s.merchant,
+        carrier,
+        tracking,
+        trackUrl: changedTrack ? (tracking ? trackUrlFor(carrier, tracking) : null) : s.trackUrl,
+        // uno stato scelto a mano vale finché le email non portano qualcosa di più recente
+        ...(e.status && e.statusAt && e.statusAt >= s.updated ? { status: e.status, updated: e.statusAt } : {}),
+        edited: true,
+      };
+    });
 }

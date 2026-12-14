@@ -8,6 +8,12 @@ import Meteo from "@/modules/Meteo";
 import SourceManager from "@/components/news/SourceManager";
 import PresetToggles from "@/components/notifications/PresetToggles";
 import ConnectGoogle from "@/components/google/ConnectGoogle";
+import SportSettings from "@/components/sport/SportSettings";
+import AvatarPicker from "./AvatarPicker";
+import {
+  Bell, BriefcaseBusiness, ChartCandlestick, ChevronRight, CloudSun, HardDrive, LayoutGrid, Link2, Music, Newspaper, PanelLeft,
+  RefreshCw, Search, SquarePlay, Trophy, UserRound, Wand2, type LucideIcon,
+} from "lucide-react";
 import DriveSync from "./DriveSync";
 import MenuSettings from "./MenuSettings";
 import JobSettings from "@/components/job/JobSettings";
@@ -15,41 +21,79 @@ import SpotifySettings from "@/components/spotify/SpotifySettings";
 import { ChannelAdder, MarketPicker, PodcastAdder } from "@/components/Onboarding";
 import type { FontScale, HubState, SearchEngine, Theme } from "@/lib/types";
 
-const SECTIONS = [
-  ["profilo", "Profilo e aspetto"],
-  ["menu", "Menu e sezioni"],
-  ["lavoro", "Lavoro"],
-  ["riquadri", "Pagina iniziale"],
-  ["notizie", "Notizie"],
-  ["media", "Video e podcast"],
-  ["mercati", "Mercati"],
-  ["meteo", "Meteo"],
-  ["scadenze", "Scadenze e festività"],
-  ["collegamenti", "Account Google"],
-  ["spotify", "Spotify"],
-  ["sincronizzazione", "Sincronizzazione"],
-  ["dati", "Dati e backup"],
-] as const;
+type SectionId =
+  | "profilo" | "configurazione" | "menu" | "riquadri" | "notizie" | "sport" | "meteo" | "media" | "spotify"
+  | "mercati" | "lavoro" | "scadenze" | "collegamenti" | "sincronizzazione" | "dati";
 
-/** Impostazioni dell'hub, organizzate in sezioni con indice laterale. */
+interface SectionDef {
+  id: SectionId;
+  title: string;
+  sub: string;
+  Icon: LucideIcon;
+  color: string; // colore del quadratino dell'icona, come nelle impostazioni del telefono
+}
+
+const GROUPS: { title: string; items: SectionDef[] }[] = [
+  {
+    title: "Generale",
+    items: [
+      { id: "profilo", title: "Profilo e aspetto", sub: "Foto, nome, testo, tema", Icon: UserRound, color: "#6366f1" },
+      { id: "configurazione", title: "Configurazione guidata", sub: "Riprendi o ricomincia i primi passi", Icon: Wand2, color: "#8b5cf6" },
+      { id: "menu", title: "Menu e sezioni", sub: "Quali sezioni vedere nel menu", Icon: PanelLeft, color: "#64748b" },
+      { id: "riquadri", title: "Pagina iniziale", sub: "Riquadri, ordine e larghezza", Icon: LayoutGrid, color: "#0ea5e9" },
+    ],
+  },
+  {
+    title: "Informazione",
+    items: [
+      { id: "notizie", title: "Notizie", sub: "Siti seguiti e aggiornamento", Icon: Newspaper, color: "#ef4444" },
+      { id: "sport", title: "Sport", sub: "Squadre, canali TV, avvisi", Icon: Trophy, color: "#22c55e" },
+      { id: "meteo", title: "Meteo", sub: "La tua città", Icon: CloudSun, color: "#f59e0b" },
+    ],
+  },
+  {
+    title: "Multimedia",
+    items: [
+      { id: "media", title: "Video e podcast", sub: "Canali YouTube e podcast", Icon: SquarePlay, color: "#dc2626" },
+      { id: "spotify", title: "Spotify", sub: "Ascolto dentro l'hub", Icon: Music, color: "#16a34a" },
+    ],
+  },
+  {
+    title: "Finanza e lavoro",
+    items: [
+      { id: "mercati", title: "Mercati", sub: "Titoli e indici da seguire", Icon: ChartCandlestick, color: "#0d9488" },
+      { id: "lavoro", title: "Lavoro", sub: "Orario, ferie e permessi", Icon: BriefcaseBusiness, color: "#a16207" },
+      { id: "scadenze", title: "Scadenze e festività", sub: "Fisco, ponti, santo patrono", Icon: Bell, color: "#f97316" },
+    ],
+  },
+  {
+    title: "Account e dati",
+    items: [
+      { id: "collegamenti", title: "Account Google", sub: "Gmail e Google Calendar", Icon: Link2, color: "#3b82f6" },
+      { id: "sincronizzazione", title: "Sincronizzazione", sub: "Drive, iCloud, calendari", Icon: RefreshCw, color: "#06b6d4" },
+      { id: "dati", title: "Dati e backup", sub: "Salvataggio, backup e ripristino", Icon: HardDrive, color: "#475569" },
+    ],
+  },
+];
+
+/** Impostazioni come nei sistemi operativi: gruppi di voci con icona, che si aprono e chiudono con un clic. */
 export default function SettingsPage() {
   const { state, update } = useHub();
-  const [active, setActive] = useState<string>("profilo");
+  const [open, setOpen] = useState<SectionId | null>(null);
+  const [q, setQ] = useState("");
 
-  // evidenzia nell'indice la sezione visibile
+  // un indirizzo come /impostazioni#riquadri apre direttamente quella voce
   useEffect(() => {
-    const obs = new IntersectionObserver(
-      (entries) => {
-        const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (vis) setActive(vis.target.id);
-      },
-      { rootMargin: "-80px 0px -60% 0px" },
-    );
-    SECTIONS.forEach(([id]) => {
-      const el = document.getElementById(id);
-      if (el) obs.observe(el);
-    });
-    return () => obs.disconnect();
+    const fromHash = () => {
+      const h = window.location.hash.slice(1) as SectionId;
+      if (GROUPS.some((g) => g.items.some((i) => i.id === h))) {
+        setOpen(h);
+        setTimeout(() => document.getElementById(h)?.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
+      }
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
   }, []);
 
   const setSetting = <K extends keyof HubState["settings"]>(k: K, v: HubState["settings"][K]) =>
@@ -68,27 +112,12 @@ export default function SettingsPage() {
   const patchSlot = (id: string, patch: Partial<HubState["layout"][number]>) =>
     update((s) => ({ ...s, layout: s.layout.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
 
-  return (
-    <div className="page">
-      <h1 className="page-title mb-6">Impostazioni</h1>
-      <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
-        <nav aria-label="Sezioni delle impostazioni" className="lg:sticky lg:top-24 lg:self-start">
-          <ul className="flex gap-1 overflow-x-auto lg:flex-col">
-            {SECTIONS.map(([id, label]) => (
-              <li key={id}>
-                <a
-                  href={`#${id}`}
-                  className={`block whitespace-nowrap rounded-lg px-3 py-2 ${active === id ? "bg-primary/10 font-semibold text-primary" : "hover:bg-hover"}`}
-                >
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="flex max-w-4xl flex-col gap-6">
-          <Section id="profilo" title="Profilo e aspetto">
+  const content = (id: SectionId): ReactNode => {
+    switch (id) {
+      case "profilo":
+        return (
+          <>
+            <AvatarPicker />
             <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[200px_1fr]">
               <label htmlFor="nome">Nome nel saluto</label>
               <input id="nome" className="input" value={state.settings.userName} onChange={(e) => setSetting("userName", e.target.value)} placeholder="Es. Papà" />
@@ -110,80 +139,96 @@ export default function SettingsPage() {
                 <option value="bing">Bing</option>
               </select>
             </div>
-          </Section>
-
-          <Section id="menu" title="Menu e sezioni" intro="Togli dal menu le sezioni che non usi: non vengono cancellate e restano raggiungibili con Ctrl+K.">
+          </>
+        );
+      case "configurazione":
+        return (
+          <>
+            <p className="text-muted">
+              La configurazione guidata ti fa scegliere sezioni, notizie, siti, radio, squadre, mercati, lavoro e pagina iniziale.
+              {state.settings.onboardStep ? " L'ultima volta ti eri fermato a metà: puoi riprendere da lì." : ""}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button className="btn btn-primary" onClick={() => setSetting("onboarded", false)}>
+                {state.settings.onboardStep ? "Riprendi da dove eri" : "Apri la configurazione"}
+              </button>
+              {state.settings.onboardStep && (
+                <button className="btn" onClick={() => update((s) => ({ ...s, settings: { ...s.settings, onboarded: false, onboardStep: undefined } }))}>Ricomincia da capo</button>
+              )}
+            </div>
+          </>
+        );
+      case "menu":
+        return (
+          <>
+            <p className="text-muted">Togli dal menu le sezioni che non usi: non vengono cancellate e restano raggiungibili con Ctrl+K.</p>
             <MenuSettings />
-          </Section>
-
-          <Section id="lavoro" title="Lavoro" intro="Orario di lavoro nel calendario, ferie, permessi e festività. Chi non ne ha bisogno lo lascia spento.">
-            <JobSettings />
-          </Section>
-
-          <Section id="riquadri" title="Pagina iniziale" intro="Scegli quali riquadri mostrare, in che ordine e quanto larghi.">
-            <ul className="flex flex-col gap-2">
-              {state.layout.map((slot, i) => {
-                const mod = MODULES[slot.id];
-                if (!mod) return null;
-                return (
-                  <li key={slot.id} className="flex items-center gap-2 rounded-lg border border-line p-2">
-                    <label className="flex flex-1 items-center gap-2">
-                      <input type="checkbox" className="h-5 w-5" checked={slot.visible} onChange={(e) => patchSlot(slot.id, { visible: e.target.checked })} />
-                      <span aria-hidden>{mod.icon}</span>
-                      <span>
-                        <span className="block font-medium">{mod.title}</span>
-                        <span className="block text-[0.85em] text-muted">{mod.description}</span>
-                      </span>
-                    </label>
-                    <select
-                      className="input w-auto py-1"
-                      value={slot.size}
-                      onChange={(e) => patchSlot(slot.id, { size: e.target.value as "piccolo" | "grande" })}
-                      aria-label={`Larghezza di ${mod.title}`}
-                    >
-                      <option value="piccolo">Stretto</option>
-                      <option value="grande">Largo</option>
-                    </select>
-                    <button className="btn-icon" onClick={() => move(slot.id, -1)} disabled={i === 0} aria-label={`Sposta ${mod.title} su`}>▲</button>
-                    <button className="btn-icon" onClick={() => move(slot.id, 1)} disabled={i === state.layout.length - 1} aria-label={`Sposta ${mod.title} giù`}>▼</button>
-                  </li>
-                );
-              })}
-            </ul>
-          </Section>
-
-          <Section id="notizie" title="Notizie" intro="I siti da cui prendere le notizie e ogni quanto aggiornarle.">
+          </>
+        );
+      case "riquadri":
+        return (
+          <ul className="flex flex-col gap-2">
+            {state.layout.map((slot, i) => {
+              const mod = MODULES[slot.id];
+              if (!mod) return null;
+              return (
+                <li key={slot.id} className="flex items-center gap-2 rounded-lg border border-line p-2">
+                  <label className="flex flex-1 items-center gap-2">
+                    <input type="checkbox" className="h-5 w-5" checked={slot.visible} onChange={(e) => patchSlot(slot.id, { visible: e.target.checked })} />
+                    <span aria-hidden>{mod.icon}</span>
+                    <span>
+                      <span className="block font-medium">{mod.title}</span>
+                      <span className="block text-[0.85em] text-muted">{mod.description}</span>
+                    </span>
+                  </label>
+                  <select className="input w-auto py-1" value={slot.size} onChange={(e) => patchSlot(slot.id, { size: e.target.value as "piccolo" | "grande" })} aria-label={`Larghezza di ${mod.title}`}>
+                    <option value="piccolo">Stretto</option>
+                    <option value="grande">Largo</option>
+                  </select>
+                  <button className="btn-icon" onClick={() => move(slot.id, -1)} disabled={i === 0} aria-label={`Sposta ${mod.title} su`}>▲</button>
+                  <button className="btn-icon" onClick={() => move(slot.id, 1)} disabled={i === state.layout.length - 1} aria-label={`Sposta ${mod.title} giù`}>▼</button>
+                </li>
+              );
+            })}
+          </ul>
+        );
+      case "notizie":
+        return (
+          <>
             <label className="flex flex-wrap items-center gap-3">
               <span>Aggiornamento automatico</span>
-              <select
-                className="input w-auto"
-                value={state.settings.newsRefreshMin || 5}
-                onChange={(e) => setSetting("newsRefreshMin", Number(e.target.value))}
-              >
+              <select className="input w-auto" value={state.settings.newsRefreshMin || 5} onChange={(e) => setSetting("newsRefreshMin", Number(e.target.value))}>
                 {[2, 5, 10, 15, 30].map((m) => <option key={m} value={m}>ogni {m} minuti</option>)}
               </select>
             </label>
             <SourceManager />
-          </Section>
-
-          <Section id="media" title="Video e podcast" intro="Canali e podcast che segui. Spotify e audiolibri si gestiscono nella sezione Audio.">
+          </>
+        );
+      case "sport":
+        return <SportSettings />;
+      case "meteo":
+        return <Meteo />;
+      case "media":
+        return (
+          <>
             <ChannelAdder />
             <PodcastAdder />
             <div className="flex flex-wrap gap-2">
               <Link href="/video" className="btn">Apri Video</Link>
-              <Link href="/ascolta" className="btn">Apri Audio</Link>
+              <Link href="/ascolta" className="btn">Apri Podcast e audiolibri</Link>
+              <Link href="/radio" className="btn">Apri Radio</Link>
             </div>
-          </Section>
-
-          <Section id="mercati" title="Mercati" intro="I mercati da tenere d'occhio nella sezione Borsa.">
-            <MarketPicker />
-          </Section>
-
-          <Section id="meteo" title="Meteo">
-            <Meteo />
-          </Section>
-
-          <Section id="scadenze" title="Scadenze e festività" intro="Tieni attive solo quelle che ti riguardano: le altre non compaiono né negli avvisi né nel calendario.">
+          </>
+        );
+      case "spotify":
+        return <SpotifySettings />;
+      case "mercati":
+        return <MarketPicker />;
+      case "lavoro":
+        return <JobSettings />;
+      case "scadenze":
+        return (
+          <>
             <div className="flex flex-col gap-2 rounded-xl bg-hover/60 p-3">
               <label className="flex items-center gap-2 font-medium">
                 <input type="checkbox" className="h-5 w-5" checked={state.settings.holidays !== false} onChange={(e) => setSetting("holidays", e.target.checked)} />
@@ -210,43 +255,76 @@ export default function SettingsPage() {
               )}
             </div>
             <PresetToggles />
-          </Section>
-
-          <Section id="collegamenti" title="Account Google" intro="Collega Gmail e Google Calendar per vederli nell'hub.">
-            <ConnectGoogle what="la posta e il calendario" />
-          </Section>
-
-          <Section id="spotify" title="Spotify Premium" intro="Ascolto completo di Spotify dentro l'hub.">
-            <SpotifySettings />
-          </Section>
-
-          <Section id="sincronizzazione" title="Sincronizzazione" intro="Dove finiscono calendario, attività, note e lista della spesa, oltre all'hub.">
-            <DriveSync />
-          </Section>
-
-          <Section id="dati" title="Dati e backup">
+          </>
+        );
+      case "collegamenti":
+        return <ConnectGoogle what="la posta e il calendario" />;
+      case "sincronizzazione":
+        return <DriveSync />;
+      case "dati":
+        return (
+          <>
             <Account />
             <Backup />
-            <div>
-              <h3 className="mb-2 font-semibold">Configurazione guidata</h3>
-              <button className="btn" onClick={() => setSetting("onboarded", false)}>Rifai la configurazione guidata</button>
-            </div>
-          </Section>
+          </>
+        );
+    }
+  };
+
+  const t = q.trim().toLowerCase();
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !t || `${i.title} ${i.sub}`.toLowerCase().includes(t)) })).filter((g) => g.items.length);
+
+  return (
+    <div className="page">
+      <div className="mx-auto w-full max-w-3xl">
+        <h1 className="page-title mb-4">Impostazioni</h1>
+        <label className="mb-6 flex items-center gap-2 rounded-xl bg-hover px-3 py-2">
+          <Search size={16} className="text-muted" />
+          <input className="flex-1 bg-transparent outline-none" placeholder="Cerca nelle impostazioni" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca nelle impostazioni" />
+        </label>
+
+        <div className="flex flex-col gap-6">
+          {groups.map((g) => (
+            <section key={g.title} aria-label={g.title}>
+              <h2 className="mb-1.5 px-3 text-[0.8em] font-semibold uppercase tracking-wide text-muted">{g.title}</h2>
+              <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-background">
+                {g.items.map((it) => {
+                  const isOpen = open === it.id;
+                  return (
+                    <li key={it.id} id={it.id} className="scroll-mt-24">
+                      <button
+                        className={`flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-hover ${isOpen ? "bg-hover" : ""}`}
+                        onClick={() => {
+                          setOpen(isOpen ? null : it.id);
+                          history.replaceState(null, "", isOpen ? location.pathname : `#${it.id}`);
+                        }}
+                        aria-expanded={isOpen}
+                        aria-controls={`c-${it.id}`}
+                      >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white" style={{ background: it.color }}>
+                          <it.Icon size={17} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium">{it.title}</span>
+                          <span className="block truncate text-[0.85em] text-muted">{it.sub}</span>
+                        </span>
+                        <ChevronRight size={18} className={`shrink-0 text-muted transition-transform ${isOpen ? "rotate-90" : ""}`} />
+                      </button>
+                      {isOpen && (
+                        <div id={`c-${it.id}`} className="flex flex-col gap-4 border-t border-line px-4 py-4">
+                          {content(it.id)}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+          {groups.length === 0 && <p className="text-muted">Nessuna impostazione trovata.</p>}
         </div>
       </div>
     </div>
-  );
-}
-
-function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: ReactNode }) {
-  return (
-    <section id={id} className="card flex scroll-mt-24 flex-col gap-4" aria-labelledby={`h-${id}`}>
-      <div>
-        <h2 id={`h-${id}`} className="text-[1.25em] font-semibold">{title}</h2>
-        {intro && <p className="text-muted">{intro}</p>}
-      </div>
-      {children}
-    </section>
   );
 }
 

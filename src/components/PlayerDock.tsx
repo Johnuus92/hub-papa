@@ -1,6 +1,7 @@
 "use client";
 
 import LiveAudio from "./LiveAudio";
+import { bindVolume } from "@/lib/volume";
 
 import { useEffect, useRef, useState } from "react";
 import { bookItem, usePlayer, type BookPlay } from "@/lib/player";
@@ -130,6 +131,7 @@ export default function PlayerDock() {
               autoPlay
               className="w-full"
               ref={(el) => {
+                bindVolume(el);
                 if (el && !item.live) el.playbackRate = speed;
               }}
               onLoadedMetadata={(e) => {

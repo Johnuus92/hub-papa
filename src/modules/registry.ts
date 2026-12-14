@@ -1,8 +1,7 @@
 import type { ComponentType } from "react";
-import type { ModuleSize } from "@/lib/types";
+import type { HubState, ModuleSize } from "@/lib/types";
 import LinkRapidi from "./LinkRapidi";
 import Promemoria from "./Promemoria";
-import Calcolatrice from "./Calcolatrice";
 import Note from "./Note";
 import BudgetMese from "./BudgetMese";
 import UltimeNotizie from "./UltimeNotizie";
@@ -21,6 +20,8 @@ export interface ModuleDef {
   icon: string;
   defaultSize: ModuleSize;
   Component: ComponentType;
+  /** Vuoto finché la persona non aggiunge qualcosa: in home si riduce a un invito «aggiungi». */
+  isEmpty?: (s: HubState) => boolean;
 }
 
 /**
@@ -35,6 +36,7 @@ export const MODULES: Record<string, ModuleDef> = {
     icon: "⭐",
     defaultSize: "grande",
     Component: LinkRapidi,
+    isEmpty: (s) => s.links.length === 0,
   },
   meteo: {
     title: "Meteo",
@@ -42,6 +44,7 @@ export const MODULES: Record<string, ModuleDef> = {
     icon: "🌤️",
     defaultSize: "grande",
     Component: Meteo,
+    isEmpty: (s) => !s.settings.weatherCity,
   },
   mercati: {
     title: "Mercati",
@@ -56,6 +59,7 @@ export const MODULES: Record<string, ModuleDef> = {
     icon: "⚽",
     defaultSize: "grande",
     Component: Squadre,
+    isEmpty: (s) => !(s.sport.favs ?? []).some((f) => f.kind === "team") && s.sport.teams.length === 0,
   },
   notizie: {
     title: "Notizie per te",
@@ -63,6 +67,7 @@ export const MODULES: Record<string, ModuleDef> = {
     icon: "📰",
     defaultSize: "grande",
     Component: UltimeNotizie,
+    isEmpty: (s) => s.news.sources.length === 0,
   },
   novita: {
     title: "Video, podcast e radio",
@@ -70,6 +75,7 @@ export const MODULES: Record<string, ModuleDef> = {
     icon: "🎬",
     defaultSize: "grande",
     Component: Novita,
+    isEmpty: (s) => s.media.channels.length + s.media.podcasts.length + s.media.spotify.length + s.radio.favs.length === 0,
   },
   scadenze: {
     title: "Prossime scadenze",
@@ -92,19 +98,13 @@ export const MODULES: Record<string, ModuleDef> = {
     defaultSize: "piccolo",
     Component: Promemoria,
   },
-  calcolatrice: {
-    title: "Calcolatrice",
-    description: "Calcoli veloci e percentuali",
-    icon: "🧮",
-    defaultSize: "piccolo",
-    Component: Calcolatrice,
-  },
   portafogli: {
     title: "I miei portafogli",
     description: "Valore, guadagno e variazione di oggi",
     icon: "💼",
     defaultSize: "piccolo",
     Component: Portafogli,
+    isEmpty: (s) => s.portfolios.portfolios.length === 0,
   },
   budget: {
     title: "Budget del mese",
@@ -112,6 +112,7 @@ export const MODULES: Record<string, ModuleDef> = {
     icon: "💶",
     defaultSize: "piccolo",
     Component: BudgetMese,
+    isEmpty: (s) => s.budget.transactions.length === 0,
   },
   note: {
     title: "Note",
@@ -119,6 +120,7 @@ export const MODULES: Record<string, ModuleDef> = {
     icon: "📝",
     defaultSize: "piccolo",
     Component: Note,
+    isEmpty: (s) => s.work.notes.length === 0,
   },
   giochi: {
     title: "Giochi di oggi",

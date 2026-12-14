@@ -13,7 +13,7 @@ export default function ChatWatcher() {
   const pathname = usePathname();
   const uid = session?.user.id;
   const name = displayName(state, session?.user.user_metadata);
-  const avatar = (session?.user.user_metadata?.avatar_url as string | undefined) ?? null;
+  const avatar = state.settings.avatar || ((session?.user.user_metadata?.avatar_url as string | undefined) ?? null);
 
   useEffect(() => {
     if (!supabase || !uid || !ready) return;

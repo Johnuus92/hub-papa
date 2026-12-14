@@ -10,6 +10,7 @@ export interface SummaryInput {
   spedizioni: { negozio: string; stato: string }[];
   sport: SportNote[];
   giochi: GamesWinner | null;
+  perTe?: string[]; // frasi su misura (abitudini: mercati, spesa, giochi…)
   hour: number; // ora attuale (0-23), per i saluti
 }
 
@@ -95,7 +96,10 @@ export function writeDay(x: SummaryInput): string {
   for (const s of x.sport.filter((s) => s.quando === "oggi"))
     out.push(`Alle ${t(s.ora)} potrai seguire ${match(s.partita)}${s.tv ? ` su ${s.tv.split(/ \(|,| e /)[0]}` : ""}.`);
 
-  // 7. giochi (il lunedì)
+  // 7. cose su misura, in base a ciò che usa di più
+  for (const p of x.perTe ?? []) out.push(p);
+
+  // 8. giochi (il lunedì)
   if (x.giochi) {
     const g = x.giochi;
     if (g.vincitore === "Tu") out.push(`La scorsa settimana hai vinto la classifica dei giochi con ${g.punti} punti${g.partecipanti > 1 ? `, davanti ${g.partecipanti === 2 ? "all'altro giocatore" : `agli altri ${g.partecipanti - 1} giocatori`}` : ""}.`);

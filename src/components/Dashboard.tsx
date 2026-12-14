@@ -4,10 +4,18 @@ import TodayHero from "@/components/today/TodayHero";
 import { useHub } from "@/lib/store";
 import { MODULES } from "@/modules/registry";
 import Link from "next/link";
+import { useState } from "react";
+import { Plus } from "lucide-react";
 
 export default function Dashboard() {
   const { state } = useHub();
-  const visible = state.layout.filter((s) => s.visible && MODULES[s.id]);
+  const shown = state.layout.filter((s) => s.visible && MODULES[s.id]);
+  // i riquadri ancora vuoti (niente siti, squadre, portafogli…) non occupano spazio:
+  // restano come piccoli inviti in fondo, e si aprono con un clic per aggiungere qualcosa
+  const [opened, setOpened] = useState<string[]>([]);
+  const isEmpty = (id: string) => !!MODULES[id].isEmpty?.(state) && !opened.includes(id);
+  const visible = shown.filter((s) => !isEmpty(s.id));
+  const empty = shown.filter((s) => isEmpty(s.id));
 
   return (
     <div className="page">
@@ -17,7 +25,7 @@ export default function Dashboard() {
         <Link href="/impostazioni#riquadri" className="btn">Personalizza</Link>
       </header>
 
-      {visible.length === 0 ? (
+      {shown.length === 0 ? (
         <p className="text-muted">Nessun riquadro visibile. Sceglili in Impostazioni › Pagina iniziale.</p>
       ) : (
         <main className="grid grid-flow-row-dense grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -39,6 +47,19 @@ export default function Dashboard() {
             );
           })}
         </main>
+      )}
+
+      {empty.length > 0 && (
+        <section className="mt-6" aria-label="Riquadri da completare">
+          <p className="mb-2 text-[0.9em] text-muted">Da completare: tocca per aggiungere quello che ti serve.</p>
+          <div className="flex flex-wrap gap-2">
+            {empty.map((slot) => (
+              <button key={slot.id} className="flex items-center gap-2 rounded-full border border-dashed border-line px-3 py-1.5 hover:border-primary hover:bg-hover" onClick={() => setOpened((o) => [...o, slot.id])} title={MODULES[slot.id].description}>
+                <span aria-hidden>{MODULES[slot.id].icon}</span> {MODULES[slot.id].title} <Plus size={14} className="text-muted" />
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
     </div>

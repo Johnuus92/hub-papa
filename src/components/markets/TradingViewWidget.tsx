@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useEffect, useRef } from "react";
+import { fixWidgetConfig } from "@/lib/tvSymbols";
 
 /**
  * Inserisce un widget TradingView (incorporamento gratuito via script).
@@ -8,7 +9,7 @@ import { memo, useEffect, useRef } from "react";
  */
 function TradingViewWidget({ name, config, className }: { name: string; config: Record<string, unknown>; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const json = JSON.stringify(config);
+  const json = JSON.stringify(fixWidgetConfig(config));
 
   useEffect(() => {
     const host = ref.current;

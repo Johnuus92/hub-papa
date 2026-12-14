@@ -26,8 +26,8 @@ const STUDY_SETS: { id: string; label: string; studies: string[] }[] = [
 ];
 
 const EXAMPLES = [
-  ["FTSEMIB", "FTSE MIB"], ["MIL:ENI", "Eni"], ["MIL:ISP", "Intesa Sanpaolo"], ["NASDAQ:AAPL", "Apple"],
-  ["SP:SPX", "S&P 500"], ["TVC:IT10Y", "BTP 10 anni (rendimento)"], ["TVC:DE10Y", "Bund 10 anni"], ["FX:EURUSD", "Euro/Dollaro"],
+  ["INDEX:FTSEMIB", "FTSE MIB"], ["MIL:ENI", "Eni"], ["MIL:ISP", "Intesa Sanpaolo"], ["NASDAQ:AAPL", "Apple"],
+  ["FOREXCOM:SPXUSD", "S&P 500"], ["TVC:IT10Y", "BTP 10 anni (rendimento)"], ["TVC:DE10Y", "Bund 10 anni"], ["FX:EURUSD", "Euro/Dollaro"],
   ["TVC:GOLD", "Oro"], ["TVC:UKOIL", "Petrolio Brent"],
 ];
 
