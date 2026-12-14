@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 export type PlayerItem =
   | { kind: "youtube"; videoId: string; title: string; subtitle?: string }
   | { kind: "spotify"; type: string; spotifyId: string; title: string; subtitle?: string }
-  | { kind: "audio"; url: string; title: string; subtitle?: string; artwork?: string | null; book?: BookPlay; live?: boolean };
+  | { kind: "audio"; url: string; title: string; subtitle?: string; artwork?: string | null; book?: BookPlay; live?: boolean; alts?: string[] };
 
 /** Audiolibro in riproduzione: capitoli, capitolo attuale e punto da cui ripartire. */
 export interface BookPlay {

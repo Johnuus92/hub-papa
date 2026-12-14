@@ -121,7 +121,7 @@ export default function PlayerDock() {
               <div className="min-w-0 text-[0.9em] text-muted">{item.subtitle}</div>
             </div>
             {item.live ? (
-              <LiveAudio url={item.url} />
+              <LiveAudio url={item.url} alts={item.alts} />
             ) : (
             <audio
               key={item.url}

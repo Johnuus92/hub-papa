@@ -2,37 +2,65 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** Audio in diretta (radio): flussi normali e HLS (.m3u8, con hls.js dove il browser non li legge da solo). */
-export default function LiveAudio({ url }: { url: string }) {
+/**
+ * Audio in diretta (radio): flussi normali e HLS (.m3u8, con hls.js dove il browser non li legge da solo).
+ * Se un flusso non va si passa da solo al successivo (alts); l'errore appare solo quando non ne resta nessuno.
+ */
+export default function LiveAudio({ url, alts }: { url: string; alts?: string[] }) {
   const ref = useRef<HTMLAudioElement>(null);
-  const [err, setErr] = useState("");
+  const viaHlsJs = useRef(false);
+  const list = [url, ...(alts ?? [])];
+  const key = list.join("|");
+  const [state, setState] = useState({ key, i: 0 });
+  const i = state.key === key ? state.i : 0;
+  const current = list[i];
+  const failed = i >= list.length;
+  const next = () => setState((s) => ({ key, i: (s.key === key ? s.i : 0) + 1 }));
+
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-     
-    setErr("");
+    if (!el || !current) return;
     let destroy = () => {};
-    const isHls = /\.m3u8(\?|$)/i.test(url);
+    let gone = false;
+    viaHlsJs.current = false;
+    const isHls = /\.m3u8(\?|$)/i.test(current);
     if (isHls && !el.canPlayType("application/vnd.apple.mpegurl")) {
+      viaHlsJs.current = true;
       void import("hls.js").then(({ default: Hls }) => {
-        if (!Hls.isSupported()) return setErr("Questo browser non riesce a leggere questa radio.");
+        if (gone) return;
+        if (!Hls.isSupported()) return next();
         const h = new Hls();
-        h.loadSource(url);
+        h.loadSource(current);
         h.attachMedia(el);
         h.on(Hls.Events.MANIFEST_PARSED, () => void el.play().catch(() => {}));
-        h.on(Hls.Events.ERROR, (_e, d) => d.fatal && setErr("La radio non risponde in questo momento."));
+        h.on(Hls.Events.ERROR, (_e, d) => {
+          if (d.fatal) next();
+        });
         destroy = () => h.destroy();
       });
     } else {
-      el.src = url;
+      el.src = current;
       void el.play().catch(() => {});
     }
-    return () => destroy();
-  }, [url]);
+    return () => {
+      gone = true;
+      destroy();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- next dipende solo da key
+  }, [current, key]);
+
   return (
     <>
-      <audio ref={ref} controls className="w-full" onError={() => setErr("Questa radio non si può ascoltare qui: forse trasmette solo in modo non sicuro (http) o è spenta.")} />
-      {err && <p className="text-[0.85em] text-critical">{err}</p>}
+      <audio
+        ref={ref}
+        controls
+        className="w-full"
+        onError={() => {
+          // con hls.js gli errori arrivano già da Hls.Events.ERROR
+          if (!viaHlsJs.current) next();
+        }}
+      />
+      {failed && <p className="text-[0.85em] text-critical">Questa radio non si può ascoltare qui: nessuno dei suoi flussi risponde in modo sicuro (https), oppure è spenta.</p>}
     </>
   );
 }

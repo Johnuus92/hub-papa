@@ -294,6 +294,7 @@ export interface RadioStation {
   id: string; // stationuuid
   name: string;
   url: string; // flusso audio
+  alts?: string[]; // altri flussi della stessa radio, provati se il primo non va
   favicon?: string;
   country?: string;
   tags?: string;

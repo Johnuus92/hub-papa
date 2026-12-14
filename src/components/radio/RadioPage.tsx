@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Pause, Play, Radio, Search, Star } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { usePlayer } from "@/lib/player";
-import { countClick, searchStations } from "@/lib/radio";
+import { countClick, playable, searchStations } from "@/lib/radio";
 import type { RadioStation } from "@/lib/types";
 
 const GENRES: [string, string][] = [
@@ -46,10 +46,11 @@ function StationRow({ s }: { s: RadioStation }) {
   const { state, update } = useHub();
   const { item, play, close } = usePlayer();
   const fav = state.radio.favs.some((f) => f.id === s.id);
-  const playing = item?.kind === "audio" && item.live && item.url === s.url;
+  const playing = item?.kind === "audio" && item.live && item.title === s.name;
   const listen = () => {
     if (playing) return close();
-    play({ kind: "audio", url: s.url, title: s.name, subtitle: [s.country, s.tags?.split(",").slice(0, 3).join(", ")].filter(Boolean).join(" · "), artwork: s.favicon ?? null, live: true });
+    const { url, alts } = playable(s);
+    play({ kind: "audio", url, alts, title: s.name, subtitle: [s.country, s.tags?.split(",").slice(0, 3).join(", ")].filter(Boolean).join(" · "), artwork: s.favicon ?? null, live: true });
     countClick(s.id);
     update((st) => ({ ...st, radio: { ...st.radio, recent: [s, ...st.radio.recent.filter((r) => r.id !== s.id)].slice(0, 12) } }));
   };
@@ -148,7 +149,7 @@ export default function RadioPage() {
           {!err && !list && <p className="text-muted">Cerco le radio…</p>}
           {list && !list.length && <p className="text-muted">Nessuna radio trovata.</p>}
           {list && list.length > 0 && <ul className="grid gap-x-4 md:grid-cols-2">{list.map((s) => <StationRow key={s.id} s={s} />)}</ul>}
-          <p className="text-[0.8em] text-muted">Elenco da Radio Browser, archivio libero e gratuito. Se una radio non parte, probabilmente trasmette solo in modo non sicuro (http), che il browser non lascia ascoltare dentro l'hub.</p>
+          <p className="text-[0.8em] text-muted">Elenco da Radio Browser, archivio libero e gratuito. Se un flusso non va, l&apos;hub prova da solo gli altri della stessa radio.</p>
         </section>
       </div>
     </div>
