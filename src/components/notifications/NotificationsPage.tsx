@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Repeat } from "lucide-react";
 import { useState } from "react";
 import { useHub } from "@/lib/store";
 import { formatEur } from "@/lib/budget";
@@ -93,6 +94,7 @@ export default function NotificationsPage() {
                       <div className="min-w-0 flex-1">
                         <div className={`font-medium ${it.done ? "line-through" : ""}`}>
                           {it.title}
+                          {it.repeats && <Repeat size={14} className="ml-1.5 inline align-[-1px] text-muted" aria-label="si ripete" />}
                           {isDue(it) && !it.done && g.title !== "Scaduti" && <span className="ml-2 rounded bg-primary px-1.5 py-0.5 text-[0.7em] font-semibold text-white">AVVISO</span>}
                         </div>
                         <div className="text-[0.85em] text-muted">{when(it.date, it.time)}{it.note ? ` · ${it.note}` : ""}</div>

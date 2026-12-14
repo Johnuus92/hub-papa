@@ -22,6 +22,7 @@ export interface AgendaItem {
   endDate?: string; // ultimo giorno di un evento su più giorni
   location?: string;
   day?: [number, number]; // evento su più giorni: giorno n di m
+  repeats?: boolean; // si ripete: mostrata una volta sola (collapseRepeats)
   holiday?: boolean; // festività riconosciuta in automatico
   sport?: boolean; // partita di una squadra preferita
   remindMin?: number; // attività con orario: avviso N minuti prima
@@ -288,4 +289,26 @@ export function isDue(item: AgendaItem, today = new Date()) {
   const d = parseIso(item.date);
   const warn = new Date(d.getTime() - item.remindDays * 86400000);
   return iso(warn) <= iso(today);
+}
+
+/**
+ * Le cose che si ripetono (ogni giorno, ogni settimana…) compaiono una volta sola: la prossima
+ * occorrenza ancora da fare, segnata con `repeats` per mostrare il simbolo ↻.
+ */
+export function collapseRepeats<G extends { items: AgendaItem[] }>(groups: G[]): G[] {
+  const count = new Map<string, number>();
+  for (const g of groups) for (const i of g.items) count.set(`${i.source}:${i.refId}`, (count.get(`${i.source}:${i.refId}`) ?? 0) + 1);
+  const shown = new Set<string>();
+  return groups.map((g) => ({
+    ...g,
+    items: g.items
+      .filter((i) => {
+        const k = `${i.source}:${i.refId}`;
+        if ((count.get(k) ?? 0) < 2 || i.done) return true;
+        if (shown.has(k)) return false;
+        shown.add(k);
+        return true;
+      })
+      .map((i) => ((count.get(`${i.source}:${i.refId}`) ?? 0) > 1 ? { ...i, repeats: true } : i)),
+  }));
 }

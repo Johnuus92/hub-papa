@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useHub } from "@/lib/store";
-import { agenda, isDue, iso, type AgendaItem } from "@/lib/agenda";
+import { agenda, collapseRepeats, isDue, iso, type AgendaItem } from "@/lib/agenda";
 import { isNew, useMedia } from "@/components/media/useMedia";
 import { useNow } from "@/lib/useNow";
 
@@ -34,12 +34,12 @@ export function useNotifications() {
       !(i.discreet && (i.done || !isDue(i, new Date(now)))),
   );
 
-  const groups: { title: string; items: AgendaItem[] }[] = [
+  const groups = collapseRepeats<{ title: string; items: AgendaItem[] }>([
     { title: "Scaduti", items: visible.filter((i) => i.date < today && !i.done) },
     { title: "Oggi", items: visible.filter((i) => i.date === today) },
     { title: "Prossimi 7 giorni", items: visible.filter((i) => i.date > today && i.date <= week) },
     { title: "Più avanti", items: visible.filter((i) => i.date > week) },
-  ];
+  ]);
 
   const since = state.media.lastVisit;
   const media: MediaNews[] = [
