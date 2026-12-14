@@ -43,7 +43,8 @@ function Heat({ points }: { points: { x: number; y: number }[] }) {
     const grid = new Float32Array(W * H);
     const R = 6;
     for (const p of points) {
-      const cx = (p.y / 100) * W,
+      // y di Sofascore va dalla destra alla sinistra di chi attacca: si ribalta per non vedere il campo a specchio
+      const cx = (1 - p.y / 100) * W,
         cy = H - (p.x / 100) * H;
       for (let y = Math.max(0, Math.floor(cy - R * 2)); y < Math.min(H, cy + R * 2); y++)
         for (let x = Math.max(0, Math.floor(cx - R * 2)); x < Math.min(W, cx + R * 2); x++) {
@@ -118,7 +119,7 @@ function TeamAvg({ m, side, list, color, showSubs, showHeat, sofaId, onPick }: {
             <button
               key={p.id}
               className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center text-white focus-visible:outline-none"
-              style={{ left: `${p.y}%`, top: `${100 - p.x}%` }}
+              style={{ left: `${100 - p.y}%`, top: `${100 - p.x}%` }}
               title={p.name}
               onClick={() => lp && onPick(lp, side)}
             >

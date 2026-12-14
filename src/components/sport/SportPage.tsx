@@ -135,8 +135,9 @@ export default function SportPage() {
         </select>
       </nav>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)]">
-        <section className="card flex flex-col p-0">
+      {/* su schermo largo le due colonne scorrono ognuna per conto suo, dentro l'altezza della finestra */}
+      <div className={`grid items-start gap-4 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] ${wide ? "lg:sticky lg:top-2 lg:h-[calc(100dvh-5.5rem)] lg:items-stretch" : ""}`}>
+        <section className={`card flex flex-col p-0 ${wide ? "lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain" : ""}`} aria-label="Partite">
           <div className="flex items-center gap-1 border-b border-line px-3 pt-2">
             {VISTE.map((v) => (
               <button key={v.id} onClick={() => go({ vista: v.id === "tutto" ? null : v.id })} className={`border-b-2 px-3 py-2 font-semibold ${vista === v.id ? "border-primary text-primary" : "border-transparent text-muted hover:text-foreground"}`}>
@@ -207,7 +208,7 @@ export default function SportPage() {
         </section>
 
         {wide && (
-          <div className="sticky top-4 min-w-0">
+          <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain rounded-2xl" aria-label="Dettagli della partita">
             {openId ? <MatchView key={openId} id={openId} compact /> : <p className="card text-muted">Scegli una partita per vederne i dettagli.</p>}
           </div>
         )}
