@@ -39,7 +39,7 @@ export default function Dashboard() {
                 className={`card ${slot.size === "grande" ? "lg:col-span-2" : ""}`}
               >
                 <h2 id={`t-${slot.id}`} className="mb-3 flex items-center gap-2 text-[1.15em] font-semibold">
-                  <span aria-hidden>{mod.icon}</span>
+                  <mod.icon size={19} className="text-primary" aria-hidden />
                   {mod.title}
                 </h2>
                 <Component />
@@ -55,7 +55,7 @@ export default function Dashboard() {
           <div className="flex flex-wrap gap-2">
             {empty.map((slot) => (
               <button key={slot.id} className="flex items-center gap-2 rounded-full border border-dashed border-line px-3 py-1.5 hover:border-primary hover:bg-hover" onClick={() => setOpened((o) => [...o, slot.id])} title={MODULES[slot.id].description}>
-                <span aria-hidden>{MODULES[slot.id].icon}</span> {MODULES[slot.id].title} <Plus size={14} className="text-muted" />
+                {(() => { const I = MODULES[slot.id].icon; return <I size={16} className="text-muted" aria-hidden />; })()} {MODULES[slot.id].title} <Plus size={14} className="text-muted" />
               </button>
             ))}
           </div>

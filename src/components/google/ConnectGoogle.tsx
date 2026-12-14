@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleCheck } from "lucide-react";
 import { useState } from "react";
 import { connectGoogle, useGoogleStatus } from "@/lib/google-client";
 
@@ -13,7 +14,7 @@ export default function ConnectGoogle({ what }: { what: string }) {
   if (status.connected)
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <span>✅ Collegato a <strong>{status.email}</strong></span>
+        <span className="inline-flex items-center gap-1.5"><CircleCheck size={16} className="text-green-600" /> Collegato a <strong>{status.email}</strong></span>
         <button className="btn py-1" onClick={() => disconnect()}>Scollega</button>
       </div>
     );

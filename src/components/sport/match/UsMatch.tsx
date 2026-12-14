@@ -6,6 +6,7 @@ import type { BoxGroup, MatchDetail, UsDetail, UsShot } from "@/lib/sport";
 import { linkable, playerHref } from "@/lib/sportdata/links";
 import { Crest } from "../MatchRow";
 import { sideColors } from "./Momentum";
+import Replay3D, { sceneFor } from "./Replay3D";
 
 type Side = "home" | "away";
 
@@ -353,11 +354,27 @@ export function Drives({ m, us }: { m: MatchDetail; us: UsDetail }) {
  * Come il momentum del calcio, ma per drive: sopra la linea spinge la squadra di casa, sotto quella in trasferta.
  * L'altezza cresce con le yard guadagnate e con i punti segnati (touchdown più di un field goal).
  */
-export function UsMomentum({ m, us }: { m: MatchDetail; us: UsDetail }) {
+export function UsMomentum({ m, us, show3d, set3d }: { m: MatchDetail; us: UsDetail; show3d: boolean; set3d: (v: boolean) => void }) {
   const [hover, setHover] = useState<number | null>(null);
   const drives = (us.drives ?? []).filter((d) => d.side);
-  if (drives.length < 4) return null;
   const c = sideColors(m);
+  const btn3d = (
+    <button className={`rounded-full border px-2 text-[0.75em] font-bold ${show3d ? "border-transparent text-white" : "border-line"}`} style={show3d ? { background: "var(--c1)" } : undefined} onClick={() => set3d(!show3d)} aria-pressed={show3d}>
+      3D
+    </button>
+  );
+  if (drives.length < 4) {
+    // basket, hockey…: niente drive, l'andamento si vede nel replay 3D costruito dalla cronaca
+    if (!sceneFor(m, us)) return null;
+    return (
+      <section className="card">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 font-bold uppercase tracking-wide">Replay 3D {btn3d}</h2>
+        </div>
+        {show3d ? <Replay3D m={m} us={us} colors={c} /> : <p className="text-[0.9em] text-muted">Il campo in 3D con la spinta delle due squadre e la traiettoria di ogni punto segnato. Premi «3D» per vederlo.</p>}
+      </section>
+    );
+  }
   const pts = (d: (typeof drives)[number]) => (!d.score ? 0 : /touchdown|td/i.test(d.result) ? 7 : /field goal|fg|calcio/i.test(d.result) ? 3 : 2);
   const val = drives.map((d) => (d.side === "home" ? 1 : -1) * Math.min(1, Math.max(0.06, d.yards / 75) * 0.7 + pts(d) / 7 * 0.45));
   const W = 24, H = 56, len = drives.length;
@@ -376,13 +393,13 @@ export function UsMomentum({ m, us }: { m: MatchDetail; us: UsDetail }) {
   return (
     <section className="card">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-bold uppercase tracking-wide">Andamento</h2>
+        <h2 className="flex items-center gap-2 font-bold uppercase tracking-wide">Andamento {btn3d}</h2>
         <span className="flex gap-4 text-[0.85em] text-muted">
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: c.home }} />{m.home.name}</span>
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: c.away }} />{m.away.name}</span>
         </span>
       </div>
-      <div className="relative">
+      {show3d ? <Replay3D m={m} us={us} colors={c} /> : <div className="relative">
         <svg viewBox={`0 -16 ${len * W} ${2 * H + 50}`} className="w-full" role="img" aria-label="Andamento della partita drive per drive" onMouseLeave={() => setHover(null)}>
           <defs>
             <clipPath id="um-top"><rect x="0" y="-16" width={len * W} height={H + 16} /></clipPath>
@@ -410,7 +427,7 @@ export function UsMomentum({ m, us }: { m: MatchDetail; us: UsDetail }) {
             {h.period}° q · {m[h.side!].name}: {h.yards} yard, {h.result || "in corso"}
           </div>
         )}
-      </div>
+      </div>}
       <p className="mt-1 text-[0.8em] text-muted">Stima dell&apos;hub drive per drive: yard guadagnate e punti segnati. 🏈 touchdown, 🥅 field goal.</p>
     </section>
   );
@@ -497,7 +514,7 @@ export function ShotChart({ m, us }: { m: MatchDetail; us: UsDetail }) {
 
 /* ---------- riepilogo ---------- */
 
-export function UsSummary({ m, us, onTab }: { m: MatchDetail; us: UsDetail; onTab: (t: "statistiche" | "azioni" | "tabellino") => void }) {
+export function UsSummary({ m, us, onTab, show3d, set3d }: { m: MatchDetail; us: UsDetail; onTab: (t: "statistiche" | "azioni" | "tabellino") => void; show3d: boolean; set3d: (v: boolean) => void }) {
   const scoring = us.periodName === "Quarto" && m.sport === "basket" ? [] : us.plays.filter((p) => p.scoring);
   const scoringBlock = scoring.length > 0 && (
         <section className="card">
@@ -521,7 +538,7 @@ export function UsSummary({ m, us, onTab }: { m: MatchDetail; us: UsDetail; onTa
       );
   return (
     <div className="flex flex-col gap-4">
-      <UsMomentum m={m} us={us} />
+      <UsMomentum m={m} us={us} show3d={show3d} set3d={set3d} />
       <Linescore m={m} us={us} />
       <WinProb m={m} us={us} />
       {scoringBlock}

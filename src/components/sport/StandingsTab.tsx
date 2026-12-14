@@ -66,7 +66,7 @@ export default function StandingsTab() {
       {!err && league !== "f1" && !tables && <p className="card text-muted">Carico la classifica…</p>}
       {!err && league === "f1" && !f1 && <p className="card text-muted">Carico la classifica…</p>}
 
-      {league !== "f1" && tables && <Tables tables={tables} fav={fav} />}
+      {league !== "f1" && tables && <Tables tables={tables} fav={fav} league={league} />}
       {league === "f1" && f1 && (
         <div className="grid gap-4 xl:grid-cols-2">
           <section className="card overflow-x-auto p-3">
@@ -112,29 +112,175 @@ export default function StandingsTab() {
   );
 }
 
-/** Più tabelle; per NFL e NBA si sceglie tra corsa ai playoff (conference) e division. */
-export function Tables({ tables, fav }: { tables: (StandingTable | TableX)[]; fav: Set<string> }) {
-  const [view, setView] = useState<"conference" | "division">("conference");
+type View = "conference" | "division" | "playoff";
+
+/**
+ * Più tabelle. Per NFL, NBA e simili: «Classifica» (per conference), «Division» e «Playoff»;
+ * si guarda un gruppo alla volta (a tutta larghezza), partendo da quello della squadra preferita.
+ */
+export function Tables({ tables, fav, league }: { tables: (StandingTable | TableX)[]; fav: Set<string>; league?: string }) {
+  const [view, setView] = useState<View>("conference");
+  const [pick, setPick] = useState<Record<string, string>>({});
   const kinds = new Set(tables.map((t) => t.kind).filter(Boolean));
-  const shown = kinds.size > 1 ? tables.filter((t) => t.kind === view) : tables;
-  const wide = shown.some((t) => t.rows.some((r) => r.extra?.length));
+  const grouped = kinds.size > 1;
+  const playoffs = grouped && !!league && PLAYOFF_LEAGUES.has(league.replace(/^e:/, ""));
+  if (!grouped)
+    return (
+      <div className={`grid gap-4 ${tables.length > 1 ? "xl:grid-cols-2" : "max-w-5xl"}`}>
+        {tables.map((t) => <Table key={t.name} t={t} fav={fav} multi={tables.length > 1} />)}
+      </div>
+    );
+  const conf = tables.filter((t) => t.kind === "conference");
+  const list = view === "division" ? tables.filter((t) => t.kind === "division") : conf;
+  const favName = list.find((t) => t.rows.some((r) => fav.has(r.team.id)))?.name;
+  const chosen = list.find((t) => t.name === pick[view]) ?? list.find((t) => t.name === favName) ?? list[0];
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        {([["conference", "Classifica"], ["division", "Division"], ...(playoffs ? [["playoff", "Playoff"]] : [])] as [View, string][]).map(([v, label]) => (
+          <button key={v} className={`chip ${view === v ? "chip-active" : ""}`} onClick={() => setView(v)} aria-pressed={view === v}>{label}</button>
+        ))}
+      </div>
+      {view === "playoff" ? (
+        <Playoffs league={league!.replace(/^e:/, "")} conf={conf} fav={fav} />
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={view === "division" ? "Division" : "Conference"}>
+            {list.map((t) => (
+              <button key={t.name} role="tab" aria-selected={t === chosen} className={`rounded-full px-3 py-1 text-[0.88em] font-medium ${t === chosen ? "bg-foreground text-background" : "bg-hover hover:bg-line"}`} onClick={() => setPick({ ...pick, [view]: t.name })}>
+                {t.name.replace(/^(National|American) Football Conference$/, (x) => (x.startsWith("Nat") ? "NFC" : "AFC")).replace(/ Conference$/, "")}
+                {t.rows.some((r) => fav.has(r.team.id)) && " ★"}
+              </button>
+            ))}
+          </div>
+          {chosen && <Table t={chosen} fav={fav} multi />}
+          {view === "conference" && (
+            <p className="text-[0.85em] text-muted">
+              {league?.replace(/^e:/, "") === "nfl"
+                ? "In ogni conference vanno ai playoff le prime 7: le 4 vincenti di division (teste di serie 1-4) e 3 wild card (5-7). La n° 1 salta il primo turno."
+                : "Le prime 6 vanno direttamente ai playoff, dalla 7 alla 10 si giocano il play-in."}{" "}
+              Le lettere accanto al nome dicono cosa è già deciso: z = n° 1, y = division vinta, x = playoff conquistati, e = eliminata.
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+const PLAYOFF_LEAGUES = new Set(["nfl", "nba"]);
+
+interface PSide { name: string; logo?: string; id?: string; seed?: number }
+interface PSeries { a: PSide; b: PSide; winsA: number; winsB: number; games: { id: string; date: string; state: string; status: string; home: { name: string; score?: string }; away: { name: string; score?: string } }[] }
+interface PRound { name: string; series: PSeries[] }
+
+/** Tabellone provvisorio («se i playoff iniziassero oggi») dalle teste di serie. */
+function provisional(league: string, conf: (StandingTable | TableX)[]): { conf: string; rounds: { name: string; pairs: [PSide | string, PSide | string][] }[] }[] {
+  return conf.map((t) => {
+    const by = (n: number): PSide | string => {
+      const r = t.rows.find((x) => (x.seed ?? x.rank) === n);
+      return r ? { name: r.team.name, logo: r.team.logo, id: r.team.id, seed: n } : `${n}ª`;
+    };
+    const short = t.name.replace(/^(National|American) Football Conference$/, (x) => (x.startsWith("Nat") ? "NFC" : "AFC")).replace(/ Conference$/, "");
+    if (league === "nfl")
+      return {
+        conf: short,
+        rounds: [
+          { name: "Wild card", pairs: [[by(1), "turno di riposo"], [by(2), by(7)], [by(3), by(6)], [by(4), by(5)]] },
+          { name: "Divisional round", pairs: [[`${short} n° 1`, "peggior seed rimasto"], ["vincente", "vincente"]] },
+          { name: "Finale di conference", pairs: [["vincente", "vincente"]] },
+        ],
+      };
+    return {
+      conf: short,
+      rounds: [
+        { name: "Play-in", pairs: [[by(7), by(8)], [by(9), by(10)]] },
+        { name: "Primo turno", pairs: [[by(1), "8ª (dal play-in)"], [by(2), "7ª (dal play-in)"], [by(3), by(6)], [by(4), by(5)]] },
+        { name: "Semifinali", pairs: [["vincente 1-8", "vincente 4-5"], ["vincente 2-7", "vincente 3-6"]] },
+        { name: "Finale di conference", pairs: [["vincente", "vincente"]] },
+      ],
+    };
+  });
+}
+
+function Playoffs({ league, conf, fav }: { league: string; conf: (StandingTable | TableX)[]; fav: Set<string> }) {
+  const [real, setReal] = useState<PRound[] | null>(null);
+  const [err, setErr] = useState(false);
+  useEffect(() => {
+    let dead = false;
+    json<{ rounds: PRound[] }>(`/api/sport?op=playoffs&league=${encodeURIComponent(league)}`)
+      .then((d) => !dead && setReal(d.rounds))
+      .catch(() => !dead && setErr(true));
+    return () => {
+      dead = true;
+    };
+  }, [league]);
+  const isFav = (id?: string) => !!id && [...fav].some((f) => f === id || f.endsWith(`:${id}`));
+  const sideEl = (x: PSide | string, win?: boolean) =>
+    typeof x === "string" ? (
+      <span className="flex items-center gap-2 py-1 text-muted italic">{x}</span>
+    ) : (
+      <span className={`flex items-center gap-2 py-1 ${isFav(x.id) ? "font-bold text-primary" : ""} ${win ? "font-bold" : ""}`}>
+        {x.seed && <span className="w-5 text-right text-[0.8em] tabular-nums text-muted">{x.seed}</span>}
+        <Crest src={x.logo} name={x.name} size={20} />
+        <span className="truncate">{x.name}</span>
+      </span>
+    );
+  if (!real && !err) return <p className="card text-muted">Carico i playoff…</p>;
+  if (real && real.length)
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="text-[0.85em] font-semibold text-green-600">Tabellone reale dei playoff (ESPN).</p>
+        <div className="flex gap-4 overflow-x-auto pb-2">
+          {real.map((r) => (
+            <section key={r.name} className="card flex w-72 shrink-0 flex-col gap-2 p-3">
+              <h3 className="font-semibold">{r.name}</h3>
+              {r.series.map((s, i) => {
+                const last = s.games[s.games.length - 1];
+                const single = s.games.length === 1 && league === "nfl";
+                const sc = (n: string) => (last?.home.name === n ? last.home.score : last?.away.score);
+                return (
+                  <div key={i} className="rounded-xl bg-hover/60 px-3 py-1.5">
+                    {[["a", s.a, s.winsA] as const, ["b", s.b, s.winsB] as const].map(([k, t, w]) => (
+                      <div key={k} className="flex items-center justify-between gap-2">
+                        {sideEl(t, (k === "a" ? s.winsA > s.winsB : s.winsB > s.winsA) && last?.state === "post")}
+                        <span className="font-bold tabular-nums">{single ? (sc(t.name) ?? "") : w}</span>
+                      </div>
+                    ))}
+                    {last && last.state !== "post" && <p className="text-[0.78em] text-muted">{last.state === "in" ? "In corso" : new Date(last.date).toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p>}
+                  </div>
+                );
+              })}
+            </section>
+          ))}
+        </div>
+      </div>
+    );
+  const prov = provisional(league, conf);
   return (
     <div className="flex flex-col gap-4">
-      {kinds.size > 1 && (
-        <div className="flex gap-2">
-          <button className={`chip ${view === "conference" ? "chip-active" : ""}`} onClick={() => setView("conference")}>Corsa ai playoff</button>
-          <button className={`chip ${view === "division" ? "chip-active" : ""}`} onClick={() => setView("division")}>Division</button>
-        </div>
-      )}
-      <div className={`grid gap-4 ${shown.length > 1 ? (wide ? "2xl:grid-cols-2" : "xl:grid-cols-2") : "max-w-5xl"}`}>
-        {shown.map((t) => <Table key={t.name} t={t} fav={fav} multi={shown.length > 1} />)}
-      </div>
-      {kinds.size > 1 && view === "conference" && (
-        <p className="text-[0.85em] text-muted">
-          In ogni conference vanno ai playoff le prime 7: le 4 vincenti di division (teste di serie 1-4) e 3 wild card (5-7). La n° 1 salta il primo turno.
-          Le lettere accanto al nome dicono cosa è già deciso: z = n° 1, y = division vinta, x = playoff conquistati, e = eliminata.
-        </p>
-      )}
+      <p className="text-[0.85em] text-muted">
+        <b>Provvisorio:</b> gli accoppiamenti se i playoff iniziassero oggi, dalle teste di serie attuali. Quando cominciano i playoff veri qui compare il tabellone reale.
+      </p>
+      {prov.map((c) => (
+        <section key={c.conf} className="card p-3">
+          <h3 className="mb-2 font-semibold">{c.conf}</h3>
+          <div className="flex gap-4 overflow-x-auto pb-1">
+            {c.rounds.map((r) => (
+              <div key={r.name} className="flex w-64 shrink-0 flex-col gap-2">
+                <h4 className="text-[0.8em] font-semibold uppercase tracking-wide text-muted">{r.name}</h4>
+                {r.pairs.map(([a, b], i) => (
+                  <div key={i} className="rounded-xl bg-hover/60 px-3 py-1.5">
+                    {sideEl(a)}
+                    <div className="border-t border-line/70" />
+                    {sideEl(b)}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

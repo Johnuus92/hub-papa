@@ -18,7 +18,7 @@ export default function GameShell({ game, day, result, extra, children, aside }:
       <Link href="/giochi" className="mb-3 inline-flex items-center gap-1 text-muted hover:text-foreground"><ChevronLeft size={16} /> Giochi</Link>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="page-title">{g.icon} {g.title}</h1>
+          <h1 className="page-title flex items-center gap-3"><g.icon size={30} className="text-primary" aria-hidden /> {g.title}</h1>
           <p className="text-muted">{day && `N° ${dayNumber(day)} · ${new Date(day + "T12:00:00").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}`} · {g.desc}</p>
         </div>
         {extra}
@@ -38,7 +38,7 @@ export function ResultCard({ result }: { result: GameResult }) {
   const [copied, setCopied] = useState(false);
   return (
     <section className="card flex flex-col gap-3">
-      <div className="text-[1.3em] font-bold">{result.solved ? "Fatto! 🎉" : "Sarà per domani"}</div>
+      <div className="text-[1.3em] font-bold">{result.solved ? "Fatto!" : "Sarà per domani"}</div>
       <div className="flex items-baseline gap-2">
         <span className="text-[2.4em] font-bold leading-none text-primary">{result.points}</span>
         <span className="text-muted">punti su 6</span>

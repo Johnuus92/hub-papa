@@ -234,7 +234,7 @@ export function CompView() {
       {tab === "video" && <CompVideos id={id} />}
       {tab === "classifica" &&
         (c.tables.length ? (
-          <Tables tables={c.tables} fav={fav} />
+          <Tables tables={c.tables} fav={fav} league={c.comp.id} />
         ) : (
           <p className="card text-muted">Classifica non disponibile per questa competizione.</p>
         ))}

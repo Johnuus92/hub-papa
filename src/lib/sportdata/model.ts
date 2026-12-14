@@ -1,3 +1,4 @@
+import { Award, Baseball, Basketball, Bike, CarFront, CircleDot, Disc, Disc3, Football, Gamepad2, Goal, Hand, Shield, Swords, Target, Volleyball, Waves, type LucideIcon } from "lucide-react";
 /**
  * Modello comune dei dati sportivi. Fonte principale: Sofascore (dal browser, fonte non ufficiale);
  * riserva: ESPN e Jolpica tramite il server dell'hub. Gli id portano la fonte davanti:
@@ -9,30 +10,30 @@ export interface Sport {
   name: string;
   sofa: string; // slug Sofascore
   espn?: { sport: string; leagues: string[] }; // riserva ESPN, se esiste
-  icon: string; // emoji semplice per il menu
+  icon: LucideIcon; // icona per il menu
   main?: boolean; // nel menu principale (gli altri sotto «Altri»)
 }
 
 export const SPORTS: Sport[] = [
-  { key: "calcio", name: "Calcio", sofa: "football", icon: "⚽", main: true, espn: { sport: "soccer", leagues: [] } },
-  { key: "tennis", name: "Tennis", sofa: "tennis", icon: "🎾", main: true },
-  { key: "basket", name: "Basket", sofa: "basketball", icon: "🏀", main: true, espn: { sport: "basketball", leagues: ["nba", "wnba", "mens-college-basketball"] } },
-  { key: "pallavolo", name: "Pallavolo", sofa: "volleyball", icon: "🏐", main: true },
-  { key: "motori", name: "Motori", sofa: "motorsport", icon: "🏎️", main: true },
-  { key: "rugby", name: "Rugby", sofa: "rugby", icon: "🏉", main: true },
-  { key: "football-americano", name: "Football americano", sofa: "american-football", icon: "🏈", main: true, espn: { sport: "football", leagues: ["nfl", "college-football"] } },
-  { key: "hockey", name: "Hockey su ghiaccio", sofa: "ice-hockey", icon: "🏒", espn: { sport: "hockey", leagues: ["nhl"] } },
-  { key: "baseball", name: "Baseball", sofa: "baseball", icon: "⚾", espn: { sport: "baseball", leagues: ["mlb"] } },
-  { key: "pallamano", name: "Pallamano", sofa: "handball", icon: "🤾" },
-  { key: "pallanuoto", name: "Pallanuoto", sofa: "waterpolo", icon: "🤽" },
-  { key: "calcio-a-5", name: "Calcio a 5", sofa: "futsal", icon: "🥅" },
-  { key: "ciclismo", name: "Ciclismo", sofa: "cycling", icon: "🚴" },
-  { key: "freccette", name: "Freccette", sofa: "darts", icon: "🎯" },
-  { key: "snooker", name: "Snooker", sofa: "snooker", icon: "🎱" },
-  { key: "ping-pong", name: "Tennis tavolo", sofa: "table-tennis", icon: "🏓" },
-  { key: "mma", name: "MMA", sofa: "mma", icon: "🥊" },
-  { key: "cricket", name: "Cricket", sofa: "cricket", icon: "🏏" },
-  { key: "esport", name: "eSport", sofa: "esports", icon: "🎮" },
+  { key: "calcio", name: "Calcio", sofa: "football", icon: Goal, main: true, espn: { sport: "soccer", leagues: [] } },
+  { key: "tennis", name: "Tennis", sofa: "tennis", icon: CircleDot, main: true },
+  { key: "basket", name: "Basket", sofa: "basketball", icon: Basketball, main: true, espn: { sport: "basketball", leagues: ["nba", "wnba", "mens-college-basketball"] } },
+  { key: "pallavolo", name: "Pallavolo", sofa: "volleyball", icon: Volleyball, main: true },
+  { key: "motori", name: "Motori", sofa: "motorsport", icon: CarFront, main: true },
+  { key: "rugby", name: "Rugby", sofa: "rugby", icon: Shield, main: true },
+  { key: "football-americano", name: "Football americano", sofa: "american-football", icon: Football, main: true, espn: { sport: "football", leagues: ["nfl", "college-football"] } },
+  { key: "hockey", name: "Hockey su ghiaccio", sofa: "ice-hockey", icon: Disc, espn: { sport: "hockey", leagues: ["nhl"] } },
+  { key: "baseball", name: "Baseball", sofa: "baseball", icon: Baseball, espn: { sport: "baseball", leagues: ["mlb"] } },
+  { key: "pallamano", name: "Pallamano", sofa: "handball", icon: Hand },
+  { key: "pallanuoto", name: "Pallanuoto", sofa: "waterpolo", icon: Waves },
+  { key: "calcio-a-5", name: "Calcio a 5", sofa: "futsal", icon: Goal },
+  { key: "ciclismo", name: "Ciclismo", sofa: "cycling", icon: Bike },
+  { key: "freccette", name: "Freccette", sofa: "darts", icon: Target },
+  { key: "snooker", name: "Snooker", sofa: "snooker", icon: Disc3 },
+  { key: "ping-pong", name: "Tennis tavolo", sofa: "table-tennis", icon: CircleDot },
+  { key: "mma", name: "MMA", sofa: "mma", icon: Swords },
+  { key: "cricket", name: "Cricket", sofa: "cricket", icon: Award },
+  { key: "esport", name: "eSport", sofa: "esports", icon: Gamepad2 },
 ];
 export const sportOf = (key: string) => SPORTS.find((s) => s.key === key) ?? SPORTS[0];
 export const sportBySofa = (slug: string) => SPORTS.find((s) => s.sofa === slug);

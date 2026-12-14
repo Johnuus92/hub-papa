@@ -1,5 +1,6 @@
 "use client";
 
+import { Flame, Lightbulb } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
@@ -95,7 +96,7 @@ function BillBox({ type, bill }: { type: "luce" | "gas"; bill?: BillProfile }) {
 
   return (
     <form onSubmit={check} className="rounded-lg border border-line p-3">
-      <h3 className="mb-2 font-semibold">{type === "luce" ? "💡 Luce" : "🔥 Gas"}</h3>
+      <h3 className="mb-2 font-semibold"><span className="inline-flex items-center gap-1.5">{type === "luce" ? <><Lightbulb size={16} /> Luce</> : <><Flame size={16} /> Gas</>}</span></h3>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         <input className="input" placeholder="Fornitore attuale" value={supplier} onChange={(e) => setSupplier(e.target.value)} aria-label={`Fornitore ${type}`} />
         <select className="input" value={pricing} onChange={(e) => setPricing(e.target.value as BillProfile["pricing"])} aria-label="Tipo di prezzo">
@@ -128,7 +129,7 @@ function BillBox({ type, bill }: { type: "luce" | "gas"; bill?: BillProfile }) {
                   Con l&apos;offerta migliore a prezzo {bill?.pricing} risparmieresti circa <strong>{formatEur(saving)}</strong> all&apos;anno (IVA esclusa).
                 </span>
               ) : (
-                <span>La tua offerta è già tra le più convenienti. 👍</span>
+                <span>La tua offerta è già tra le più convenienti.</span>
               )}
             </p>
           )}

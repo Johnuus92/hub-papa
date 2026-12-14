@@ -175,7 +175,7 @@ export default function SettingsPage() {
                 <li key={slot.id} className="flex items-center gap-2 rounded-lg border border-line p-2">
                   <label className="flex flex-1 items-center gap-2">
                     <input type="checkbox" className="h-5 w-5" checked={slot.visible} onChange={(e) => patchSlot(slot.id, { visible: e.target.checked })} />
-                    <span aria-hidden>{mod.icon}</span>
+                    <mod.icon size={18} className="text-primary" aria-hidden />
                     <span>
                       <span className="block font-medium">{mod.title}</span>
                       <span className="block text-[0.85em] text-muted">{mod.description}</span>

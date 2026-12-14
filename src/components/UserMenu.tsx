@@ -1,16 +1,17 @@
 "use client";
 
+import { CalendarClock, HardDrive, LayoutGrid, Link2, LogOut, Moon, Settings, Sun, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useHub } from "@/lib/store";
 
-const LINKS: [string, string, string][] = [
-  ["/impostazioni#profilo", "⚙️", "Impostazioni"],
-  ["/impostazioni#riquadri", "🧩", "Pagina iniziale"],
-  ["/impostazioni#scadenze", "📅", "Scadenze automatiche"],
-  ["/impostazioni#collegamenti", "🔗", "Account Google"],
-  ["/impostazioni#dati", "💾", "Dati e backup"],
+const LINKS: [string, LucideIcon, string][] = [
+  ["/impostazioni#profilo", Settings, "Impostazioni"],
+  ["/impostazioni#riquadri", LayoutGrid, "Pagina iniziale"],
+  ["/impostazioni#scadenze", CalendarClock, "Scadenze automatiche"],
+  ["/impostazioni#collegamenti", Link2, "Account Google"],
+  ["/impostazioni#dati", HardDrive, "Dati e backup"],
 ];
 
 /** Nome dell'utente in alto a destra, con il menu delle impostazioni. */
@@ -67,10 +68,10 @@ export default function UserMenu({ name, email, avatar, onSignOut }: { name: str
             {email && <div className="truncate text-[0.85em] text-muted">{email}</div>}
           </div>
           <ul className="py-1">
-            {LINKS.map(([href, icon, label]) => (
+            {LINKS.map(([href, Icon, label]) => (
               <li key={href}>
                 <Link role="menuitem" href={href} className="flex items-center gap-3 px-4 py-2 hover:bg-hover" onClick={() => setOpen(false)}>
-                  <span aria-hidden className="w-5 text-center">{icon}</span>
+                  <Icon size={17} className="text-muted" aria-hidden />
                   {label}
                 </Link>
               </li>
@@ -81,7 +82,7 @@ export default function UserMenu({ name, email, avatar, onSignOut }: { name: str
                 className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-hover"
                 onClick={() => update((s) => ({ ...s, settings: { ...s.settings, theme: dark ? "chiaro" : "scuro" } }))}
               >
-                <span aria-hidden className="w-5 text-center">{dark ? "☀️" : "🌙"}</span>
+                {dark ? <Sun size={17} className="text-muted" aria-hidden /> : <Moon size={17} className="text-muted" aria-hidden />}
                 {dark ? "Tema chiaro" : "Tema scuro"}
               </button>
             </li>
@@ -89,7 +90,7 @@ export default function UserMenu({ name, email, avatar, onSignOut }: { name: str
           {onSignOut && (
             <div className="border-t border-line py-1">
               <button role="menuitem" className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-hover" onClick={onSignOut}>
-                <span aria-hidden className="w-5 text-center">↪</span>
+                <LogOut size={17} className="text-muted" aria-hidden />
                 Esci
               </button>
             </div>

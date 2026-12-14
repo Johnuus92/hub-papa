@@ -337,6 +337,57 @@ export async function GET(req: Request) {
       return Response.json(out, { headers: { "Cache-Control": "public, s-maxage=900" } });
     }
 
+    if (op === "playoffs") {
+      // tabellone reale dei playoff (NFL, NBA…): partite della post-season raggruppate per turno e per sfida
+      const league = sp.get("league") ?? "";
+      const l = leagueOf(league);
+      if (!l || !SEED_ZONES[league]) throw new Error("Playoff non disponibili per questa competizione");
+      const now = new Date();
+      const y = now.getFullYear(), mo = now.getMonth();
+      // anno della stagione per ESPN: NFL = anno d'inizio; NBA/NHL = anno di fine; WNBA = anno solare
+      const season = league === "nfl" ? (mo >= 2 ? y : y - 1) : league === "wnba" ? y : mo >= 6 ? y + 1 : y;
+      type PEv = EspnEvent & { status?: EspnStatus; week?: { number?: number }; competitions?: { status?: EspnStatus; competitors?: EspnCompetitor[]; notes?: { headline?: string }[] }[] };
+      const d = await get<{ events?: PEv[] }>(`${ESPN}/${l.sport}/${league}/scoreboard?seasontype=3&dates=${season}&limit=300`, 600);
+      const NFL_WEEK = ["", "Wild card", "Divisional round", "Finali di conference", "Pro Bowl", "Super Bowl"];
+      const roundIt = (h: string) =>
+        h
+          .replace(/\s*-\s*Game\s*\d+.*$/i, "")
+          .replace(/^East(ern)?\b/i, "Est:")
+          .replace(/^West(ern)?\b/i, "Ovest:")
+          .replace(/(AFC|NFC)\s+/, "$1: ")
+          .replace(/First Round|Wild ?Card( Playoffs?)?/i, "Primo turno")
+          .replace(/Divisional( Playoffs?| Round)?/i, "Divisional round")
+          .replace(/Conference Semifinals|Semifinals/i, "Semifinali")
+          .replace(/Conference Finals|Championship|Finals?$/i, "Finale")
+          .replace(/Play-?In( Tournament)?/i, "Play-in")
+          .trim();
+      const rounds = new Map<string, Map<string, { a: LiveMatch["home"]; b: LiveMatch["away"]; games: LiveMatch[] }>>();
+      for (const e of d?.events ?? []) {
+        const c = e.competitions?.[0];
+        const m = toLive(e.id, e.date, league, c?.status ?? e.status, c?.competitors);
+        if (!m) continue;
+        const head = c?.notes?.[0]?.headline || (league === "nfl" ? NFL_WEEK[e.week?.number ?? 0] : "") || "Playoff";
+        if (/pro bowl/i.test(head)) continue;
+        const r = roundIt(head);
+        const key = [m.home.name, m.away.name].sort().join("|");
+        if (!rounds.has(r)) rounds.set(r, new Map());
+        const ser = rounds.get(r)!;
+        if (!ser.has(key)) ser.set(key, { a: m.home, b: m.away, games: [] });
+        ser.get(key)!.games.push(m);
+      }
+      const out = [...rounds.entries()].map(([name, ser]) => ({
+        name,
+        series: [...ser.values()].map((x) => {
+          const won = (t: LiveMatch["home"], o: LiveMatch["home"]) => t.winner || (!o.winner && Number(t.score ?? 0) > Number(o.score ?? 0));
+          const wins = (n: string) => x.games.filter((g) => g.state === "post" && ((g.home.name === n && won(g.home, g.away)) || (g.away.name === n && won(g.away, g.home)))).length;
+          return { a: { name: x.a.name, logo: x.a.logo, id: x.a.id }, b: { name: x.b.name, logo: x.b.logo, id: x.b.id }, winsA: wins(x.a.name), winsB: wins(x.b.name), games: x.games.sort((p, q) => p.date.localeCompare(q.date)) };
+        }),
+        first: Math.min(...[...ser.values()].flatMap((x) => x.games.map((g) => Date.parse(g.date)))),
+      }));
+      out.sort((a, b) => a.first - b.first);
+      return Response.json({ season, rounds: out.map(({ first, ...r }) => (void first, r)) }, { headers: { "Cache-Control": "public, s-maxage=600" } });
+    }
+
     if (op === "summary") {
       const league = sp.get("league") ?? "";
       const id = sp.get("id") ?? "";

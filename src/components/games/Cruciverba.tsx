@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Lightbulb } from "lucide-react";
+import { Lightbulb, Timer } from "lucide-react";
 import { dayNumber, pointsByTime } from "@/lib/games/daily";
 import { crosswordOfDay, entryCells, type Entry } from "@/lib/games/cruciverba";
 import { fmtTime, nowMs, useElapsed, useGame } from "@/lib/games/useGame";
@@ -100,7 +100,7 @@ export default function Cruciverba() {
       game="cruciverba"
       day={day}
       result={result}
-      extra={<div className="rounded-full bg-hover px-4 py-1.5 text-[1.1em] font-semibold tabular-nums">⏱ {fmtTime(result?.seconds ?? elapsed)}</div>}
+      extra={<div className="rounded-full bg-hover px-4 py-1.5 text-[1.1em] font-semibold tabular-nums"><Timer size={16} className="mr-1.5 inline align-[-2px]" />{fmtTime(result?.seconds ?? elapsed)}</div>}
       aside={
         <section className="card text-[0.92em]">
           <h2 className="mb-2 font-semibold">Definizioni</h2>

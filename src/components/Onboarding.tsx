@@ -1,5 +1,6 @@
 "use client";
 
+import { Moon, Star, Sun } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
@@ -58,7 +59,7 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
           <div className="flex gap-2">
             {(["chiaro", "scuro"] as Theme[]).map((t) => (
               <button key={t} className={`chip ${state.settings.theme === t ? "chip-active" : ""}`} onClick={() => setSetting("theme", t)}>
-                {t === "chiaro" ? "☀️ Chiaro" : "🌙 Scuro"}
+                {t === "chiaro" ? <><Sun size={15} /> Chiaro</> : <><Moon size={15} /> Scuro</>}
               </button>
             ))}
           </div>
@@ -105,7 +106,7 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
                     onChange={(e) => update((s) => ({ ...s, layout: s.layout.map((l) => (l.id === slot.id ? { ...l, visible: e.target.checked } : l)) }))}
                   />
                   <span>
-                    <span className="block font-medium">{mod.icon} {mod.title}</span>
+                    <span className="flex items-center gap-1.5 font-medium"><mod.icon size={16} className="text-primary" aria-hidden /> {mod.title}</span>
                     <span className="block text-[0.85em] text-muted">{mod.description}</span>
                   </span>
                 </label>
@@ -231,7 +232,7 @@ function RadioPicker() {
       <div className="flex flex-wrap gap-2">
         {list?.map((s) => (
           <button key={s.id} className={`chip ${favs.has(s.id) ? "chip-active" : ""}`} aria-pressed={favs.has(s.id)} onClick={() => toggle(s)}>
-            {favs.has(s.id) ? "★ " : "☆ "}{s.name}
+            <Star size={14} className={favs.has(s.id) ? "fill-amber-400 text-amber-500" : "text-muted"} /> {s.name}
           </button>
         ))}
       </div>

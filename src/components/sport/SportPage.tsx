@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, ChevronLeft, ChevronRight, RefreshCw, Settings } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Maximize2, Minimize2, RefreshCw, Settings } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { SPORTS, sportOf, type Comp, type Ev } from "@/lib/sportdata/model";
 import { dayEvents, type DayResult } from "@/lib/sportdata";
@@ -101,6 +101,8 @@ export default function SportPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- isFavEv dipende dai preferiti già nelle dipendenze
   }, [all, wide, favTeams, favComps]);
   const openId = selected || auto;
+  // dettaglio allargato a tutta la pagina (la colonna delle partite si nasconde)
+  const [full, setFull] = useState(false);
   const open = (e: Ev) => (wide ? go({ p: e.id }) : router.push(matchHref(e.id)));
 
   if (vista === "impostazioni") return <SportSettings />;
@@ -124,20 +126,20 @@ export default function SportPage() {
       <nav className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-frame p-1.5 text-frame-fg" aria-label="Sport">
         {SPORTS.filter((s) => s.main || s.key === sportKey).map((s) => (
           <button key={s.key} onClick={() => pickSport(s.key)} aria-pressed={s.key === sportKey} className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-semibold ${s.key === sportKey ? "bg-white text-neutral-900" : "hover:bg-frame-hover"}`}>
-            <span aria-hidden>{s.icon}</span> {s.name}
+            <s.icon size={16} aria-hidden /> {s.name}
           </button>
         ))}
         <select className="rounded-full bg-frame-hover px-3 py-1.5 font-semibold text-frame-fg outline-none" value="" onChange={(e) => e.target.value && pickSport(e.target.value)} aria-label="Altri sport">
           <option value="">Altri sport…</option>
           {SPORTS.filter((s) => !s.main).map((s) => (
-            <option key={s.key} value={s.key}>{s.icon} {s.name}</option>
+            <option key={s.key} value={s.key}>{s.name}</option>
           ))}
         </select>
       </nav>
 
       {/* su schermo largo le due colonne scorrono ognuna per conto suo, dentro l'altezza della finestra */}
-      <div className={`grid items-start gap-4 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] ${wide ? "lg:sticky lg:top-2 lg:h-[calc(100dvh-5.5rem)] lg:items-stretch" : ""}`}>
-        <section className={`card flex flex-col p-0 ${wide ? "lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain" : ""}`} aria-label="Partite">
+      <div className={`grid items-start gap-4 ${wide && full ? "" : "lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)]"} ${wide ? "lg:sticky lg:top-2 lg:h-[calc(100dvh-5.5rem)] lg:items-stretch" : ""}`}>
+        <section className={`card flex flex-col p-0 ${wide ? "lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain" : ""} ${wide && full ? "hidden" : ""}`} aria-label="Partite">
           <div className="flex items-center gap-1 border-b border-line px-3 pt-2">
             {VISTE.map((v) => (
               <button key={v.id} onClick={() => go({ vista: v.id === "tutto" ? null : v.id })} className={`border-b-2 px-3 py-2 font-semibold ${vista === v.id ? "border-primary text-primary" : "border-transparent text-muted hover:text-foreground"}`}>
@@ -208,7 +210,19 @@ export default function SportPage() {
         </section>
 
         {wide && (
-          <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain rounded-2xl" aria-label="Dettagli della partita">
+          <div className="relative min-h-0 min-w-0 overflow-y-auto overscroll-contain rounded-2xl" aria-label="Dettagli della partita">
+            {openId && (
+              <div className="sticky top-0 z-20 flex h-0 justify-end">
+                <button
+                  className="mr-2 mt-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-black/55 px-3 text-[0.8em] font-semibold text-white backdrop-blur hover:bg-black/75"
+                  onClick={() => setFull(!full)}
+                  aria-pressed={full}
+                  title={full ? "Torna alle due colonne" : "Allarga il dettaglio a tutta la pagina"}
+                >
+                  {full ? <Minimize2 size={14} /> : <Maximize2 size={14} />} {full ? "Riduci" : "Allarga"}
+                </button>
+              </div>
+            )}
             {openId ? <MatchView key={openId} id={openId} compact /> : <p className="card text-muted">Scegli una partita per vederne i dettagli.</p>}
           </div>
         )}

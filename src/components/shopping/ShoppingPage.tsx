@@ -124,7 +124,7 @@ function ListView({ list, shop }: { list: ShopList; shop: ReturnType<typeof useS
       )}
 
       {todo.length === 0 ? (
-        <p className="py-6 text-center text-muted">{done.length ? "Tutto nel carrello! 🎉" : "La lista è vuota."}</p>
+        <p className="py-6 text-center text-muted">{done.length ? "Tutto nel carrello!" : "La lista è vuota."}</p>
       ) : (
         <div className="grid gap-x-8 gap-y-4 md:grid-cols-2 2xl:grid-cols-3">
           {groups.map(([cat, its]) => (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react";
+import { Headphones, Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react";
 import { controls, playOnHub, useSpotify } from "@/lib/spotify";
 
 const fmt = (ms: number) => {
@@ -46,7 +46,7 @@ export default function SpotifyPlayer({ type, id }: { type: string; id: string }
           // eslint-disable-next-line @next/next/no-img-element
           <img src={t.image} alt="" width={64} height={64} className="h-16 w-16 rounded-lg object-cover" />
         ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-[#1DB954]/15 text-[1.6em]">🎧</div>
+          <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-[#1DB954]/15 text-[#1DB954]"><Headphones size={26} /></div>
         )}
         <div className="min-w-0 flex-1">
           <div className="truncate font-semibold">{t?.name ?? (sp.ready ? "Avvio…" : "Collego il lettore Spotify…")}</div>

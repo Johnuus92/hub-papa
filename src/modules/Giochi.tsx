@@ -24,7 +24,7 @@ export default function Giochi() {
           return (
             <li key={g}>
               <Link href={`/giochi/${g}`} className="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-hover">
-                <span className="text-[1.2em]">{GAMES[g].icon}</span>
+                {(() => { const I = GAMES[g].icon; return <I size={18} className="text-primary" aria-hidden />; })()}
                 <span className="flex-1">{GAMES[g].title}</span>
                 {r ? <span className="font-semibold text-primary">✓ {r.points}</span> : <span className="text-[0.85em] text-muted">Gioca</span>}
               </Link>

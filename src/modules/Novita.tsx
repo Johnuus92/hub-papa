@@ -48,7 +48,7 @@ export default function Novita() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {m.thumb ? <img src={m.thumb} alt="" className="h-14 w-24 shrink-0 rounded-md object-cover" /> : <span className="h-14 w-24 shrink-0 rounded-md bg-hover" />}
               <span className="min-w-0">
-                <span className="line-clamp-2 font-medium">{m.icon} {m.title}</span>
+                <span className="line-clamp-2 font-medium">{m.title}</span>
                 <span className="block truncate text-[0.85em] text-muted">{m.who} · {timeAgo(m.date)}</span>
               </span>
             </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Paperclip, PenLine } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/apiFetch";
 import { timeAgo } from "@/lib/fetcher";
@@ -71,7 +72,7 @@ export default function MailPage() {
         <h1 className="page-title">Posta{status?.connected && unread > 0 ? ` · ${unread} da leggere` : ""}</h1>
         {status?.connected && (
           <div className="flex gap-2">
-            <a className="btn" href="https://mail.google.com/mail/u/0/#inbox?compose=new" target="_blank" rel="noopener noreferrer">✉️ Scrivi</a>
+            <a className="btn" href="https://mail.google.com/mail/u/0/#inbox?compose=new" target="_blank" rel="noopener noreferrer"><PenLine size={16} /> Scrivi</a>
             <button className="btn" onClick={() => load()} disabled={loading}>{loading ? "Aggiorno…" : "Aggiorna"}</button>
           </div>
         )}
@@ -113,7 +114,7 @@ export default function MailPage() {
                     <h2 className="text-[1.3em] font-semibold">{open.subject}</h2>
                     <div className="text-[0.9em] text-muted">Da: {open.from}</div>
                     <div className="text-[0.9em] text-muted">{fmtDate(open.date)}</div>
-                    {open.attachments.length > 0 && <div className="text-[0.9em]">📎 {open.attachments.join(", ")}</div>}
+                    {open.attachments.length > 0 && <div className="flex items-center gap-1.5 text-[0.9em]"><Paperclip size={14} /> {open.attachments.join(", ")}</div>}
                     <div className="mt-2 flex gap-2">
                       <a className="btn py-1" href={`https://mail.google.com/mail/u/0/#inbox/${open.id}`} target="_blank" rel="noopener noreferrer">Rispondi in Gmail</a>
                     </div>

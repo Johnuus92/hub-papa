@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Eraser, Lightbulb } from "lucide-react";
+import { Eraser, Lightbulb, Timer } from "lucide-react";
 import { dayNumber, pointsByTime } from "@/lib/games/daily";
 import { PEERS, sudokuOfDay } from "@/lib/games/sudoku";
 import { fmtTime, nowMs, useElapsed, useGame } from "@/lib/games/useGame";
@@ -72,7 +72,7 @@ export default function Sudoku() {
       game="sudoku"
       day={day}
       result={result}
-      extra={<div className="rounded-full bg-hover px-4 py-1.5 text-[1.1em] font-semibold tabular-nums" aria-label="Tempo">⏱ {fmtTime(result?.seconds ?? elapsed)} · {sdk.level}</div>}
+      extra={<div className="rounded-full bg-hover px-4 py-1.5 text-[1.1em] font-semibold tabular-nums" aria-label="Tempo"><Timer size={16} className="mr-1.5 inline align-[-2px]" />{fmtTime(result?.seconds ?? elapsed)} · {sdk.level}</div>}
       aside={
         <section className="card text-[0.92em]">
           <h2 className="mb-2 font-semibold">Come si gioca</h2>

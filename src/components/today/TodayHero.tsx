@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Plus, RefreshCw, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, Package, Plus, RefreshCw, Sparkles } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { iso, todayIso } from "@/lib/work";
 import { apiFetch } from "@/lib/apiFetch";
@@ -140,7 +140,7 @@ export default function TodayHero() {
 
         {isToday && parcels.length > 0 && (
           <Link href="/spedizioni" className="flex items-center gap-2 self-start rounded-full bg-accent/10 px-4 py-1.5 font-medium text-accent hover:bg-accent/15">
-            📦 {parcels.length === 1 ? `${parcels[0].merchant}: ${effectiveStatus(parcels[0]).status === "ritiro" ? "pacco pronto per il ritiro" : "pacco in consegna oggi"}` : `${parcels.length} pacchi in consegna o da ritirare`}
+            <Package size={16} aria-hidden /> {parcels.length === 1 ? `${parcels[0].merchant}: ${effectiveStatus(parcels[0]).status === "ritiro" ? "pacco pronto per il ritiro" : "pacco in consegna oggi"}` : `${parcels.length} pacchi in consegna o da ritirare`}
           </Link>
         )}
 

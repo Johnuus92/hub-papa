@@ -1,3 +1,4 @@
+import { Compass, Grid3x3, Music, PencilLine, Type, type LucideIcon } from "lucide-react";
 import type { GameId } from "../types";
 
 /** Giorno di oggi in Italia (i giochi cambiano a mezzanotte, ora di Roma). */
@@ -51,12 +52,12 @@ export function pickOfDay<T>(list: T[], game: GameId, day: string): T {
   return list[order[((n % list.length) + list.length) % list.length]];
 }
 
-export const GAMES: Record<GameId, { title: string; icon: string; desc: string; max: string }> = {
-  parola: { title: "Parola del giorno", icon: "🔤", desc: "Indovina la parola di 5 o 6 lettere in 6 tentativi.", max: "6 tentativi" },
-  sudoku: { title: "Sudoku", icon: "🔢", desc: "Un sudoku nuovo ogni giorno: facile a inizio settimana, difficile nel weekend.", max: "a tempo" },
-  cruciverba: { title: "Cruciverba del giorno", icon: "✏️", desc: "Un cruciverba con definizioni in italiano: più ricco e difficile verso il weekend.", max: "a tempo" },
-  dove: { title: "Dove e quando", icon: "🧭", desc: "Cinque foto storiche: indovina sulla mappa dove sono state scattate e in che anno.", max: "5 foto" },
-  canzone: { title: "Indovina la canzone", icon: "🎵", desc: "Ascolta l'inizio di una canzone famosa: ogni tentativo ne sblocchi un pezzo in più.", max: "6 tentativi" },
+export const GAMES: Record<GameId, { title: string; icon: LucideIcon; desc: string; max: string }> = {
+  parola: { title: "Parola del giorno", icon: Type, desc: "Indovina la parola di 5 o 6 lettere in 6 tentativi.", max: "6 tentativi" },
+  sudoku: { title: "Sudoku", icon: Grid3x3, desc: "Un sudoku nuovo ogni giorno: facile a inizio settimana, difficile nel weekend.", max: "a tempo" },
+  cruciverba: { title: "Cruciverba del giorno", icon: PencilLine, desc: "Un cruciverba con definizioni in italiano: più ricco e difficile verso il weekend.", max: "a tempo" },
+  dove: { title: "Dove e quando", icon: Compass, desc: "Cinque foto storiche: indovina sulla mappa dove sono state scattate e in che anno.", max: "5 foto" },
+  canzone: { title: "Indovina la canzone", icon: Music, desc: "Ascolta l'inizio di una canzone famosa: ogni tentativo ne sblocchi un pezzo in più.", max: "6 tentativi" },
 };
 export const GAME_IDS = Object.keys(GAMES) as GameId[];
 

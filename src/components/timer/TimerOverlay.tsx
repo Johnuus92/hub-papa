@@ -57,7 +57,7 @@ export function TimerButton() {
   const active = running(s);
   const now = useNow(active, 1000);
   const r = remaining(s, now);
-  const text = s.pomo.endAt ? `🍅 ${fmtClock(r.pomo)}` : s.timer.endAt ? fmtClock(r.timer) : s.stop.startAt ? fmtClock(r.stop) : s.timer.ringing ? "Tempo!" : "";
+  const text = s.pomo.endAt ? fmtClock(r.pomo) : s.timer.endAt ? fmtClock(r.timer) : s.stop.startAt ? fmtClock(r.stop) : s.timer.ringing ? "Tempo!" : "";
   return (
     <button
       onClick={toggleTimer}
@@ -107,7 +107,7 @@ export default function TimerOverlay() {
       <div className="flex gap-1 border-b border-line p-2" role="tablist">
         {(["timer", "pomodoro", "cronometro"] as TimerMode[]).map((m) => (
           <button key={m} role="tab" aria-selected={s.mode === m} onClick={() => mode(m)} className={`flex-1 rounded-lg px-2 py-1.5 text-[0.9em] ${s.mode === m ? "bg-hover font-semibold" : "text-muted hover:bg-hover"}`}>
-            {m === "pomodoro" ? "🍅 Pomodoro" : m === "timer" ? "Conto alla rovescia" : "Cronometro"}
+            {m === "pomodoro" ? "Pomodoro" : m === "timer" ? "Conto alla rovescia" : "Cronometro"}
           </button>
         ))}
       </div>
@@ -147,7 +147,7 @@ function CountdownPanel({ s, left, onStart }: { s: TimerState; left: number; onS
   return (
     <div className="flex flex-col gap-3">
       <Big ms={left} total={t.duration} />
-      {t.ringing && <p className="rounded-lg bg-accent/15 p-2 text-center font-semibold">⏰ Tempo scaduto{t.label ? `: ${t.label}` : ""}</p>}
+      {t.ringing && <p className="rounded-lg bg-accent/15 p-2 text-center font-semibold">Tempo scaduto{t.label ? `: ${t.label}` : ""}</p>}
       <div className="flex justify-center gap-2">
         {t.endAt ? <button className="btn btn-primary" onClick={pause}><Pause size={16} /> Pausa</button> : <button className="btn btn-primary" onClick={start}><Play size={16} /> {left > 0 && left < t.duration ? "Riprendi" : "Avvia"}</button>}
         <button className="btn" onClick={() => set(t.duration)}><RotateCcw size={16} /> Azzera</button>
@@ -200,7 +200,7 @@ function PomodoroPanel({ s, left, onStart }: { s: TimerState; left: number; onSt
         <button className="btn" onClick={skip} title="Passa alla fase successiva"><SkipForward size={16} /> Salta</button>
         <button className="btn" onClick={reset} title="Ricomincia dal primo giro"><RotateCcw size={16} /></button>
       </div>
-      <p className="text-center text-[0.9em]">Oggi: {doneToday ? "🍅".repeat(Math.min(doneToday, 12)) : "nessun pomodoro ancora"}{doneToday > 12 ? ` (${doneToday})` : ""}</p>
+      <p className="text-center text-[0.9em]">Oggi: {doneToday ? `${doneToday} ${doneToday === 1 ? "pomodoro" : "pomodori"}` : "nessun pomodoro ancora"}</p>
       <details className="rounded-xl border border-line p-3 text-[0.9em]">
         <summary className="cursor-pointer font-medium">Impostazioni</summary>
         <div className="mt-2 grid grid-cols-3 gap-2">

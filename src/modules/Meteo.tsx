@@ -1,22 +1,23 @@
 "use client";
 
+import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Droplets, Snowflake, Sun, Thermometer, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useHub } from "@/lib/store";
 
 // Codici meteo WMO → descrizione e icona
-const WMO: Record<number, [string, string]> = {
-  0: ["Sereno", "☀️"], 1: ["Prevalentemente sereno", "🌤️"], 2: ["Parzialmente nuvoloso", "⛅"], 3: ["Coperto", "☁️"],
-  45: ["Nebbia", "🌫️"], 48: ["Nebbia con brina", "🌫️"],
-  51: ["Pioviggine leggera", "🌦️"], 53: ["Pioviggine", "🌦️"], 55: ["Pioviggine intensa", "🌧️"],
-  56: ["Pioviggine gelata", "🌧️"], 57: ["Pioviggine gelata", "🌧️"],
-  61: ["Pioggia debole", "🌦️"], 63: ["Pioggia", "🌧️"], 65: ["Pioggia forte", "🌧️"],
-  66: ["Pioggia gelata", "🌧️"], 67: ["Pioggia gelata", "🌧️"],
-  71: ["Neve debole", "🌨️"], 73: ["Neve", "🌨️"], 75: ["Neve forte", "❄️"], 77: ["Nevischio", "🌨️"],
-  80: ["Rovesci", "🌦️"], 81: ["Rovesci", "🌧️"], 82: ["Rovesci forti", "⛈️"],
-  85: ["Rovesci di neve", "🌨️"], 86: ["Rovesci di neve", "❄️"],
-  95: ["Temporale", "⛈️"], 96: ["Temporale con grandine", "⛈️"], 99: ["Temporale con grandine", "⛈️"],
+const WMO: Record<number, [string, LucideIcon]> = {
+  0: ["Sereno", Sun], 1: ["Prevalentemente sereno", CloudSun], 2: ["Parzialmente nuvoloso", CloudSun], 3: ["Coperto", Cloud],
+  45: ["Nebbia", CloudFog], 48: ["Nebbia con brina", CloudFog],
+  51: ["Pioviggine leggera", CloudDrizzle], 53: ["Pioviggine", CloudDrizzle], 55: ["Pioviggine intensa", CloudRain],
+  56: ["Pioviggine gelata", CloudRain], 57: ["Pioviggine gelata", CloudRain],
+  61: ["Pioggia debole", CloudDrizzle], 63: ["Pioggia", CloudRain], 65: ["Pioggia forte", CloudRain],
+  66: ["Pioggia gelata", CloudRain], 67: ["Pioggia gelata", CloudRain],
+  71: ["Neve debole", CloudSnow], 73: ["Neve", CloudSnow], 75: ["Neve forte", Snowflake], 77: ["Nevischio", CloudSnow],
+  80: ["Rovesci", CloudDrizzle], 81: ["Rovesci", CloudRain], 82: ["Rovesci forti", CloudLightning],
+  85: ["Rovesci di neve", CloudSnow], 86: ["Rovesci di neve", Snowflake],
+  95: ["Temporale", CloudLightning], 96: ["Temporale con grandine", CloudLightning], 99: ["Temporale con grandine", CloudLightning],
 };
-const wmo = (c: number) => WMO[c] ?? ["", "🌡️"];
+const wmo = (c: number) => WMO[c] ?? ["", Thermometer];
 
 interface Forecast {
   current: { temperature_2m: number; apparent_temperature: number; relative_humidity_2m: number; wind_speed_10m: number; weather_code: number };
@@ -103,7 +104,7 @@ export default function Meteo() {
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
       <div className="flex items-center gap-4">
-        <span className="text-[3em] leading-none" aria-hidden>{icon}</span>
+        {(() => { const I = icon; return <I size={52} strokeWidth={1.5} className="text-accent" aria-hidden />; })()}
         <div>
           <div className="text-[2em] font-semibold leading-none tabular-nums">{Math.round(data.current.temperature_2m)}°</div>
           <div>{desc} · {city.name}</div>
@@ -119,9 +120,9 @@ export default function Meteo() {
           return (
             <li key={t} className="rounded-lg border border-line px-2 py-2 text-center" title={d}>
               <div className="text-[0.85em] capitalize text-muted">{day(t, i)}</div>
-              <div className="text-[1.5em]" aria-hidden>{ic}</div>
+              <div className="my-1 flex justify-center text-muted" aria-hidden>{(() => { const I = ic; return <I size={26} strokeWidth={1.6} />; })()}</div>
               <div className="tabular-nums"><strong>{Math.round(data.daily.temperature_2m_max[i])}°</strong> <span className="text-muted">{Math.round(data.daily.temperature_2m_min[i])}°</span></div>
-              <div className="text-[0.75em] text-muted">💧 {data.daily.precipitation_probability_max[i] ?? 0}%</div>
+              <div className="flex items-center justify-center gap-0.5 text-[0.75em] text-muted"><Droplets size={11} /> {data.daily.precipitation_probability_max[i] ?? 0}%</div>
               <span className="sr-only">{d}</span>
             </li>
           );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Trophy } from "lucide-react";
+import { ChevronLeft, ChevronRight, Medal, Trophy } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { addDaysIso, GAME_IDS, GAMES, gameDay, weekStart } from "@/lib/games/daily";
@@ -91,7 +91,7 @@ export default function GamesPage() {
           const r = today ? state.games.results[`${g}:${today}`] : null;
           return (
             <Link key={g} href={`/giochi/${g}`} className="card flex flex-col gap-2 transition hover:-translate-y-0.5 hover:shadow-md">
-              <div className="text-[2.2em] leading-none">{GAMES[g].icon}</div>
+              {(() => { const I = GAMES[g].icon; return <I size={34} className="text-primary" aria-hidden />; })()}
               <div className="text-[1.15em] font-semibold">{GAMES[g].title}</div>
               <p className="flex-1 text-[0.9em] text-muted">{GAMES[g].desc}</p>
               {r ? (
@@ -126,7 +126,7 @@ export default function GamesPage() {
                 <tr>
                   <th className="py-2 pr-3 font-medium">#</th>
                   <th className="py-2 pr-3 font-medium">Giocatore</th>
-                  {GAME_IDS.map((g) => <th key={g} className="px-2 py-2 text-center font-medium" title={GAMES[g].title}>{GAMES[g].icon}</th>)}
+                  {GAME_IDS.map((g) => <th key={g} className="px-2 py-2 text-center font-medium" title={GAMES[g].title}>{(() => { const I = GAMES[g].icon; return <I size={16} className="mx-auto" aria-label={GAMES[g].title} />; })()}</th>)}
                   <th className="px-2 py-2 text-center font-medium">Partite</th>
                   <th className="py-2 pl-2 text-right font-medium">Totale</th>
                 </tr>
@@ -134,7 +134,7 @@ export default function GamesPage() {
               <tbody>
                 {board.map((b, i) => (
                   <tr key={i} className={`border-t border-line ${b.me ? "bg-primary/10 font-semibold" : ""}`}>
-                    <td className="py-2 pr-3">{["🥇", "🥈", "🥉"][i] ?? i + 1}</td>
+                    <td className="py-2 pr-3">{i < 3 ? <Medal size={18} className={["text-amber-500", "text-slate-400", "text-orange-700"][i]} aria-label={`${i + 1}°`} /> : i + 1}</td>
                     <td className="py-2 pr-3">{b.name}{b.me && " (tu)"}</td>
                     {GAME_IDS.map((g) => <td key={g} className="px-2 py-2 text-center tabular-nums">{b.perGame[g] ?? "–"}</td>)}
                     <td className="px-2 py-2 text-center tabular-nums text-muted">{b.played}</td>
@@ -161,7 +161,7 @@ export default function GamesPage() {
             <tbody>
               {GAME_IDS.map((g) => (
                 <tr key={g} className="border-t border-line">
-                  <td className="py-2 text-left">{GAMES[g].icon} {GAMES[g].title}</td>
+                  <td className="py-2 text-left"><span className="inline-flex items-center gap-2">{(() => { const I = GAMES[g].icon; return <I size={15} className="text-muted" aria-hidden />; })()} {GAMES[g].title}</span></td>
                   {days.map((d) => {
                     const r = state.games.results[`${g}:${d}`];
                     return <td key={d} className="py-2 tabular-nums">{r ? <span className={r.solved ? "font-semibold text-primary" : "text-muted"}>{r.points}</span> : d <= today ? <span className="text-muted">·</span> : ""}</td>;

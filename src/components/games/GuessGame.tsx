@@ -1,5 +1,6 @@
 "use client";
 
+import { Lightbulb } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { normalizeAnswer } from "@/lib/games/daily";
 
@@ -54,7 +55,7 @@ export function Attempts({ guesses, correct }: { guesses: string[]; correct: (g:
 }
 
 export function Hint({ show, children }: { show: boolean; children: ReactNode }) {
-  return show ? <div className="rounded-xl bg-surface px-3 py-2 text-[0.95em]">💡 {children}</div> : null;
+  return show ? <div className="flex items-start gap-2 rounded-xl bg-surface px-3 py-2 text-[0.95em]"><Lightbulb size={16} className="mt-0.5 shrink-0 text-accent" /> <span>{children}</span></div> : null;
 }
 
 export const shareRow = (guesses: string[], correct: (g: string) => boolean) =>

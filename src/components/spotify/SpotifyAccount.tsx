@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { disconnectSpotify, spotifyMe, switchSpotifyAccount, useSpotify } from "@/lib/spotify";
 
@@ -14,9 +15,9 @@ export default function SpotifyAccount() {
   return (
     <div className="flex flex-wrap items-center gap-2 text-[0.92em]">
       <span>
-        ✅ Spotify: <b>{me?.name ?? "collegato"}</b>
+        <CircleCheck size={16} className="mr-1 inline align-[-3px] text-green-600" />Spotify: <b>{me?.name ?? "collegato"}</b>
         {me?.email ? ` (${me.email})` : ""}
-        {me && me.product !== "premium" ? " · ⚠ non Premium: solo anteprime" : ""}
+        {me && me.product !== "premium" ? " · non Premium: solo anteprime" : ""}
         {s.ready ? " · lettore pronto" : ""}
       </span>
       <button className="btn py-1" onClick={() => switchSpotifyAccount()}>Cambia account</button>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Repeat } from "lucide-react";
+import { AlarmClock, CalendarClock, Headphones, Landmark, type LucideIcon, Repeat, SquarePlay, TriangleAlert, Wallet } from "lucide-react";
 import { useState } from "react";
 import { useHub } from "@/lib/store";
 import { formatEur } from "@/lib/budget";
@@ -12,7 +12,7 @@ import DeadlineForm, { REPEATS } from "./DeadlineForm";
 import CasaFisco from "./CasaFisco";
 import { completeTask } from "@/lib/work";
 
-const ICON: Record<AgendaItem["source"], string> = { scadenza: "📅", budget: "💶", cedola: "🏦", promemoria: "⏰" };
+const ICON: Record<AgendaItem["source"], LucideIcon> = { scadenza: CalendarClock, budget: Wallet, cedola: Landmark, promemoria: AlarmClock };
 
 function when(date: string, time: string) {
   const d = parseIso(date);
@@ -86,11 +86,11 @@ export default function NotificationsPage() {
           {groups.map((g) =>
             g.items.length === 0 ? null : (
               <section key={g.title} className="card">
-                <h2 className={`mb-2 font-semibold ${g.title === "Scaduti" ? "text-critical" : ""}`}>{g.title === "Scaduti" && "⚠ "}{g.title}</h2>
+                <h2 className={`mb-2 font-semibold ${g.title === "Scaduti" ? "text-critical" : ""}`}>{g.title === "Scaduti" && <TriangleAlert size={16} className="mr-1 inline align-[-2px]" />}{g.title}</h2>
                 <ul className="flex flex-col divide-y divide-line">
                   {g.items.map((it) => (
                     <li key={it.key} className={`flex items-start gap-3 py-2 ${it.done ? "opacity-60" : ""}`}>
-                      <span className="text-[1.3em]" aria-hidden>{ICON[it.source]}</span>
+                      {(() => { const I = ICON[it.source]; return <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-hover text-muted"><I size={17} aria-hidden /></span>; })()}
                       <div className="min-w-0 flex-1">
                         <div className={`font-medium ${it.done ? "line-through" : ""}`}>
                           {it.title}
@@ -119,7 +119,7 @@ export default function NotificationsPage() {
               <ul className="flex flex-col divide-y divide-line">
                 {media.map((m) => (
                   <li key={m.key} className="flex items-center gap-3 py-2">
-                    <span aria-hidden>{m.kind === "video" ? "▶️" : "🎧"}</span>
+                    {m.kind === "video" ? <SquarePlay size={18} className="text-muted" aria-hidden /> : <Headphones size={18} className="text-muted" aria-hidden />}
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{m.title}</div>
                       <div className="text-[0.85em] text-muted">{m.who} · {timeAgo(m.date)}</div>

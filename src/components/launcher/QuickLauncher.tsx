@@ -2,9 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Calculator, CalendarPlus, FileText, Globe, Newspaper, Search, TrendingUp, PlaySquare, ShoppingCart, SquareCheckBig, StickyNote, Timer, UserPlus, Wallet, type LucideIcon,
-} from "lucide-react";
+import { Calculator, CalendarDays, CalendarPlus, Clock, Euro, FileText, Globe, type LucideIcon, MapPin, Newspaper, PlaySquare, Search, ShoppingCart, SquareCheckBig, StickyNote, Timer, TrendingUp, User, UserPlus, Wallet } from "lucide-react";
 import { toggleCalculator } from "@/components/calc/CalcOverlay";
 import { toggleTimer } from "@/components/timer/TimerOverlay";
 import { parseQuick, type Quick, type QuickKind, type SegType } from "@/lib/quick";
@@ -160,13 +158,13 @@ export default function QuickLauncher() {
           {(parsed.kind || parsed.date || parsed.time || parsed.amount != null || parsed.people.length > 0 || parsed.place) && (
             <div className="flex flex-wrap items-center gap-2 border-b border-frame-line px-4 py-2 text-[0.85em]">
               {parsed.title && <span className="mr-1 min-w-0 truncate font-semibold">«{parsed.title}»</span>}
-              {parsed.date && <Chip type="data">📅 {fmtDate(parsed.date)}{parsed.endDate ? ` → ${fmtDate(parsed.endDate)}` : ""}</Chip>}
+              {parsed.date && <Chip type="data"><CalendarDays size={13} className="mr-1 inline align-[-2px]" />{fmtDate(parsed.date)}{parsed.endDate ? ` → ${fmtDate(parsed.endDate)}` : ""}</Chip>}
               {!parsed.date && parsed.endDate && <Chip type="fine">fino a {fmtDate(parsed.endDate)}</Chip>}
-              {parsed.time && <Chip type="ora">🕒 {parsed.time}{parsed.endTime ? `–${parsed.endTime}` : ""}</Chip>}
+              {parsed.time && <Chip type="ora"><Clock size={13} className="mr-1 inline align-[-2px]" />{parsed.time}{parsed.endTime ? `–${parsed.endTime}` : ""}</Chip>}
               {!parsed.time && parsed.endTime && <Chip type="fine">fino alle {parsed.endTime}</Chip>}
-              {parsed.place && <Chip type="luogo">📍 {parsed.place}</Chip>}
-              {parsed.people.map((x) => <Chip key={x.user_id} type="persona">👤 {x.name}</Chip>)}
-              {parsed.amount != null && <Chip type="importo">💶 {parsed.amount.toLocaleString("it-IT", { style: "currency", currency: "EUR" })}</Chip>}
+              {parsed.place && <Chip type="luogo"><MapPin size={13} className="mr-1 inline align-[-2px]" />{parsed.place}</Chip>}
+              {parsed.people.map((x) => <Chip key={x.user_id} type="persona"><User size={13} className="mr-1 inline align-[-2px]" />{x.name}</Chip>)}
+              {parsed.amount != null && <Chip type="importo"><Euro size={13} className="mr-1 inline align-[-2px]" />{parsed.amount.toLocaleString("it-IT", { style: "currency", currency: "EUR" })}</Chip>}
             </div>
           )}
           <ul className="max-h-[50vh] overflow-y-auto py-2" role="listbox">

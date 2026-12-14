@@ -16,6 +16,7 @@ import { json } from "./useSport";
 import { Tables } from "./StandingsTab";
 import { EventMark, Face, Rating } from "./match/bits";
 import Momentum from "./match/Momentum";
+import { sceneFor } from "./match/Replay3D";
 import { themeOf } from "./theme";
 import Pitch from "./match/Pitch";
 import Stats from "./match/Stats";
@@ -218,7 +219,7 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
                 {live && <LiveDot />}
                 {m.state === "pre" ? `Inizio ${m.status}` : m.status}
               </span>
-              {m.momentum.length > 1 && (
+              {(m.momentum.length > 1 || (us && !!sceneFor(m, us))) && (
                 <button className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[0.8em] font-semibold hover:bg-white/20" onClick={() => (setTab("partita"), setShow3d(true))}>
                   ↻ Replay 3D
                 </button>
@@ -277,7 +278,7 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
       {tab === "partita" && us && (
         <>
           {!!m.highlights?.length && <Highlights list={m.highlights} />}
-          <UsSummary m={m} us={us} onTab={setTab} />
+          <UsSummary m={m} us={us} onTab={setTab} show3d={show3d} set3d={setShow3d} />
         </>
       )}
       {tab === "tabellino" && us && <BoxScore m={m} us={us} />}

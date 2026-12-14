@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Pause, Play } from "lucide-react";
+import { Mic, Music, Pause, Play } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { usePlayer } from "@/lib/player";
 import { apiFetch } from "@/lib/apiFetch";
@@ -90,10 +90,10 @@ export default function LiveRadios({ max = 6 }: { max?: number }) {
                   <span className="block truncate font-medium">{s.name}</span>
                   <span className="line-clamp-2 text-[0.85em] text-muted">
                     {n?.title ? (
-                      <>🎵 {n.title}</>
+                      <><Music size={12} className="mr-1 inline align-[-1px]" />{n.title}</>
                     ) : n?.program ? (
                       <>
-                        🎙️ <span className="font-medium text-foreground">{n.program}</span>
+                        <Mic size={12} className="mr-1 inline align-[-1px]" /><span className="font-medium text-foreground">{n.program}</span>
                         {n.host ? ` con ${n.host}` : ""}
                       </>
                     ) : n?.show ? (
@@ -106,7 +106,7 @@ export default function LiveRadios({ max = 6 }: { max?: number }) {
                   </span>
                   {n?.program && (n.since || n.next || n.title) && (
                     <span className="block truncate text-[0.78em] text-muted">
-                      {n.title ? `🎙️ ${n.program} · ` : ""}
+                      {n.title ? `${n.program} · ` : ""}
                       {n.since ? `dalle ${n.since.replace(/^0/, "")}` : ""}
                       {n.next ? `${n.since ? " · " : ""}poi ${n.next.replace(/^0/, "")}` : ""}
                     </span>
