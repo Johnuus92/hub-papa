@@ -77,7 +77,7 @@ function Shell({ children }: { children: ReactNode }) {
   const avatar = state.settings.avatar || (user?.user_metadata?.avatar_url as string | undefined);
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-frame text-frame-fg">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-frame text-frame-fg">
       <header className="flex h-14 shrink-0 items-center gap-3 px-3">
         <div className={`flex shrink-0 items-center gap-2 ${sidebar ? "lg:w-[236px]" : ""}`}>
           <button
@@ -121,14 +121,14 @@ function Shell({ children }: { children: ReactNode }) {
       <div className="flex min-h-0 flex-1">
         {mobileOpen && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setMobileOpen(false)} />}
         <aside
-          className={`z-40 w-[248px] shrink-0 overflow-y-auto px-3 pb-4 ${
+          className={`z-40 w-[248px] shrink-0 overflow-y-auto overscroll-contain px-3 pb-4 ${
             mobileOpen ? "fixed bottom-0 left-0 top-14 bg-frame" : "hidden"
           } ${sidebar ? "lg:static lg:block" : "lg:hidden"}`}
           aria-label="Sezioni"
         >
           {ready && <SideNav path={path} />}
         </aside>
-        <main id="contenuto" className={`mb-2 mr-2 min-w-0 flex-1 overflow-y-auto rounded-2xl bg-background text-foreground ${sidebar ? "ml-2 lg:ml-0" : "ml-2"}`}>
+        <main id="contenuto" className={`relative mb-2 mr-2 min-w-0 flex-1 overflow-y-auto overscroll-contain rounded-2xl bg-background text-foreground ${sidebar ? "ml-2 lg:ml-0" : "ml-2"}`}>
           <div className={item ? "pb-80" : undefined}>{ready ? children : null}</div>
         </main>
       </div>

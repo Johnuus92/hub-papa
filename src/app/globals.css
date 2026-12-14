@@ -70,6 +70,11 @@
   --font-mono: var(--font-geist-mono);
 }
 
+html,
+body {
+  overscroll-behavior: none; /* niente effetto elastico oltre la fine della pagina */
+}
+
 body {
   background: var(--frame);
   color: var(--foreground);
