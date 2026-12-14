@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type PlayerItem =
   | { kind: "youtube"; videoId: string; title: string; subtitle?: string }
@@ -38,11 +38,32 @@ interface PlayerCtx {
 }
 
 const Ctx = createContext<PlayerCtx | null>(null);
+const KEY = "hub:lettore";
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const [item, setItem] = useState<PlayerItem | null>(null);
-  const play = useCallback((i: PlayerItem) => setItem(i), []);
-  const close = useCallback(() => setItem(null), []);
+  // se la pagina si ricarica da sola (per esempio dopo un aggiornamento del sito) il lettore riparte da dove era
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as PlayerItem | null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- ripristino dopo il ricaricamento
+      if (saved) setItem(saved);
+    } catch {
+      /* niente da ripristinare */
+    }
+  }, []);
+  const play = useCallback((i: PlayerItem) => {
+    setItem(i);
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify(i));
+    } catch {
+      /* spazio pieno */
+    }
+  }, []);
+  const close = useCallback(() => {
+    setItem(null);
+    sessionStorage.removeItem(KEY);
+  }, []);
   return <Ctx.Provider value={{ item, play, close }}>{children}</Ctx.Provider>;
 }
 

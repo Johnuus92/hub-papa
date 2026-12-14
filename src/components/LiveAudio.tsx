@@ -12,6 +12,7 @@ export default function LiveAudio({ url, alts }: { url: string; alts?: string[] 
   const list = [url, ...(alts ?? [])];
   const key = list.join("|");
   const [state, setState] = useState({ key, i: 0 });
+  const [blocked, setBlocked] = useState(false); // il browser non lascia partire l'audio da solo (dopo un ricaricamento)
   const i = state.key === key ? state.i : 0;
   const current = list[i];
   const failed = i >= list.length;
@@ -32,7 +33,7 @@ export default function LiveAudio({ url, alts }: { url: string; alts?: string[] 
         const h = new Hls();
         h.loadSource(current);
         h.attachMedia(el);
-        h.on(Hls.Events.MANIFEST_PARSED, () => void el.play().catch(() => {}));
+        h.on(Hls.Events.MANIFEST_PARSED, () => void el.play().then(() => setBlocked(false)).catch((e: Error) => e.name === "NotAllowedError" && setBlocked(true)));
         h.on(Hls.Events.ERROR, (_e, d) => {
           if (d.fatal) next();
         });
@@ -40,7 +41,7 @@ export default function LiveAudio({ url, alts }: { url: string; alts?: string[] 
       });
     } else {
       el.src = current;
-      void el.play().catch(() => {});
+      void el.play().then(() => setBlocked(false)).catch((e: Error) => e.name === "NotAllowedError" && setBlocked(true));
     }
     return () => {
       gone = true;
@@ -55,11 +56,17 @@ export default function LiveAudio({ url, alts }: { url: string; alts?: string[] 
         ref={ref}
         controls
         className="w-full"
+        onPlay={() => setBlocked(false)}
         onError={() => {
           // con hls.js gli errori arrivano già da Hls.Events.ERROR
           if (!viaHlsJs.current) next();
         }}
       />
+      {blocked && !failed && (
+        <button className="btn btn-primary self-start py-1" onClick={() => void ref.current?.play().then(() => setBlocked(false)).catch(() => {})}>
+          ▶ Riprendi l&apos;ascolto
+        </button>
+      )}
       {failed && <p className="text-[0.85em] text-critical">Questa radio non si può ascoltare qui: nessuno dei suoi flussi risponde in modo sicuro (https), oppure è spenta.</p>}
     </>
   );
