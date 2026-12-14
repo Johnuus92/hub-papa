@@ -4,8 +4,11 @@ import { useState, type FormEvent } from "react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { getJson } from "@/lib/fetcher";
+import { CATALOG_SIZE } from "@/lib/news-catalog";
+import NewsCatalog from "./NewsCatalog";
 
-export default function SourceManager() {
+/** catalogOpen: elenco dei siti già aperto (configurazione guidata). */
+export default function SourceManager({ catalogOpen = false }: { catalogOpen?: boolean }) {
   const { state, update } = useHub();
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
@@ -42,8 +45,14 @@ export default function SourceManager() {
 
   return (
     <div className="flex flex-col gap-4">
+      <details open={catalogOpen} className="group rounded-xl border border-line p-3">
+        <summary className="cursor-pointer select-none font-medium">Scegli dall&apos;elenco dei siti più seguiti ({CATALOG_SIZE})</summary>
+        <div className="mt-3">
+          <NewsCatalog />
+        </div>
+      </details>
       <form onSubmit={add} className="flex flex-col gap-2">
-        <label htmlFor="src-url" className="font-medium">Aggiungi un sito di notizie</label>
+        <label htmlFor="src-url" className="font-medium">Oppure aggiungi un altro sito</label>
         <div className="flex flex-wrap gap-2">
           <input id="src-url" className="input min-w-64 flex-1" placeholder="Indirizzo del sito o del feed RSS, es. ilsole24ore.com" value={url} onChange={(e) => setUrl(e.target.value)} />
           <button className="btn btn-primary" disabled={busy}>{busy ? "Cerco il feed…" : "Aggiungi"}</button>

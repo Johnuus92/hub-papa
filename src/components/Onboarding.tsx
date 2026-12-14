@@ -93,8 +93,8 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
           )}
 
           {step === 2 && (
-            <Section intro="Incolla l'indirizzo dei siti di notizie che leggi di solito (per esempio investing.com, reuters.com, ilsole24ore.com). Le notizie in inglese verranno tradotte in italiano e potrai leggerle direttamente qui.">
-              <SourceManager />
+            <Section intro="Spunta i siti di notizie che ti interessano: li aggiungo io. Se ne manca uno puoi scriverne l'indirizzo sotto. Le notizie in inglese vengono tradotte in italiano e si leggono direttamente qui.">
+              <SourceManager catalogOpen />
             </Section>
           )}
 

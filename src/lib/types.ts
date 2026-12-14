@@ -102,6 +102,7 @@ export interface NewsSource {
   feedUrl: string;
   siteUrl: string;
   translate: boolean;
+  catalog?: string; // feed del catalogo da cui è stata scelta
 }
 
 export interface SavedNews {
