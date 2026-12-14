@@ -8,6 +8,7 @@ import { useHub } from "@/lib/store";
 import { iso, newTask, parseWhen, todayIso } from "@/lib/work";
 import { apiFetch } from "@/lib/apiFetch";
 import TaskRow from "@/components/tasks/TaskRow";
+import TopNews from "./TopNews";
 import { useCalendarEvents, type CalEvent } from "@/components/calendar/useEvents";
 import { openLauncher } from "@/components/launcher/QuickLauncher";
 import { useShipments } from "@/components/parcels/useShipments";
@@ -140,6 +141,8 @@ export default function TodayHero() {
         )}
 
         <AiSummary day={selected} isToday={isToday} events={dayEvents} tasks={dayTasks} overdue={isToday ? overdue : []} />
+
+        {isToday && <TopNews />}
 
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="card">
