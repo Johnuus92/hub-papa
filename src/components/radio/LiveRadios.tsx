@@ -10,9 +10,13 @@ import { countClick, playable } from "@/lib/radio";
 import type { RadioStation } from "@/lib/types";
 
 interface Now {
-  title?: string;
+  title?: string; // brano o programma dichiarato dal flusso
   station?: string;
-  show?: string;
+  show?: string; // descrizione del flusso
+  program?: string; // dal palinsesto
+  since?: string;
+  host?: string;
+  next?: string;
 }
 
 /** Radio preferite con ciò che stanno trasmettendo ora (titolo dal flusso, aggiornato ogni minuto). */
@@ -22,7 +26,7 @@ export default function LiveRadios({ max = 6 }: { max?: number }) {
   const favs = state.radio.favs.slice(0, max);
   // si chiede il titolo al flusso che si ascolta davvero (per Radio 24 quello ufficiale)
   const src = (s: RadioStation) => playable(s).url;
-  const key = favs.map(src).join("|");
+  const key = favs.map((f) => `${src(f)}\t${f.name}`).join("|");
   const [now, setNow] = useState<Record<string, Now>>({});
 
   useEffect(() => {
@@ -30,8 +34,8 @@ export default function LiveRadios({ max = 6 }: { max?: number }) {
     let dead = false;
     const run = () => {
       if (document.hidden) return;
-      for (const url of key.split("|"))
-        apiFetch(`/api/radio/now?url=${encodeURIComponent(url)}`)
+      for (const [url, name] of key.split("|").map((k) => k.split("\t")))
+        apiFetch(`/api/radio/now?url=${encodeURIComponent(url)}&name=${encodeURIComponent(name)}`)
           .then((r) => (r.ok ? (r.json() as Promise<Now>) : {}))
           .catch(() => ({}))
           .then((d) => !dead && setNow((s) => ({ ...s, [url]: s[url]?.title && !("title" in d) && !Object.keys(d).length ? s[url] : d })));
@@ -51,7 +55,7 @@ export default function LiveRadios({ max = 6 }: { max?: number }) {
     if (on) return close();
     const { url, alts } = playable(s);
     const n = now[src(s)];
-    play({ kind: "audio", url, alts, title: s.name, subtitle: n?.title ?? [s.country, s.tags?.split(",").slice(0, 2).join(", ")].filter(Boolean).join(" · "), artwork: s.favicon ?? null, live: true });
+    play({ kind: "audio", url, alts, title: s.name, subtitle: n?.title ?? n?.program ?? [s.country, s.tags?.split(",").slice(0, 2).join(", ")].filter(Boolean).join(" · "), artwork: s.favicon ?? null, live: true });
     countClick(s.id);
     update((st) => ({ ...st, radio: { ...st.radio, recent: [s, ...st.radio.recent.filter((r) => r.id !== s.id)].slice(0, 12) } }));
   };
@@ -85,8 +89,28 @@ export default function LiveRadios({ max = 6 }: { max?: number }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{s.name}</span>
                   <span className="line-clamp-2 text-[0.85em] text-muted">
-                    {n?.title ? <>🎵 {n.title}</> : n?.show ? n.show : loaded ? `In diretta${tags ? ` · ${tags}` : ""}` : "…"}
+                    {n?.title ? (
+                      <>🎵 {n.title}</>
+                    ) : n?.program ? (
+                      <>
+                        🎙️ <span className="font-medium text-foreground">{n.program}</span>
+                        {n.host ? ` con ${n.host}` : ""}
+                      </>
+                    ) : n?.show ? (
+                      n.show
+                    ) : loaded ? (
+                      `In diretta${tags ? ` · ${tags}` : ""}`
+                    ) : (
+                      "…"
+                    )}
                   </span>
+                  {n?.program && (n.since || n.next || n.title) && (
+                    <span className="block truncate text-[0.78em] text-muted">
+                      {n.title ? `🎙️ ${n.program} · ` : ""}
+                      {n.since ? `dalle ${n.since.replace(/^0/, "")}` : ""}
+                      {n.next ? `${n.since ? " · " : ""}poi ${n.next.replace(/^0/, "")}` : ""}
+                    </span>
+                  )}
                 </span>
                 {on && <span className="shrink-0 text-[0.8em] font-semibold text-primary">In ascolto</span>}
               </button>

@@ -5,6 +5,10 @@
  */
 export interface NowPlaying {
   title?: string; // brano o programma in onda
+  program?: string; // programma dal palinsesto pubblicato
+  since?: string; // inizio del programma (HH:MM)
+  host?: string; // conduttori
+  next?: string; // programma successivo
   station?: string; // nome dichiarato dal flusso
   show?: string; // descrizione del flusso (spesso il palinsesto o lo slogan)
 }
@@ -13,7 +17,7 @@ const PRIVATE = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169
 
 function clean(s: string | null | undefined) {
   const t = (s ?? "").replace(/\s+/g, " ").trim();
-  return t && !/^(-|unknown|n\/a|null|undefined)$/i.test(t) ? t.slice(0, 200) : undefined;
+  return t && !/^(-|unknown|n\/a|null|undefined|no ?desc(ription)?|no ?title|no ?name|untitled|stream|live|on ?air)$/i.test(t) ? t.slice(0, 200) : undefined;
 }
 
 async function readIcy(url: string): Promise<NowPlaying> {
