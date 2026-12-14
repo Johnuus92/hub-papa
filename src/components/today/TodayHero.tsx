@@ -49,9 +49,9 @@ function ruleSummary(dayLabel: string, events: CalEvent[], tasks: Task[], overdu
   if (habits.length) parts.push(`Non dimenticare ${habits.length === 1 ? "l'abitudine" : "le abitudini"}: ${habits.map((h) => h.title).join(", ")}.`);
   if (extra.spedizioni.length) parts.push(extra.spedizioni.length === 1 ? `Oggi arriva il pacco di ${extra.spedizioni[0].negozio}${extra.spedizioni[0].stato === "da ritirare" ? " (da ritirare)" : ""}.` : `Sono in arrivo ${extra.spedizioni.length} pacchi.`);
   const played = extra.sport.filter((x) => x.quando === "concluso");
-  const playing = extra.sport.filter((x) => x.quando === "oggi");
+  const playing = extra.sport.filter((x) => x.quando !== "concluso");
   if (played.length) parts.push(`Risultati: ${played.slice(0, 3).map((x) => `${x.partita} ${x.risultato}`).join(", ")}.`);
-  if (playing.length) parts.push(`Oggi giocano: ${playing.slice(0, 3).map((x) => `${x.partita}${x.ora ? ` alle ${x.ora}` : ""}`).join(", ")}.`);
+  if (playing.length) parts.push(`Oggi giocano: ${playing.slice(0, 3).map((x) => x.quando === "in corso" ? `${x.partita} (in corso, ${x.risultato ?? "0-0"})` : `${x.partita}${x.ora ? ` alle ${x.ora}` : ""}`).join(", ")}.`);
   if (extra.giochi) parts.push(`Giochi della settimana scorsa: ${extra.giochi.vincitore === "Tu" ? "hai vinto tu" : `ha vinto ${extra.giochi.vincitore}`} con ${extra.giochi.punti} punti${extra.giochi.tu && extra.giochi.vincitore !== "Tu" ? `, tu sei arrivato ${extra.giochi.tu}°` : ""}.`);
   if (!parts.length) parts.push(`Giornata libera: niente in programma ${dayLabel === "oggi" ? "per oggi" : "per questo giorno"}.`);
   return parts.join(" ");
@@ -256,6 +256,7 @@ interface Cached {
   day: string;
   hash: string;
   text: string;
+  at?: number; // quando è stato scritto
 }
 
 /** Riassunto della giornata: IA gratuita (Groq) se configurata, altrimenti a regole. */
@@ -307,7 +308,7 @@ function AiSummary({ day, isToday, events, tasks, overdue, parcels }: { day: str
       const r = await apiFetch("/api/ai/giornata", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day: payload }) });
       const d = (await r.json()) as { text?: string; error?: string };
       if (!r.ok || !d.text) throw new Error(d.error || "Nessuna risposta");
-      const c = { day, hash, text: d.text };
+      const c = { day, hash, text: d.text, at: Date.now() };
       setCache(c);
       localStorage.setItem(AI_CACHE, JSON.stringify(c));
     } catch (e) {
@@ -317,13 +318,23 @@ function AiSummary({ day, isToday, events, tasks, overdue, parcels }: { day: str
     }
   }
 
-  // una sola richiesta automatica al giorno (solo per oggi); poi si aggiorna a richiesta
+  const [tick, setTick] = useState(0);
   useEffect(() => {
-    if (!available || !isToday || !ctx.ready || busy || asked.current === day || (cache && cache.day === day)) return;
-    asked.current = day;
+    const t = setInterval(() => setTick((n) => n + 1), 5 * 60 * 1000);
+    return () => clearInterval(t);
+  }, []);
+  // richiesta automatica per oggi: la prima volta, e poi quando i dati cambiano (risultati, pacchi, attività…),
+  // al massimo ogni 20 minuti per non consumare la quota gratuita
+  useEffect(() => {
+    if (!available || !isToday || !ctx.ready || busy) return;
+    const fresh = cache && cache.day === day;
+    if (fresh && (cache.hash === hash || Date.now() - (cache.at ?? 0) < 20 * 60 * 1000)) return;
+    const key = `${day}|${hash}`;
+    if (asked.current === key) return;
+    asked.current = key;
     void generate();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- generate legge lo stato corrente
-  }, [available, isToday, day, cache, ctx.ready]);
+  }, [available, isToday, day, cache, ctx.ready, hash, tick]);
 
   const aiText = available && cache?.day === day ? cache.text : "";
   const stale = aiText && cache?.hash !== hash;

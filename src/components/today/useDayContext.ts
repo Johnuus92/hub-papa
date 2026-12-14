@@ -10,7 +10,7 @@ import type { Ev } from "@/lib/sportdata/model";
 export interface SportNote {
   squadra: string;
   partita: string; // «Inter - Milan»
-  quando: "oggi" | "concluso";
+  quando: "oggi" | "in corso" | "concluso";
   ora?: string;
   risultato?: string; // «2-1»
   esito?: "vinta" | "persa" | "pareggio";
@@ -33,7 +33,7 @@ const fmtShort = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("it
 function sportNote(e: Ev, team: { id: string; name: string }, day: string): SportNote | null {
   const d = new Date(e.date);
   const local = d.toLocaleDateString("en-CA");
-  const ago = Date.now() - d.getTime();
+  const yesterday = new Date(new Date(day + "T12:00:00").getTime() - 86400000).toLocaleDateString("en-CA");
   const norm = (x: string) => x.toLowerCase();
   const word = norm(team.name).split(" ").pop() ?? "";
   const isMe = (x: Ev["home"]) => x.id === team.id || norm(x.name) === norm(team.name) || (!!word && norm(x.name).includes(word));
@@ -43,10 +43,10 @@ function sportNote(e: Ev, team: { id: string; name: string }, day: string): Spor
   const partita = `${e.home.name} - ${e.away.name}`;
   if (e.state === "pre" || e.state === "in") {
     if (local !== day) return null;
-    return { squadra: team.name, partita, quando: "oggi", ora: d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) };
+    return { squadra: team.name, partita, quando: e.state === "in" ? "in corso" : "oggi", ora: d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }), ...(e.state === "in" && e.home.score != null ? { risultato: `${e.home.score}-${e.away.score}` } : {}) };
   }
-  // concluse nelle ultime 36 ore
-  if (ago < 0 || ago > 36 * 3600 * 1000 || mine.score == null || opp.score == null) return null;
+  // concluse oggi o ieri, non prima
+  if ((local !== day && local !== yesterday) || mine.score == null || opp.score == null) return null;
   const a = Number(mine.score), b = Number(opp.score);
   return { squadra: team.name, partita, quando: "concluso", risultato: `${e.home.score}-${e.away.score}`, esito: a > b ? "vinta" : a < b ? "persa" : "pareggio" };
 }

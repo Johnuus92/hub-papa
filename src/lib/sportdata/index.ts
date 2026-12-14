@@ -62,6 +62,17 @@ export async function dayEvents(sportKey: string, date: string): Promise<DayResu
   return { events: parts.flat().map((m) => espnEv(m, sportKey)), src: "e", note };
 }
 
+/** Stato aggiornato (punteggio, in corso, finita) di una partita ESPN dal tabellone del suo giorno. */
+export async function espnFresh(e: Ev): Promise<Ev> {
+  const [, league, id] = e.id.split(":");
+  if (!e.id.startsWith("e:") || !id) return e;
+  // il tabellone ESPN ragiona sul giorno di New York
+  const day = new Date(e.date).toLocaleDateString("en-CA", { timeZone: "America/New_York" }).replaceAll("-", "");
+  const list = await json<LiveMatch[]>(`/api/sport?op=scoreboard&league=${league}&date=${day}`).catch(() => [] as LiveMatch[]);
+  const m = list.find((x) => x.id === id);
+  return m ? espnEv(m, e.sport) : e;
+}
+
 export const espnSportKey = (league: string) => {
   const s = leagueOf(league)?.sport;
   return s === "basketball" ? "basket" : s === "football" ? "football-americano" : s === "hockey" ? "hockey" : s === "baseball" ? "baseball" : "calcio";

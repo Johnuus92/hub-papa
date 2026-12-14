@@ -3,10 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useHub } from "@/lib/store";
-import { loadTeamSummary as load, TEAM_TTL as TTL, type TeamSummary as Row } from "@/lib/sportdata/teamSummary";
+import { loadTeamSummary as load, type TeamSummary as Row } from "@/lib/sportdata/teamSummary";
 import { matchHref, teamHref } from "@/lib/sportdata/links";
 import type { Ev } from "@/lib/sportdata/model";
 import { Crest, LiveDot } from "@/components/sport/MatchRow";
+
+const sameDay = (iso: string, daysAgo: number) => new Date(iso).toDateString() === new Date(Date.now() - daysAgo * 86400000).toDateString();
+/** Si mostrano solo i risultati di oggi e di ieri. */
+const recent = (e: Ev) => sameDay(e.date, 0) || sameDay(e.date, 1);
 
 const when = (e: Ev) => {
   const d = new Date(e.date);
@@ -105,7 +109,7 @@ export default function Squadre() {
           .catch(() => !dead && setRows((s) => ({ ...s, [id]: "err" }))),
       );
     run();
-    const t = setInterval(run, TTL);
+    const t = setInterval(run, 60 * 1000); // la cache decide se rileggere davvero
     return () => {
       dead = true;
       clearInterval(t);
@@ -157,7 +161,7 @@ export default function Squadre() {
               )}
               {r && r !== "err" && (
                 <>
-                  {r.last && <Line e={r.last} team={t} label="Ultima" />}
+                  {r.last && recent(r.last) && <Line e={r.last} team={t} label={sameDay(r.last.date, 0) ? "Oggi" : "Ieri"} />}
                   {r.next && (
                     <Line
                       e={r.next}
@@ -167,7 +171,7 @@ export default function Squadre() {
                   )}
                   {!r.last && !r.next && (
                     <p className="px-1.5 text-[0.85em] text-muted">
-                      Nessuna partita in calendario.
+                      Nessuna partita ieri, oggi o in programma.
                     </p>
                   )}
                 </>
