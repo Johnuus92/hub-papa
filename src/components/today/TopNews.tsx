@@ -167,26 +167,30 @@ export default function TopNews() {
       </div>
       {busy && !ai && <p className="text-muted">L&apos;IA sta leggendo le notizie dal web…</p>}
       {!busy && !stories.length && <p className="text-muted">{loading ? "Carico le notizie…" : "Notizie dal web non disponibili in questo momento."}</p>}
-      <ol className="flex flex-col divide-y divide-line">
+      <ol className={open ? "grid gap-x-8 lg:grid-cols-2 [&>li]:border-b [&>li]:border-line" : "flex flex-col divide-y divide-line"}>
         {shown.map((s, i) => {
           // un link per testata
           const refs = s.refs.map((k) => links[k]).filter((r, k, all) => r && all.findIndex((x) => x?.source === r.source) === k);
           const sources = [...new Set(refs.map((r) => r.source))];
           return (
-            <li key={i} className={`flex gap-3 first:pt-0 last:pb-0 ${open ? "py-3" : "py-1.5"}`}>
+            <li key={i} className={`flex gap-3 ${open ? "py-3" : "py-1.5 first:pt-0 last:pb-0"}`}>
               <span className="mt-0.5 w-5 shrink-0 text-right font-bold tabular-nums text-muted">{i + 1}</span>
               <div className="min-w-0 flex-1">
                 <h3 className="font-semibold leading-snug">
                   {s.topic && <span className="mr-2 rounded-md bg-hover px-1.5 py-0.5 align-middle text-[0.7em] font-bold uppercase tracking-wide text-muted">{s.topic}</span>}
-                  {s.title}
+                  {refs[0] ? (
+                    <Link href={`/notizie/leggi?url=${encodeURIComponent(refs[0].link)}`} className="hover:underline">{s.title}</Link>
+                  ) : (
+                    s.title
+                  )}
                 </h3>
                 {open && s.text && <p className="mt-0.5 text-[0.95em] leading-relaxed text-muted">{s.text}</p>}
                 {open && refs.length > 0 && (
                   <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[0.82em]">
                     {refs.slice(0, 4).map((r) => (
-                      <a key={r.link} href={r.link} target="_blank" rel="noreferrer" className="text-primary hover:underline" title={r.title}>
+                      <Link key={r.link} href={`/notizie/leggi?url=${encodeURIComponent(r.link)}`} className="text-primary hover:underline" title={r.title}>
                         {r.source}
-                      </a>
+                      </Link>
                     ))}
                     {sources.length > 1 && <span className="text-muted">· ripresa da {sources.length} testate</span>}
                   </p>
@@ -209,7 +213,7 @@ export default function TopNews() {
           : available === false
             ? "Prima pagina di Google News. Con l'IA gratuita attiva le sceglie e riassume lei, vedi la guida «IA gratuita»."
             : "Prima pagina di Google News."}
-        {err && <span className="text-critical"> {err}</span>}{" "}
+        {err && <span className="text-amber-600" title={err}> L&apos;IA questa volta non ha risposto bene: riprova con il pulsante in alto.</span>}{" "}
         <Link href="/notizie" className="hover:underline">I tuoi giornali</Link>
       </p>
       )}

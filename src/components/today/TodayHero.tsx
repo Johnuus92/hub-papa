@@ -142,7 +142,34 @@ export default function TodayHero() {
 
         <AiSummary day={selected} isToday={isToday} events={dayEvents} tasks={dayTasks} overdue={isToday ? overdue : []} />
 
-        {isToday && <TopNews />}
+      </section>
+      {/* Inbox: cose senza data o rimaste indietro */}
+      <aside className="card flex flex-col gap-2 self-start">
+        <h2 className="flex items-center gap-2 text-[1.15em] font-semibold"><Inbox size={18} /> Da sistemare</h2>
+        <p className="text-[0.85em] text-muted">Cose senza data e attività rimaste indietro.</p>
+        <QuickAdd due={null} placeholder="Annota un'idea o una cosa da fare…" />
+        {overdue.length > 0 && <div className="mt-1 text-[0.8em] font-semibold uppercase tracking-wide text-critical">In ritardo</div>}
+        {overdue.map((t) => <TaskRow key={t.id} task={t} onOpen={() => router.push(`/attivita?id=${t.id}`)} />)}
+        {undated.length > 0 && <div className="mt-1 text-[0.8em] font-semibold uppercase tracking-wide text-muted">Senza data</div>}
+        {undated.slice(0, 12).map((t) => (
+          <div key={t.id} className="group relative">
+            <TaskRow task={t} onOpen={() => router.push(`/attivita?id=${t.id}`)} />
+            <button
+              className="absolute top-1.5 right-1 hidden rounded-full bg-background px-2 py-0.5 text-[0.75em] shadow-sm group-hover:block"
+              onClick={() => update((s) => ({ ...s, work: { ...s.work, tasks: s.work.tasks.map((x) => (x.id === t.id ? { ...x, due: selected } : x)) } }))}
+            >
+              {isToday ? "Fai oggi" : "Metti in questo giorno"}
+            </button>
+          </div>
+        ))}
+        {overdue.length + undated.length === 0 && <p className="py-4 text-center text-muted">Tutto in ordine ✨</p>}
+      </aside>
+      {isToday && (
+        <div className="min-w-0 xl:col-span-2">
+          <TopNews />
+        </div>
+      )}
+      <section className="flex min-w-0 flex-col gap-4 xl:col-span-2">
 
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="card">
@@ -176,27 +203,6 @@ export default function TodayHero() {
         </div>
       </section>
 
-      {/* Inbox: cose senza data o rimaste indietro */}
-      <aside className="card flex flex-col gap-2 self-start xl:sticky xl:top-0">
-        <h2 className="flex items-center gap-2 text-[1.15em] font-semibold"><Inbox size={18} /> Da sistemare</h2>
-        <p className="text-[0.85em] text-muted">Cose senza data e attività rimaste indietro.</p>
-        <QuickAdd due={null} placeholder="Annota un'idea o una cosa da fare…" />
-        {overdue.length > 0 && <div className="mt-1 text-[0.8em] font-semibold uppercase tracking-wide text-critical">In ritardo</div>}
-        {overdue.map((t) => <TaskRow key={t.id} task={t} onOpen={() => router.push(`/attivita?id=${t.id}`)} />)}
-        {undated.length > 0 && <div className="mt-1 text-[0.8em] font-semibold uppercase tracking-wide text-muted">Senza data</div>}
-        {undated.slice(0, 12).map((t) => (
-          <div key={t.id} className="group relative">
-            <TaskRow task={t} onOpen={() => router.push(`/attivita?id=${t.id}`)} />
-            <button
-              className="absolute top-1.5 right-1 hidden rounded-full bg-background px-2 py-0.5 text-[0.75em] shadow-sm group-hover:block"
-              onClick={() => update((s) => ({ ...s, work: { ...s.work, tasks: s.work.tasks.map((x) => (x.id === t.id ? { ...x, due: selected } : x)) } }))}
-            >
-              {isToday ? "Fai oggi" : "Metti in questo giorno"}
-            </button>
-          </div>
-        ))}
-        {overdue.length + undated.length === 0 && <p className="py-4 text-center text-muted">Tutto in ordine ✨</p>}
-      </aside>
     </div>
   );
 }

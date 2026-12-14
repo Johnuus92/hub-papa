@@ -9,7 +9,7 @@ const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
 export const aiAvailable = () => !!process.env.GROQ_API_KEY;
 
-export async function chat(system: string, user: string, maxTokens = 400): Promise<string> {
+export async function chat(system: string, user: string, maxTokens = 400, json = false): Promise<string> {
   const r = await fetch(ENDPOINT, {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}`, "Content-Type": "application/json" },
@@ -17,6 +17,7 @@ export async function chat(system: string, user: string, maxTokens = 400): Promi
       model: MODEL,
       temperature: 0.4,
       max_tokens: maxTokens,
+      ...(json ? { response_format: { type: "json_object" } } : {}),
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },

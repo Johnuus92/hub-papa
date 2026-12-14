@@ -5,7 +5,8 @@ import type { RadioStation } from "./types";
 /**
  * Radio Browser (radio-browser.info): archivio libero e gratuito di radio in streaming, senza chiave.
  * Si interroga dal browser; se un server non risponde si prova il successivo.
- * Si tengono solo i flussi https, perché il browser blocca l'audio http dentro una pagina https.
+ * Il browser blocca l'audio http dentro una pagina https: i flussi http si provano in https (molte radio
+ * rispondono a entrambi); se non va, il lettore lo dice.
  */
 const SERVERS = ["https://de1.api.radio-browser.info", "https://de2.api.radio-browser.info", "https://fi1.api.radio-browser.info", "https://all.api.radio-browser.info"];
 
@@ -27,7 +28,7 @@ async function rb(path: string): Promise<any> {
 const toStation = (x: any): RadioStation => ({
   id: String(x.stationuuid),
   name: String(x.name ?? "").trim() || "Radio",
-  url: String(x.url_resolved || x.url),
+  url: String(x.url_resolved || x.url).replace(/^http:\/\//i, "https://"),
   ...(x.favicon ? { favicon: String(x.favicon) } : {}),
   ...(x.country ? { country: String(x.country) } : {}),
   ...(x.tags ? { tags: String(x.tags) } : {}),
@@ -37,7 +38,7 @@ const toStation = (x: any): RadioStation => ({
 });
 
 export async function searchStations(q: { name?: string; tag?: string; country?: string; limit?: number }): Promise<RadioStation[]> {
-  const p = new URLSearchParams({ hidebroken: "true", order: "clickcount", reverse: "true", limit: String(q.limit ?? 60), is_https: "true" });
+  const p = new URLSearchParams({ hidebroken: "true", order: "clickcount", reverse: "true", limit: String(q.limit ?? 60) });
   if (q.name) p.set("name", q.name);
   if (q.tag) p.set("tag", q.tag);
   if (q.country) p.set("countrycode", q.country);
@@ -45,7 +46,6 @@ export async function searchStations(q: { name?: string; tag?: string; country?:
   const seen = new Set<string>();
   return list
     .map(toStation)
-    .filter((s) => s.url.startsWith("https://"))
     .filter((s) => {
       const k = s.name.toLowerCase().replace(/\s+/g, " ");
       if (seen.has(k)) return false;

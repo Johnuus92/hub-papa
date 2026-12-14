@@ -2,6 +2,7 @@ import "server-only";
 import { Readability } from "@mozilla/readability";
 import { parseHTML } from "linkedom";
 import { fetchText } from "./safe-fetch";
+import { isGoogleNews, resolveGoogleNews } from "./google-news";
 
 export type Block =
   | { t: "h" | "p" | "li" | "quote"; text: string }
@@ -114,6 +115,8 @@ export function extractArticle(html: string, url: string): Article {
 }
 
 export async function getArticle(raw: string): Promise<Article> {
+  // link di Google News: prima si trova l'indirizzo dell'articolo vero
+  if (isGoogleNews(raw)) raw = (await resolveGoogleNews(raw).catch(() => null)) ?? raw;
   const { text, url, contentType } = await fetchText(raw, "text/html,application/xhtml+xml");
   if (contentType && !/html|xml/i.test(contentType)) throw new Error("Il collegamento non porta a una pagina web");
   return extractArticle(text, url);

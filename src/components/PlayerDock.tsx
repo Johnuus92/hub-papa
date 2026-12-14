@@ -1,5 +1,7 @@
 "use client";
 
+import LiveAudio from "./LiveAudio";
+
 import { useEffect, useRef, useState } from "react";
 import { bookItem, usePlayer, type BookPlay } from "@/lib/player";
 import { useHub } from "@/lib/store";
@@ -118,6 +120,9 @@ export default function PlayerDock() {
               )}
               <div className="min-w-0 text-[0.9em] text-muted">{item.subtitle}</div>
             </div>
+            {item.live ? (
+              <LiveAudio url={item.url} />
+            ) : (
             <audio
               key={item.url}
               src={item.url}
@@ -134,6 +139,7 @@ export default function PlayerDock() {
               onPause={(e) => book && saveProgress(book, e.currentTarget.currentTime, true)}
               onEnded={() => book && goChapter(book, book.index + 1)}
             />
+            )}
             {book && (
               <div className="flex items-center gap-2 text-[0.9em]">
                 <button className="btn py-0.5" onClick={() => goChapter(book, book.index - 1)} disabled={book.index === 0} aria-label="Capitolo precedente">⏮</button>

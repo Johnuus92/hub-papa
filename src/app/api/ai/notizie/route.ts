@@ -23,9 +23,18 @@ export async function POST(req: Request) {
     const body = (await req.json()) as { items?: In[] };
     const list = (Array.isArray(body.items) ? body.items : []).slice(0, 80).map((x, i) => ({ n: i, titolo: String(x.t ?? "").slice(0, 200), sommario: String(x.s ?? "").slice(0, 220), testata: String(x.f ?? "").slice(0, 60) }));
     if (list.length < 3) return Response.json({ available: true, items: [] });
-    const text = await chat(SYSTEM, JSON.stringify(list), 1500);
-    const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
-    const d = JSON.parse(json) as { notizie?: { titolo?: string; sintesi?: string; tema?: string; articoli?: number[] }[] };
+    type Out = { notizie?: { titolo?: string; sintesi?: string; tema?: string; articoli?: number[] }[] };
+    // risposta in formato JSON garantito; se comunque non si legge, un secondo tentativo
+    let d: Out | null = null;
+    for (let attempt = 0; attempt < 2 && !d; attempt++) {
+      const text = await chat(SYSTEM, JSON.stringify(list), 2500, true);
+      try {
+        d = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as Out;
+      } catch {
+        d = null;
+      }
+    }
+    if (!d) throw new Error("L'IA ha risposto in modo illeggibile, riprova tra poco");
     const items = (d.notizie ?? [])
       .filter((x) => x.titolo)
       .slice(0, 8)

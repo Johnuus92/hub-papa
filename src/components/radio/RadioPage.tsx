@@ -148,7 +148,7 @@ export default function RadioPage() {
           {!err && !list && <p className="text-muted">Cerco le radio…</p>}
           {list && !list.length && <p className="text-muted">Nessuna radio trovata.</p>}
           {list && list.length > 0 && <ul className="grid gap-x-4 md:grid-cols-2">{list.map((s) => <StationRow key={s.id} s={s} />)}</ul>}
-          <p className="text-[0.8em] text-muted">Elenco da Radio Browser, archivio libero e gratuito. Sono mostrate solo le radio con flusso sicuro (https), le uniche che il browser lascia ascoltare.</p>
+          <p className="text-[0.8em] text-muted">Elenco da Radio Browser, archivio libero e gratuito. Se una radio non parte, probabilmente trasmette solo in modo non sicuro (http), che il browser non lascia ascoltare dentro l'hub.</p>
         </section>
       </div>
     </div>
