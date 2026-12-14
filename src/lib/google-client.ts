@@ -8,6 +8,7 @@ export interface GoogleStatus {
   connected: boolean;
   email: string | null;
   drive?: boolean; // permesso per la cartella «Hub personale» su Google Drive
+  youtube?: boolean; // permesso di leggere le iscrizioni YouTube
 }
 
 let cached: GoogleStatus | null = null;

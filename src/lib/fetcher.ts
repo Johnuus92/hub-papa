@@ -41,13 +41,20 @@ export function useMultiJson<T>(entries: { key: string; url: string }[], refresh
     const list = sig ? sig.split("\n").map((l) => { const [key, url] = l.split("|"); return { key, url }; }) : [];
     // eslint-disable-next-line react-hooks/set-state-in-effect -- avvio caricamento
     setState((s) => ({ ...s, loading: list.length > 0 }));
-    Promise.all(
-      list.map((e) =>
-        getJson<T>(e.url, refresh > 0)
-          .then((d) => ({ key: e.key, d, err: null as string | null }))
-          .catch((err: Error) => ({ key: e.key, d: null, err: err.message })),
-      ),
-    ).then((rs) => {
+    // al massimo 6 richieste insieme (con tante iscrizioni YouTube sarebbero centinaia)
+    const rs: { key: string; d: T | null; err: string | null }[] = [];
+    let next = 0;
+    const worker = async () => {
+      while (next < list.length) {
+        const e = list[next++];
+        rs.push(
+          await getJson<T>(e.url, refresh > 0)
+            .then((d) => ({ key: e.key, d, err: null as string | null }))
+            .catch((err: Error) => ({ key: e.key, d: null, err: err.message })),
+        );
+      }
+    };
+    Promise.all(Array.from({ length: Math.min(6, list.length) }, worker)).then(() => {
       if (cancelled) return;
       const results: Record<string, T> = {};
       const errors: Record<string, string> = {};

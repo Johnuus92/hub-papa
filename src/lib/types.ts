@@ -127,6 +127,7 @@ export interface YtChannel {
   channelId: string;
   title: string;
   thumb: string | null;
+  sub?: boolean; // importato dalle iscrizioni YouTube dell'account Google
 }
 
 export interface PodcastSub {
@@ -167,6 +168,7 @@ export interface MediaData {
   spotify: SpotifyItem[];
   lastVisit: number; // ultima apertura della pagina Media
   notifiedUntil: number; // ultime notifiche inviate fino a questa data
+  ytHidden?: string[]; // canali delle iscrizioni tolti a mano: non vanno reimportati
 }
 
 /** Pesi appresi dai clic: fonti e parole. */
@@ -352,6 +354,7 @@ export interface HubState {
     exportToken?: string; // link segreto per il backup automatico (Comandi Apple)
     holidays?: boolean; // festività italiane nel calendario e negli avvisi (predefinito: sì)
     holidayRemind?: number; // giorni di anticipo dell'avviso (predefinito 1)
+    ytImportedAt?: number; // ultima importazione automatica delle iscrizioni YouTube
   };
   updatedAt: number;
 }

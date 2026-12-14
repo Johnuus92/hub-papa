@@ -1,5 +1,7 @@
 "use client";
 
+import YouTubeImport from "@/components/media/YouTubeImport";
+
 import { Moon, Star, Sun } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useHub } from "@/lib/store";
@@ -278,13 +280,17 @@ export function ChannelAdder() {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="font-semibold">Canali YouTube</h3>
+      <YouTubeImport compact />
       <form onSubmit={add} className="flex flex-wrap gap-2">
         <input className="input min-w-56 flex-1" placeholder="Link del canale o @nome" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Canale YouTube" />
         <button className="btn btn-primary" disabled={busy}>{busy ? "Cerco…" : "Aggiungi"}</button>
       </form>
       {msg && <p role="status" className="text-[0.9em]">{msg}</p>}
       {state.media.channels.length > 0 && (
-        <p className="text-[0.9em] text-muted">Segui: {state.media.channels.map((c) => c.title).join(", ")}</p>
+        <p className="text-[0.9em] text-muted">
+          Segui {state.media.channels.length} canali: {state.media.channels.slice(0, 12).map((c) => c.title).join(", ")}
+          {state.media.channels.length > 12 ? "…" : ""}
+        </p>
       )}
     </div>
   );

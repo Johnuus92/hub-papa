@@ -6,10 +6,11 @@ Serve una volta sola, circa 10 minuti, **dopo** aver attivato l'accesso con Goog
 
 Nello stesso progetto Google Cloud usato per l'accesso:
 
-1. **API e servizi › Libreria**: cerca e **Abilita** sia **Gmail API** sia **Google Calendar API**.
+1. **API e servizi › Libreria**: cerca e **Abilita** **Gmail API**, **Google Calendar API** e **YouTube Data API v3** (quest'ultima per importare le iscrizioni YouTube; quota gratuita, l'hub usa 1 unità ogni 50 canali).
 2. **API e servizi › Schermata consenso OAuth › Accesso ai dati** (o "Ambiti"): **Aggiungi ambiti** e scegli
    - `.../auth/gmail.readonly` (leggere la posta)
    - `.../auth/calendar` (leggere e scrivere il calendario)
+   - `.../auth/youtube.readonly` (leggere le iscrizioni YouTube)
 3. Lascia l'app **In produzione** (non "Test"): in modalità Test Google scollega tutto dopo 7 giorni.
 
 L'app non verrà verificata da Google (la verifica per Gmail è a pagamento). Per uso personale va bene: al collegamento Google mostra l'avviso "Google non ha verificato questa app". Si preme **Avanzate › Vai a Hub (non sicura)** e poi si spuntano i permessi. Il limite è di 100 persone, più che sufficiente per la famiglia.
@@ -44,5 +45,7 @@ Poi **Deployments › Redeploy**.
 - **Posta**: premi "Collega Google", accetta i permessi. Vedi la casella, cerchi, apri i messaggi; per rispondere o scrivere si apre Gmail.
 - **Calendario**: con Google collegato vedi i tuoi appuntamenti nel calendario dell'hub, puoi aggiungerne di nuovi, e le scadenze, le cedole e i promemoria dell'hub vengono copiati in un calendario Google chiamato "Hub personale" (così arrivano anche gli avvisi di Google sul telefono).
 - **Apple (iPhone, Mac)**: Calendario dell'hub › "Apple Calendario e altri" › copia il link e su iPhone vai in **Impostazioni › Calendario › Account › Aggiungi account › Altro › Aggiungi calendario sottoscritto**. Apple non permette la scrittura da siti esterni, quindi è in sola lettura (hub → Apple). Un calendario iCloud condiviso pubblicamente si può invece mostrare nell'hub incollandone il link.
+
+- **Video**: con Google collegato, i canali a cui sei iscritto su YouTube vengono aggiunti da soli (la prima volta e poi una volta al giorno, solo i nuovi). Un canale tolto a mano non torna più. Chi aveva già collegato Google prima di questa funzione deve premere **Ricollega Google** nella pagina Video.
 
 Ogni utente collega il proprio account Google: i dati non si mescolano.

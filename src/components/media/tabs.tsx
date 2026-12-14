@@ -7,6 +7,8 @@ import { getJson, timeAgo } from "@/lib/fetcher";
 import { parseSpotifyUrl, usePlayer } from "@/lib/player";
 import type { ChannelInfo, PodcastResult } from "@/lib/feed-types";
 import { isNew, useMedia } from "./useMedia";
+import YouTubeImport from "./YouTubeImport";
+import { TriangleAlert, X } from "lucide-react";
 
 export function askNotifications() {
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
@@ -55,7 +57,14 @@ export function YouTubeTab({ media, since }: { media: ReturnType<typeof useMedia
     }
   }
 
-  const remove = (id: string) => update((s) => ({ ...s, media: { ...s.media, channels: s.media.channels.filter((c) => c.id !== id) } }));
+  const [allChips, setAllChips] = useState(false);
+  const remove = (id: string) =>
+    update((s) => {
+      const c = s.media.channels.find((x) => x.id === id);
+      const ytHidden = c?.sub ? [...(s.media.ytHidden ?? []), c.channelId] : s.media.ytHidden;
+      return { ...s, media: { ...s.media, ytHidden, channels: s.media.channels.filter((x) => x.id !== id) } };
+    });
+  const chips = allChips ? state.media.channels : state.media.channels.slice(0, 14);
   const videos = media.videos.filter((v) => filter === "tutti" || v.channel.id === filter).slice(0, 48);
 
   return (
@@ -66,20 +75,28 @@ export function YouTubeTab({ media, since }: { media: ReturnType<typeof useMedia
           <button className="btn btn-primary" disabled={busy}>{busy ? "Cerco…" : "Aggiungi canale"}</button>
         </form>
         {msg && <p role="status">{msg}</p>}
+        <YouTubeImport />
         {state.media.channels.length > 0 && (
           <ul className="flex flex-wrap gap-2">
             <li><button className={`chip ${filter === "tutti" ? "chip-active" : ""}`} onClick={() => setFilter("tutti")}>Tutti</button></li>
-            {state.media.channels.map((c) => (
+            {chips.map((c) => (
               <li key={c.id} className="flex items-center gap-1">
                 <button className={`chip flex items-center gap-2 ${filter === c.id ? "chip-active" : ""}`} onClick={() => setFilter(c.id)}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {c.thumb && <img src={c.thumb} alt="" width={20} height={20} className="rounded-full" />}
                   {c.title}
-                  {media.errors[c.id] && <span title={media.errors[c.id]}>⚠</span>}
+                  {media.errors[c.id] && <TriangleAlert size={14} className="text-amber-500" aria-label={media.errors[c.id]} />}
                 </button>
-                <button className="btn-icon h-7 w-7" onClick={() => remove(c.id)} aria-label={`Togli ${c.title}`}>✕</button>
+                <button className="btn-icon h-7 w-7" onClick={() => remove(c.id)} aria-label={`Togli ${c.title}`}><X size={14} aria-hidden /></button>
               </li>
             ))}
+            {state.media.channels.length > 14 && (
+              <li>
+                <button className="chip" onClick={() => setAllChips((v) => !v)}>
+                  {allChips ? "Mostra meno" : `Mostra tutti (${state.media.channels.length})`}
+                </button>
+              </li>
+            )}
           </ul>
         )}
       </section>
