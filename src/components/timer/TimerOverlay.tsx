@@ -1,12 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Flag, Pause, Play, RotateCcw, SkipForward, Timer, X } from "lucide-react";
+import { useHub } from "@/lib/store";
+import type { Task } from "@/lib/types";
+import { Check, Flag, Pause, Play, RotateCcw, SkipForward, Timer, X } from "lucide-react";
+import { completeTask } from "@/lib/work";
+import { fmtMin } from "@/lib/effort";
 import { beep, fmtClock, getTimer, notify, phaseMinutes, PHASE_LABEL, remaining, setTimer, useTimerState, type PomoPhase, type TimerMode, type TimerState } from "@/lib/timer";
 
 const EVENT = "hub:timer";
+const OPEN = "hub:timer-open";
 /** Apre (o chiude) il pannello timer sovrapposto, da qualsiasi punto dell'hub. */
 export const toggleTimer = () => window.dispatchEvent(new Event(EVENT));
+
+/** Pomodoro su un'attività: parte subito una fase di concentrazione e il tempo resta segnato sull'attività. */
+export function focusOn(task: Pick<Task, "id" | "title">) {
+  if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission();
+  setTimer((x) => {
+    const len = x.pomo.work * MIN;
+    return { ...x, mode: "pomodoro", pomo: { ...x.pomo, phase: "lavoro", taskId: task.id, taskTitle: task.title, cut: null, left: len, endAt: Date.now() + len } };
+  });
+  window.dispatchEvent(new Event(OPEN));
+}
 
 const MIN = 60_000;
 const PRESETS = [1, 3, 5, 10, 15, 20, 30, 45, 60];
@@ -51,6 +66,7 @@ const TONE: Record<string, string> = { lavoro: "#f2655c", pausa: "#3fcf8e", "pau
 /** Fa scattare timer e pomodoro anche a pannello chiuso (avviso con suono e notifica). */
 export function TimerEngine() {
   const s = useTimerState();
+  const { update } = useHub();
   const now = useNow(!!(s.timer.endAt || s.pomo.endAt), 500);
   useEffect(() => {
     if (s.timer.endAt && s.timer.endAt <= now) {
@@ -61,15 +77,25 @@ export function TimerEngine() {
     if (s.pomo.endAt && s.pomo.endAt <= now) {
       const p = s.pomo;
       const finishedWork = p.phase === "lavoro";
+      if (finishedWork) {
+        // sessione di concentrazione: va nell'andamento e, se c'è, sull'attività
+        const min = Math.round(p.cut ?? p.work);
+        if (min >= 1)
+          update((st) => ({
+            ...st,
+            focus: { log: [...(st.focus?.log ?? []), { at: Date.now(), min, ...(p.taskId ? { taskId: p.taskId } : {}) }].slice(-3000) },
+            work: p.taskId ? { ...st.work, tasks: st.work.tasks.map((t) => (t.id === p.taskId ? { ...t, focusMin: (t.focusMin ?? 0) + min } : t)) } : st.work,
+          }));
+      }
       const doneToday = (p.day === todayKey() ? p.done : 0) + (finishedWork ? 1 : 0);
       const next: PomoPhase = finishedWork ? (p.round % p.every === 0 ? "pausa-lunga" : "pausa") : "lavoro";
       const round = finishedWork ? p.round : p.round + 1;
       const len = phaseMinutes(p, next) * MIN;
-      setTimer((x) => ({ ...x, pomo: { ...x.pomo, phase: next, round, done: doneToday, day: todayKey(), left: len, endAt: p.auto ? Date.now() + len : null } }));
+      setTimer((x) => ({ ...x, pomo: { ...x.pomo, phase: next, round, done: doneToday, day: todayKey(), left: len, cut: null, endAt: p.auto ? Date.now() + len : null } }));
       beep(finishedWork ? 3 : 2);
       notify(finishedWork ? "🍅 Pomodoro completato" : "Pausa finita", finishedWork ? `Ora ${PHASE_LABEL[next].toLowerCase()} di ${phaseMinutes(p, next)} minuti` : "Si riparte con la concentrazione");
     }
-  }, [now, s]);
+  }, [now, s, update]);
   return null;
 }
 
@@ -118,9 +144,12 @@ export default function TimerOverlay() {
   useEffect(() => {
     const t = () => setOpen((o) => !o);
     const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const o = () => setOpen(true);
+    window.addEventListener(OPEN, o);
     window.addEventListener(EVENT, t);
     window.addEventListener("keydown", key);
     return () => {
+      window.removeEventListener(OPEN, o);
       window.removeEventListener(EVENT, t);
       window.removeEventListener("keydown", key);
     };
@@ -279,7 +308,8 @@ function PomodoroPanel({ s, left, onToggle }: { s: TimerState; left: number; onT
   const total = phaseMinutes(p, p.phase) * MIN;
   const doneToday = p.day === todayKey() ? p.done : 0;
   const setP = (patch: Partial<TimerState["pomo"]>) => setTimer((x) => ({ ...x, pomo: { ...x.pomo, ...patch } }));
-  const skip = () => setP({ endAt: Date.now() }); // il motore passa alla fase successiva
+  // il motore passa alla fase successiva; se era concentrazione conta solo il tempo davvero fatto
+  const skip = () => setP({ endAt: Date.now(), cut: p.phase === "lavoro" ? (total - left) / MIN : null });
   const reset = () => setP({ phase: "lavoro", round: 1, endAt: null, left: p.work * MIN });
   const setLen = (k: "work" | "short" | "long", v: number) => {
     const next = { ...p, [k]: v };
@@ -300,6 +330,7 @@ function PomodoroPanel({ s, left, onToggle }: { s: TimerState; left: number; onT
         }
       />
       <Rounds every={p.every} round={p.round} phase={p.phase} />
+      {p.taskId && <FocusTask id={p.taskId} title={p.taskTitle ?? ""} />}
       <p className="text-center text-[0.85em] text-white/55">Oggi: {doneToday ? `${doneToday} ${doneToday === 1 ? "pomodoro" : "pomodori"}` : "nessun pomodoro ancora"}</p>
       <details className="rounded-2xl bg-white/5 p-3 text-[0.9em]">
         <summary className="cursor-pointer font-medium">Impostazioni</summary>
@@ -321,6 +352,30 @@ function PomodoroPanel({ s, left, onToggle }: { s: TimerState; left: number; onT
         </label>
         <p className="mt-2 text-muted">Il metodo del pomodoro: lavori concentrato per un blocco di tempo, poi fai una breve pausa; ogni tot blocchi, una pausa più lunga.</p>
       </details>
+    </div>
+  );
+}
+
+/** Attività collegata al pomodoro: si può segnare fatta o scollegare. */
+function FocusTask({ id, title }: { id: string; title: string }) {
+  const { state, update } = useHub();
+  const task = state.work.tasks.find((t) => t.id === id);
+  const unlink = () => setTimer((x) => ({ ...x, pomo: { ...x.pomo, taskId: null, taskTitle: "" } }));
+  const done = () => {
+    update((st) => ({ ...st, work: { ...st.work, tasks: st.work.tasks.map((t) => (t.id === id ? completeTask(t) : t)) } }));
+    unlink();
+  };
+  return (
+    <div className="flex items-center gap-2 rounded-2xl bg-white/5 px-3 py-2 text-[0.9em]">
+      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: "var(--tone)", boxShadow: "0 0 8px var(--tone)" }} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium text-white">{task?.title ?? title}</span>
+        <span className="block text-[0.85em] text-white/50">{task?.focusMin ? `${fmtMin(task.focusMin)} di concentrazione finora` : "Il tempo resta segnato su questa attività"}</span>
+      </span>
+      {task && task.status !== "fatta" && (
+        <button onClick={done} className="flex h-7 w-7 items-center justify-center rounded-full bg-white/8 text-white/70 hover:bg-white/14 hover:text-white" aria-label="Segna come fatta" title="Segna come fatta"><Check size={14} /></button>
+      )}
+      <button onClick={unlink} className="flex h-7 w-7 items-center justify-center rounded-full text-white/50 hover:bg-white/10 hover:text-white" aria-label="Scollega l'attività" title="Scollega"><X size={14} /></button>
     </div>
   );
 }

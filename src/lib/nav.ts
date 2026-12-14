@@ -1,5 +1,5 @@
 import {
-  Bell, BriefcaseBusiness, CalendarDays, ChartCandlestick, FileText, Gamepad2, Headphones, Mail, MessageCircle, Newspaper, NotebookPen,
+  Activity, Bell, BriefcaseBusiness, CalendarDays, ChartCandlestick, FileText, Gamepad2, Headphones, Mail, MessageCircle, Newspaper, NotebookPen,
   Package, Palmtree, Radio, ShoppingCart, Trophy, SquareCheckBig, SquarePlay, Sun, Wallet, type LucideIcon,
 } from "lucide-react";
 import type { HubState } from "./types";
@@ -12,6 +12,7 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
       { href: "/", label: "Oggi", Icon: Sun },
       { href: "/calendario", label: "Calendario", Icon: CalendarDays },
       { href: "/attivita", label: "Attività", Icon: SquareCheckBig },
+      { href: "/andamento", label: "Andamento", Icon: Activity },
       { href: "/note", label: "Note", Icon: NotebookPen },
       { href: "/spesa", label: "Lista della spesa", Icon: ShoppingCart },
       { href: "/spedizioni", label: "Spedizioni", Icon: Package },

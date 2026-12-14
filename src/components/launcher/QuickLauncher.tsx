@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Calculator, CalendarDays, CalendarPlus, Clock, Euro, FileText, Globe, type LucideIcon, MapPin, Newspaper, PlaySquare, Search, ShoppingCart, SquareCheckBig, StickyNote, Timer, TrendingUp, User, UserPlus, Wallet } from "lucide-react";
+import { Calculator, CalendarDays, ListChecks, Mic, CalendarPlus, Clock, Euro, FileText, Globe, type LucideIcon, MapPin, Newspaper, PlaySquare, Search, ShoppingCart, SquareCheckBig, StickyNote, Timer, TrendingUp, User, UserPlus, Wallet } from "lucide-react";
 import { toggleCalculator } from "@/components/calc/CalcOverlay";
 import { toggleTimer } from "@/components/timer/TimerOverlay";
-import { parseQuick, type Quick, type QuickKind, type SegType } from "@/lib/quick";
+import { parseQuick, splitMany, type Quick, type QuickKind, type SegType } from "@/lib/quick";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { newTask, todayIso } from "@/lib/work";
@@ -19,7 +19,7 @@ const EVENT = "hub:launcher";
 export const openLauncher = () => window.dispatchEvent(new Event(EVENT));
 
 const PAGES: [string, string][] = [
-  ["/", "Oggi"], ["/calendario", "Calendario"], ["/attivita", "Attività"], ["/note", "Note"], ["/notifiche", "Notifiche"],
+  ["/", "Oggi"], ["/calendario", "Calendario"], ["/attivita", "Attività"], ["/andamento", "Andamento: com'è andata la settimana"], ["/note", "Note"], ["/notifiche", "Notifiche"],
   ["/borsa", "Borsa e analisi tecnica"], ["/portafogli", "Portafogli"], ["/budget", "Budget familiare"], ["/notizie", "Notizie"],
   ["/video", "Video"], ["/ascolta", "Audio: podcast, audiolibri e Spotify"], ["/posta", "Posta"], ["/spesa", "Lista della spesa"], ["/spedizioni", "Spedizioni"], ["/sport", "Sport: partite e dove vederle"], ["/giochi", "Giochi del giorno"], ["/chat", "Chat e WhatsApp"], ["/impostazioni", "Impostazioni"],
   ["/impostazioni#scadenze", "Impostazioni › Scadenze automatiche"], ["/impostazioni#riquadri", "Impostazioni › Pagina iniziale"],
@@ -127,6 +127,15 @@ export default function QuickLauncher() {
                   setQ(e.target.value);
                   setSel(0);
                 }}
+                onPaste={(e) => {
+                  const text = e.clipboardData.getData("text");
+                  if (!/\n/.test(text.trim())) return;
+                  // elenco incollato: una riga = una cosa da fare
+                  e.preventDefault();
+                  const lines = text.split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-*•–]|\d+[.)]|\[[ x]\])\s*/i, "").trim()).filter(Boolean);
+                  setQ((v) => (v.trim() ? v.trim() + "; " : "") + lines.join("; "));
+                  setSel(0);
+                }}
                 onScroll={(e) => mirror.current && (mirror.current.scrollLeft = e.currentTarget.scrollLeft)}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") close();
@@ -152,6 +161,7 @@ export default function QuickLauncher() {
                 autoFocus
               />
             </div>
+            <Dictate onText={(t) => { setQ((v) => (v.trim() ? v.trim() + " " : "") + t); setSel(0); input.current?.focus(); }} />
             {parsed.kind && <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-[0.8em] font-semibold text-white">{KIND_LABEL[parsed.kind].label}</span>}
             <kbd className="rounded-md bg-frame-hover px-1.5 py-0.5 text-[0.75em] text-frame-muted">esc</kbd>
           </div>
@@ -193,6 +203,55 @@ export default function QuickLauncher() {
       </div>
       {toast && <Toast text={toast} />}
     </>
+  );
+}
+
+/* riconoscimento vocale del browser (gratis in Chrome, Edge e Safari) */
+type Recog = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
+function getRecognizer(): Recog | null {
+  const w = window as unknown as { SpeechRecognition?: new () => Recog; webkitSpeechRecognition?: new () => Recog };
+  const C = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+  return C ? new C() : null;
+}
+
+/** Microfono: si detta e il testo finisce nella barra. «Punto e virgola» o «poi» separano più cose da fare. */
+function Dictate({ onText }: { onText: (t: string) => void }) {
+  const [on, setOn] = useState(false);
+  const rec = useRef<Recog | null>(null);
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- dipende dal browser
+    setOk(!!getRecognizer());
+  }, []);
+  if (!ok) return null;
+  const toggle = () => {
+    if (on) return rec.current?.stop();
+    const r = getRecognizer();
+    if (!r) return;
+    r.lang = "it-IT";
+    r.interimResults = false;
+    r.continuous = true;
+    r.onresult = (e) => {
+      const last = e.results[e.results.length - 1];
+      if (last?.isFinal) onText(last[0].transcript.replace(/\s*\b(punto e virgola|poi)\b\s*/gi, "; ").trim());
+    };
+    r.onend = () => setOn(false);
+    r.onerror = () => setOn(false);
+    rec.current = r;
+    r.start();
+    setOn(true);
+  };
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${on ? "bg-accent text-white" : "text-frame-muted hover:bg-frame-hover hover:text-frame-fg"}`}
+      aria-label={on ? "Smetti di dettare" : "Detta (più cose da fare: separale con «poi»)"}
+      title={on ? "Sto ascoltando… clic per fermare" : "Detta · per più attività di' «poi» tra una e l'altra"}
+    >
+      {on && <span className="absolute inset-0 animate-ping rounded-full bg-accent/40" aria-hidden />}
+      <Mic size={16} className="relative" />
+    </button>
   );
 }
 
@@ -375,6 +434,42 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
   }
 
   if (p.mention) return rows;
+
+  // più cose da fare in un colpo (separate da «;», a capo o virgole)
+  // «comprare il pane, chiamare il commercialista venerdì…»: se dopo il primo pezzo ci sono verbi o date è un elenco di cose da fare, non la spesa
+  const verbish = (x: string) => /^(?:\S+(?:are|ere|ire)|pagare|bollo|ritirare)\b/i.test(x.trim()) || !!parseQuick(x).date;
+  const split = splitMany(q);
+  const many = !p.kind || p.kind === "attivita" ? split : p.kind === "compra" && split && split.parts.slice(1).some(verbish) ? { ...split, strong: true } : null;
+  const manyRow = (): Row | null => {
+    if (!many) return null;
+    // ogni pezzo è un'attività: «comprare il pane» resta tale (non diventa la lista della spesa)
+    const items = many.parts.map((x) => {
+      const one = parseQuick(x, profiles);
+      return one.kind && one.kind !== "attivita" ? parseQuick(`attività ${x}`, profiles) : one;
+    });
+    const dated = items.filter((x) => x.date).length;
+    return {
+      key: "c-many",
+      label: `Crea ${items.length} attività: ${items.map((x) => x.title || "…").join(" · ")}`,
+      hint: dated ? `${dated} con data` : undefined,
+      Icon: ListChecks,
+      create: true,
+      run: () => {
+        const tasks = items.filter((x) => x.title).map((x) => newTask({ title: x.title, due: x.date ?? x.endDate, time: x.time, people: x.people.map((y) => y.user_id), ...(x.place ? { location: x.place } : {}) }));
+        update((s) => ({ ...s, work: { ...s.work, tasks: [...tasks, ...s.work.tasks] } }));
+        done(`${tasks.length} attività aggiunte`);
+        router.push("/attivita");
+      },
+    };
+  };
+  if (many?.strong) {
+    rows.push(manyRow()!);
+    if (p.kind === "attivita" || p.kind === "compra") {
+      // la lista della spesa resta come seconda scelta
+      if (p.kind === "compra" && title) rows.push({ key: "create", label: `Aggiungi alla lista della spesa: ${title}`, Icon: ShoppingCart, run: create.compra, create: true });
+      return rows;
+    }
+  }
   if (p.kind) {
     const k = KIND_LABEL[p.kind];
     const needsAmount = (p.kind === "spesa" || p.kind === "entrata") && p.amount == null;
@@ -394,6 +489,7 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
   const term = norm(q.trim());
   if (term) {
     rows.push({ key: "c-task", label: `Crea attività: ${title}`, hint: p.date ? fmtDate(p.date) + (p.time ? ` ${p.time}` : "") : undefined, Icon: SquareCheckBig, run: create.attivita, create: true });
+    if (many && !many.strong) rows.push(manyRow()!);
     if (p.date) rows.push({ key: "c-event", label: `Crea evento: ${title}`, Icon: CalendarPlus, run: create.evento, create: true });
   }
   const match = (s: string) => !term || norm(s).includes(term);

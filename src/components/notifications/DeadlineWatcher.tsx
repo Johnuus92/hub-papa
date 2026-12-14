@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useHub } from "@/lib/store";
 import { agenda, isDue } from "@/lib/agenda";
 import { formatEur } from "@/lib/budget";
+import { alertUser } from "@/lib/moments";
 
 /** Avvisa con una notifica del browser quando una scadenza entra nella sua finestra di avviso. */
 export default function DeadlineWatcher() {
@@ -17,7 +18,6 @@ export default function DeadlineWatcher() {
 
   useEffect(() => {
     function check() {
-      if (!("Notification" in window) || Notification.permission !== "granted") return;
       const s = ref.current;
       const now = new Date();
       const notified = new Set(s.notifications.notified);
@@ -33,11 +33,14 @@ export default function DeadlineWatcher() {
       if (due.length === 0) return;
       for (const i of due.slice(0, 5)) {
         const amount = i.amount != null ? ` · ${i.sign < 0 ? "−" : "+"}${formatEur(i.amount)}` : "";
-        const n = new Notification(i.title, { body: `${new Date(i.date + "T12:00").toLocaleDateString("it-IT")}${i.time ? " " + i.time : ""}${amount}${i.location ? ` · ${i.location}` : ""}`, tag: i.key });
-        n.onclick = () => {
-          window.focus();
-          router.push("/notifiche");
-        };
+        alertUser({
+          kind: "evento",
+          title: i.title,
+          body: `${new Date(i.date + "T12:00").toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" })}${i.time ? " · " + i.time : ""}${amount}${i.location ? ` · ${i.location}` : ""}`,
+          tag: i.key,
+          href: "/notifiche",
+          onClick: () => router.push("/notifiche"),
+        });
       }
       update((st) => ({ ...st, notifications: { ...st.notifications, notified: [...st.notifications.notified, ...due.map((d) => d.key)].slice(-2000) } }));
     }

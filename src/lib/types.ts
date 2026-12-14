@@ -50,6 +50,18 @@ export interface Task {
   remind?: number | null; // avviso: minuti prima dell'ora (0 = all'ora); null = nessun avviso; assente = il giorno stesso
   location?: string; // indirizzo o luogo
   geo?: { lat: number; lon: number };
+  effort?: Effort; // impegno stimato; se manca lo si indovina dal titolo
+  focusMin?: number; // minuti di concentrazione (pomodoro) dedicati a questa attività
+}
+
+/** Impegno stimato di un'attività. */
+export type Effort = "rapida" | "breve" | "concentrata" | "lunga";
+
+/** Sessione di concentrazione completata col pomodoro. */
+export interface FocusEntry {
+  at: number; // fine della sessione (ms)
+  min: number;
+  taskId?: string;
 }
 
 /** Nota: testo in stile markdown con cartella, etichette e collegamenti. */
@@ -339,6 +351,7 @@ export interface HubState {
   pages: PagesData;
   sport: SportData;
   radio: RadioData;
+  focus?: { log: FocusEntry[] }; // sessioni di concentrazione, per «Andamento»
   settings: {
     theme: Theme;
     fontScale: FontScale;

@@ -132,9 +132,121 @@ aside[aria-label="Lettore"] {
     var(--frame);
 }
 
-/* nel tema scuro le schede hanno un velo di luce in alto */
+/* curva «morbida» usata da tutte le animazioni: parte svelta e si posa piano */
+:root {
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+
+/* pannello centrale: alone caldo in alto, verde appena accennato in basso */
+.app-panel {
+  background:
+    radial-gradient(900px 420px at 100% -8%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 65%),
+    radial-gradient(700px 380px at 0% 105%, color-mix(in srgb, var(--primary) 5%, transparent), transparent 65%),
+    var(--background);
+}
+[data-theme="scuro"] .app-panel {
+  background:
+    radial-gradient(1000px 480px at 100% -10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 62%),
+    radial-gradient(800px 420px at 0% 108%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 62%),
+    radial-gradient(600px 360px at 50% 40%, rgb(255 255 255 / 0.015), transparent 70%),
+    #111113;
+}
+
+/* schede: bordo sottile e velo di luce in alto (scuro), ombra morbida (chiaro) */
+.card {
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 8px 24px -16px rgb(0 0 0 / 0.12);
+  transition:
+    transform 320ms var(--ease-soft),
+    box-shadow 320ms var(--ease-soft),
+    border-color 320ms var(--ease-soft);
+}
 [data-theme="scuro"] .card {
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 45%);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0) 40%);
+  border-color: rgb(255 255 255 / 0.06);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.04),
+    0 12px 32px -18px rgb(0 0 0 / 0.6);
+}
+/* schede cliccabili (link o pulsante che occupa la scheda): si alzano appena */
+a.card:hover,
+button.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px -18px rgb(0 0 0 / 0.3);
+}
+
+/* pulsanti, chip e campi: transizioni morbide e una leggera pressione al clic */
+.btn,
+.btn-icon,
+.chip,
+.nav-link {
+  transition:
+    background-color 220ms var(--ease-soft),
+    color 220ms var(--ease-soft),
+    box-shadow 260ms var(--ease-soft),
+    transform 220ms var(--ease-spring),
+    filter 220ms var(--ease-soft);
+}
+.btn:active:not(:disabled),
+.btn-icon:active:not(:disabled),
+.chip:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.btn-primary {
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--primary) 70%, transparent);
+}
+.btn-primary:hover:not(:disabled) {
+  box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--primary) 85%, transparent);
+}
+.input {
+  transition:
+    border-color 200ms var(--ease-soft),
+    box-shadow 260ms var(--ease-soft);
+}
+
+/* menu laterale: la voce attiva ha una tacca luminosa a sinistra */
+.nav-link {
+  position: relative;
+}
+.nav-active::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 25%;
+  bottom: 25%;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  animation: hub-tick 360ms var(--ease-spring);
+}
+
+/* cambio pagina: i blocchi salgono e compaiono uno dopo l'altro */
+.page > * {
+  animation: hub-rise 520ms var(--ease-soft) both;
+}
+.page > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+.page > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+.page > *:nth-child(4) {
+  animation-delay: 120ms;
+}
+.page > *:nth-child(5) {
+  animation-delay: 160ms;
+}
+.page > *:nth-child(n + 6) {
+  animation-delay: 200ms;
+}
+
+/* barre sottili e scure */
+.app-panel,
+aside[aria-label="Sezioni"] {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 35%, transparent) transparent;
 }
 
 /* pannello del timer: nero profondo con l'alone del colore della fase */
@@ -172,6 +284,91 @@ aside[aria-label="Lettore"] {
     transform: none;
   }
 }
+/* «Momenti»: pillola nera che si allarga dall'alto */
+.moment {
+  height: 40px;
+  width: 140px;
+  padding: 0 6px;
+  gap: 10px;
+  border-radius: 22px;
+  background: #050506;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.06),
+    0 18px 40px -12px rgb(0 0 0 / 0.7);
+  opacity: 0;
+  transform: translateY(-14px) scale(0.9);
+  transition:
+    width 560ms var(--ease-spring),
+    height 560ms var(--ease-spring),
+    border-radius 560ms var(--ease-soft),
+    padding 560ms var(--ease-soft),
+    opacity 260ms var(--ease-soft),
+    transform 560ms var(--ease-spring);
+}
+.moment[data-open="true"] {
+  width: min(440px, calc(100vw - 24px));
+  height: 64px;
+  padding: 0 14px;
+  border-radius: 32px;
+  opacity: 1;
+  transform: none;
+}
+.moment[data-leave="true"] {
+  width: 140px;
+  height: 40px;
+  opacity: 0;
+  transform: translateY(-14px) scale(0.92);
+  transition-duration: 380ms;
+}
+.moment-icon {
+  background: color-mix(in srgb, var(--tone) 22%, transparent);
+  color: var(--tone);
+  transform: scale(0.6);
+  transition: transform 520ms var(--ease-spring) 80ms;
+}
+.moment-text {
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 300ms var(--ease-soft) 160ms,
+    transform 420ms var(--ease-soft) 160ms;
+}
+.moment[data-open="true"] .moment-icon {
+  transform: none;
+}
+.moment[data-open="true"] .moment-text {
+  opacity: 1;
+  transform: none;
+}
+.moment-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(160px 80px at 10% 50%, color-mix(in srgb, var(--tone) 28%, transparent), transparent 70%);
+}
+
+@keyframes hub-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes hub-tick {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
 @keyframes hub-breathe {
   0%,
   100% {
@@ -185,7 +382,79 @@ aside[aria-label="Lettore"] {
 @media (prefers-reduced-motion: reduce) {
   .timer-panel,
   .hub-pop,
-  .timer-glow-live {
+  .timer-glow-live,
+  .page > *,
+  .nav-active::before {
+    animation: none;
+  }
+  .moment,
+  .moment-icon,
+  .moment-text {
+    transition-duration: 1ms !important;
+  }
+}
+
+.party-card {
+  animation: hub-party 3.4s var(--ease-spring) both;
+}
+@keyframes hub-party {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.85);
+  }
+  12% {
+    opacity: 1;
+    transform: none;
+  }
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+}
+
+/* Andamento */
+.insight-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(420px 220px at 92% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(360px 200px at 0% 120%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 70%);
+}
+.bar-grow {
+  transform-origin: bottom;
+  animation: hub-grow 700ms var(--ease-soft) both;
+}
+.cell-pop {
+  animation: hub-cell 500ms var(--ease-soft) both;
+}
+@keyframes hub-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes hub-cell {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar-grow,
+  .cell-pop,
+  .party-card {
     animation: none;
   }
 }

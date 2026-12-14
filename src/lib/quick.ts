@@ -77,6 +77,10 @@ function datePatterns(pre: string): { re: RegExp; resolve: (m: RegExpExecArray, 
     { re: new RegExp(`${p}(?:l'altro\\s?ieri|altroieri)${E}`), resolve: (_m, b) => new Date(b.getTime() - 2 * day) },
     { re: new RegExp(`${p}ieri${E}`), resolve: (_m, b) => new Date(b.getTime() - day) },
     { re: new RegExp(`${p}dopodomani${E}`), resolve: (_m, b) => new Date(b.getTime() + 2 * day) },
+    // «entro fine mese», «a fine mese»: l'ultimo giorno del mese
+    { re: new RegExp(`${p}(?:a\\s|la\\s)?fine\\s(?:del\\s)?mese${E}`), resolve: (_m, b) => new Date(b.getFullYear(), b.getMonth() + 1, 0, 12) },
+    // «fine settimana», «nel weekend»: il prossimo sabato
+    { re: new RegExp(`${p}(?:nel\\s|questo\\s|il\\s)?(?:fine\\ssettimana|weekend)${E}`), resolve: (_m, b) => new Date(b.getTime() + (((6 - b.getDay() + 7) % 7) || 7) * day) },
     { re: new RegExp(`${p}domani(?:\\s(?:mattina|pomeriggio|sera))?${E}`), resolve: (_m, b) => new Date(b.getTime() + day) },
     {
       re: new RegExp(`${p}(?:tra|fra)\\s(\\d{1,3}|un|una|due|tre)\\s(giorni|giorno|settimane|settimana|mesi|mese)${E}`),
@@ -293,7 +297,7 @@ export function parseQuick(input: string, profiles: Person[] = [], now = new Dat
       endDate = until.date;
       mask(until.index, until.index + until.length, "fine");
     }
-    const start = date ? null : findDate(low, "(?:dal(?:l')?\\s?|il\\s|di\\s|per\\s|da\\s)?", base);
+    const start = date ? null : findDate(low, "(?:entro\\s(?:il\\s|la\\s|l')?|dal(?:l')?\\s?|il\\s|di\\s|per\\s|da\\s)?", base);
     if (start) {
       date = start.date;
       mask(start.index, start.index + start.length, "data");
@@ -347,4 +351,22 @@ export function parseQuick(input: string, profiles: Person[] = [], now = new Dat
 
   segs.sort((a, b) => a.start - b.start);
   return { kind, title, date, time, endDate, endTime, place, amount, people, mention, segs };
+}
+
+/**
+ * Elenco di più cose da fare in un colpo: «comprare il pane; chiamare il commercialista venerdì; bollo entro fine mese».
+ * Separatori: punto e virgola, a capo (incollato), oppure virgole. `strong` = è quasi certo un elenco
+ * (punto e virgola, a capo, «cose da fare:» oppure almeno tre pezzi separati da virgole).
+ */
+export function splitMany(input: string): { parts: string[]; strong: boolean } | null {
+  let t = input.replace(/\s*\u21b5\s*/g, "; ").trim();
+  const head = /^(?:cose\s+da\s+fare|da\s+fare|attivit[aà]|lista|elenco)\s*:\s*/i.exec(t);
+  if (head) t = t.slice(head[0].length);
+  const semi = /;/.test(t);
+  const raw = semi ? t.split(/\s*;\s*/) : t.split(/\s*,\s*(?:e\s+)?/);
+  const parts = raw.map((x) => x.trim()).filter((x) => x.length > 1);
+  if (parts.length < 2) return null;
+  // una virgola dentro un indirizzo («via Roma 5, Milano») non fa un elenco
+  if (!semi && /\b(via|viale|piazza|corso|largo|presso)\b/i.test(t) && parts.length < 3) return null;
+  return { parts: parts.slice(0, 20), strong: semi || !!head || parts.length >= 3 };
 }

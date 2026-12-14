@@ -1,10 +1,28 @@
 "use client";
 
-import { BellOff, Check, Flame, MapPin, Repeat as RepeatIcon } from "lucide-react";
+import { BellOff, Check, Flame, MapPin, Repeat as RepeatIcon, Timer } from "lucide-react";
+import { focusOn } from "@/components/timer/TimerOverlay";
 import { useHub } from "@/lib/store";
 import { completeTask, isoInDays, PRIORITY, reopenTask, streak, tagStyle, todayIso } from "@/lib/work";
 import type { Task } from "@/lib/types";
 import { PeopleDots } from "@/components/people/PeoplePicker";
+import { EFFORT, EFFORTS, effortOf } from "@/lib/effort";
+import type { Effort } from "@/lib/types";
+
+/** Impegno in quattro tacche (come un indicatore di carica). */
+export function EffortDots({ effort }: { effort: Effort }) {
+  const n = EFFORTS.findIndex((e) => e.id === effort) + 1;
+  return (
+    <span className="inline-flex items-center gap-1" title={`Impegno: ${EFFORT[effort].label} (${EFFORT[effort].hint})`}>
+      <span className="inline-flex items-end gap-[2px]" aria-hidden>
+        {[1, 2, 3, 4].map((i) => (
+          <span key={i} className="w-[3px] rounded-full" style={{ height: 4 + i * 2, background: i <= n ? "var(--accent)" : "color-mix(in srgb, var(--muted) 35%, transparent)" }} />
+        ))}
+      </span>
+      {EFFORT[effort].label}
+    </span>
+  );
+}
 
 export const fmtDay = (d: string) => {
   const t = todayIso();
@@ -73,6 +91,7 @@ export default function TaskRow({ task, onOpen, compact = false }: { task: Task;
             </span>
           )}
           {task.repeat !== "no" && <RepeatIcon size={12} aria-label="Si ripete" />}
+          {task.status !== "fatta" && <EffortDots effort={effortOf(task)} />}
           {task.subtasks.length > 0 && <span>{subDone}/{task.subtasks.length}</span>}
           <PeopleDots ids={task.people} />
           {task.tags.map((t) => (
@@ -80,6 +99,19 @@ export default function TaskRow({ task, onOpen, compact = false }: { task: Task;
           ))}
         </div>
       </div>
+      {task.status !== "fatta" && (
+        <button
+          className="btn-icon h-7 w-7 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+          onClick={(e) => {
+            e.stopPropagation();
+            focusOn(task);
+          }}
+          aria-label={`Pomodoro su: ${task.title}`}
+          title="Concentrati su questa attività (pomodoro)"
+        >
+          <Timer size={14} />
+        </button>
+      )}
     </div>
   );
 }

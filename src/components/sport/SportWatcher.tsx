@@ -6,6 +6,7 @@ import { useHub } from "@/lib/store";
 import { tvFor, upcoming } from "@/lib/sport";
 import { fetchFixtures } from "./useSport";
 import LiveAlerts from "./hub/LiveAlerts";
+import { alertUser } from "@/lib/moments";
 
 /** Aggiorna le partite ogni 3 ore e avvisa 30 minuti prima dell'inizio (se scelto). */
 export default function SportWatcher() {
@@ -40,7 +41,7 @@ export default function SportWatcher() {
   useEffect(() => {
     const check = () => {
       const s = ref.current;
-      if (s.sport.remind !== "prima" || !("Notification" in window) || Notification.permission !== "granted") return;
+      if (s.sport.remind !== "prima") return;
       const now = Date.now();
       const notified = new Set(s.notifications.notified);
       const soon = upcoming(s, now).filter((f) => {
@@ -50,11 +51,7 @@ export default function SportWatcher() {
       if (!soon.length) return;
       for (const f of soon) {
         const at = new Date(f.date).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
-        const n = new Notification(`Tra poco: ${f.title}`, { body: `Alle ${at} · ${f.competition}${tvFor(s, f.league) ? ` · ${tvFor(s, f.league)}` : ""}`, tag: `sp-pre:${f.id}` });
-        n.onclick = () => {
-          window.focus();
-          router.push("/sport");
-        };
+        alertUser({ kind: "sport", title: `Tra poco: ${f.title}`, body: `Alle ${at} · ${f.competition}${tvFor(s, f.league) ? ` · ${tvFor(s, f.league)}` : ""}`, tag: `sp-pre:${f.id}`, href: "/sport", onClick: () => router.push("/sport") });
       }
       update((st) => ({ ...st, notifications: { ...st.notifications, notified: [...st.notifications.notified, ...soon.map((f) => `sp-pre:${f.id}`)].slice(-2000) } }));
     };

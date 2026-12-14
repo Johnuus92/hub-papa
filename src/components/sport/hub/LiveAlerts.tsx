@@ -6,6 +6,7 @@ import { useHub } from "@/lib/store";
 import { dayEvents } from "@/lib/sportdata";
 import type { Ev } from "@/lib/sportdata/model";
 import { matchHref } from "@/lib/sportdata/links";
+import { alertUser } from "@/lib/moments";
 
 /**
  * Campanelle: mentre l'hub è aperto controlla ogni minuto le partite seguite
@@ -26,7 +27,7 @@ export default function LiveAlerts() {
     const run = async () => {
       const s = ref.current;
       const bells = s.sport.bells ?? [];
-      if (!bells.length || !("Notification" in window) || Notification.permission !== "granted") return;
+      if (!bells.length) return;
       const ids = new Set(bells.map((b) => b.id));
       const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
       const sports = [...new Set(bells.map((b) => b.sport))];
@@ -38,11 +39,7 @@ export default function LiveAlerts() {
       const say = (key: string, title: string, body: string, e: Ev) => {
         if (notified.has(key)) return;
         fresh.push(key);
-        const n = new Notification(title, { body, tag: key });
-        n.onclick = () => {
-          window.focus();
-          router.push(matchHref(e.id));
-        };
+        alertUser({ kind: "sport", title, body, tag: key, href: matchHref(e.id), onClick: () => router.push(matchHref(e.id)) });
       };
       const now = Date.now();
       for (const e of followed) {

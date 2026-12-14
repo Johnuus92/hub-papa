@@ -1,5 +1,8 @@
 "use client";
 
+import MomentIsland from "@/components/moments/MomentIsland";
+import Celebration from "@/components/moments/Celebration";
+import UpcomingMoments from "@/components/moments/UpcomingMoments";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { bumpUsage } from "@/lib/usage";
@@ -128,7 +131,7 @@ function Shell({ children }: { children: ReactNode }) {
         >
           {ready && <SideNav path={path} />}
         </aside>
-        <main id="contenuto" className={`relative mb-2 mr-2 min-w-0 flex-1 overflow-y-auto overscroll-contain rounded-2xl bg-background text-foreground ${sidebar ? "ml-2 lg:ml-0" : "ml-2"}`}>
+        <main id="contenuto" className={`app-panel relative mb-2 mr-2 min-w-0 flex-1 overflow-y-auto overscroll-contain rounded-2xl bg-background text-foreground ${sidebar ? "ml-2 lg:ml-0" : "ml-2"}`}>
           <div className={item ? "pb-80" : undefined}>{ready ? children : null}</div>
         </main>
       </div>
@@ -142,6 +145,9 @@ function Shell({ children }: { children: ReactNode }) {
       {ready && authStatus === "connesso" && <ICloudCalendarSync />}
       {ready && authStatus === "connesso" && state.settings.driveSync && <DriveWatcher />}
       {ready && <QuickLauncher />}
+      {ready && <MomentIsland />}
+      {ready && <Celebration />}
+      {ready && <UpcomingMoments />}
       {ready && <CalcOverlay />}
       {ready && <TimerOverlay />}
       {ready && <TimerEngine />}
@@ -169,7 +175,7 @@ function SideNav({ path }: { path: string }) {
                   <Link
                     href={href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2 ${active ? "bg-frame-hover font-semibold text-frame-fg" : "text-frame-muted hover:bg-frame-hover hover:text-frame-fg"}`}
+                    className={`nav-link flex items-center gap-3 rounded-xl px-3 py-2 ${active ? "nav-active bg-frame-hover font-semibold text-frame-fg" : "text-frame-muted hover:bg-frame-hover hover:text-frame-fg"}`}
                   >
                     {emoji ? <span className="w-[18px] text-center leading-none">{emoji}</span> : <Icon size={18} className={active && href === "/" ? "text-accent" : ""} />}
                     <span className="flex-1 truncate">{label}</span>

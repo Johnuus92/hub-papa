@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { pushMoment } from "./moments";
 
 /** Timer, pomodoro e cronometro: un solo stato per tutto l'hub, salvato nel browser (sopravvive al cambio pagina e al ricaricamento). */
 export type TimerMode = "timer" | "pomodoro" | "cronometro";
@@ -9,7 +10,12 @@ export type PomoPhase = "lavoro" | "pausa" | "pausa-lunga";
 export interface TimerState {
   mode: TimerMode;
   timer: { duration: number; endAt: number | null; left: number; label: string; ringing: boolean };
-  pomo: { work: number; short: number; long: number; every: number; auto: boolean; phase: PomoPhase; round: number; endAt: number | null; left: number; day: string; done: number };
+  pomo: {
+    work: number; short: number; long: number; every: number; auto: boolean; phase: PomoPhase; round: number; endAt: number | null; left: number; day: string; done: number;
+    taskId?: string | null; // attività su cui ci si sta concentrando
+    taskTitle?: string;
+    cut?: number | null; // fase saltata prima della fine: minuti davvero fatti
+  };
   stop: { startAt: number | null; acc: number; laps: number[] };
 }
 
@@ -115,6 +121,7 @@ export function beep(times = 3) {
 }
 
 export function notify(title: string, body: string) {
+  pushMoment({ kind: "timer", title: title.replace(/^\p{Extended_Pictographic}\s*/u, ""), body });
   if (typeof Notification !== "undefined" && Notification.permission === "granted") {
     try {
       new Notification(title, { body, icon: "/logo.png", tag: "hub-timer" });

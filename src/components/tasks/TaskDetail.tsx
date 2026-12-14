@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import { Plus, Timer, Trash2, X } from "lucide-react";
+import { EFFORTS, effortOf, fmtMin } from "@/lib/effort";
+import { focusOn } from "@/components/timer/TimerOverlay";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { PRIORITY, remindFromSelect, remindToSelect, TASK_REMIND, tagStyle, todayIso } from "@/lib/work";
@@ -52,6 +54,22 @@ export default function TaskDetail({ id, onClose }: { id: string; onClose: () =>
               {PRIORITY[p].label}
             </button>
           ))}
+        </div>
+        <span className="text-muted">Impegno</span>
+        <div className="flex flex-wrap items-center gap-1">
+          {EFFORTS.map((e) => (
+            <button key={e.id} className={`chip py-0.5 ${effortOf(task) === e.id ? "chip-active" : ""}`} onClick={() => patch({ effort: e.id })} title={e.hint}>
+              {e.label}
+            </button>
+          ))}
+          {!task.effort && <span className="text-[0.8em] text-muted">stimato</span>}
+        </div>
+        <span className="text-muted">Pomodoro</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="btn py-1" onClick={() => focusOn(task)}>
+            <Timer size={15} /> Concentrati ora
+          </button>
+          {(task.focusMin ?? 0) > 0 && <span className="text-[0.9em] text-muted">{fmtMin(task.focusMin!)} finora</span>}
         </div>
         <span className="text-muted">Data</span>
         <div className="flex min-w-0 flex-wrap gap-2">

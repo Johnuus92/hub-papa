@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useHub } from "@/lib/store";
 import { getJson } from "@/lib/fetcher";
 import type { Feed, Video } from "@/lib/feed-types";
+import { alertUser } from "@/lib/moments";
 
 const EVERY = 20 * 60 * 1000;
 
@@ -20,6 +21,7 @@ export default function MediaWatcher() {
   useEffect(() => {
     async function check() {
       const m = ref.current;
+      // con tante iscrizioni i controlli pesano: si fanno solo se le notifiche sono attive
       if (!("Notification" in window) || Notification.permission !== "granted") return;
       if (m.channels.length + m.podcasts.length === 0) return;
       const since = m.notifiedUntil || Date.now() - 6 * 3600 * 1000;
@@ -41,11 +43,8 @@ export default function MediaWatcher() {
       ]);
 
       for (const n of fresh.slice(0, 5)) {
-        const notif = new Notification(n.title, { body: n.body, tag: n.body });
-        notif.onclick = () => {
-          window.focus();
-          router.push(n.title.startsWith("Nuovo video") ? "/video" : "/ascolta");
-        };
+        const href = n.title.startsWith("Nuovo video") ? "/video" : "/ascolta";
+        alertUser({ kind: "media", title: n.title, body: n.body, tag: n.body, href, onClick: () => router.push(href) });
       }
       update((s) => ({ ...s, media: { ...s.media, notifiedUntil: Date.now() } }));
     }

@@ -10,6 +10,7 @@ import { apiFetch } from "@/lib/apiFetch";
 import TaskRow from "@/components/tasks/TaskRow";
 import TaskComposer from "@/components/tasks/TaskComposer";
 import TopNews from "./TopNews";
+import DayLoad from "./DayLoad";
 import { useDayContext, type DayContext } from "./useDayContext";
 import { writeDay } from "./summaryText";
 import { personalNotes } from "./personal";
@@ -159,6 +160,7 @@ export default function TodayHero() {
             <h2 className="mb-1 flex items-center justify-between font-semibold">
               Attività <Link href="/attivita" className="text-[0.85em] font-normal text-muted hover:underline">Tutte</Link>
             </h2>
+            {isToday && <DayLoad />}
             <TaskComposer due={selected} placeholder={`Aggiungi un'attività ${isToday ? "per oggi" : "per questo giorno"}…`} />
             <div className="mt-1 text-[0.8em] font-semibold uppercase tracking-wide text-muted">{isToday ? "Oggi" : "Questo giorno"}</div>
             {dayTasks.length === 0 ? <p className="px-2 py-1 text-muted">Nessuna attività.</p> : dayTasks.map((t) => <TaskRow key={t.id} task={t} onOpen={() => router.push(`/attivita?id=${t.id}`)} />)}
