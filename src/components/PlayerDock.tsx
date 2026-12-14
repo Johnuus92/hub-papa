@@ -30,7 +30,7 @@ export default function PlayerDock() {
   if (!item) return null;
 
   const width = big ? "min(720px, calc(100vw - 2rem))" : "min(420px, calc(100vw - 2rem))";
-  const kindLabel = item.kind === "youtube" ? "Video" : item.kind === "spotify" ? "Spotify" : item.book ? "Audiolibro" : "Podcast";
+  const kindLabel = item.kind === "youtube" ? "Video" : item.kind === "spotify" ? "Spotify" : item.book ? "Audiolibro" : item.live ? "Radio" : "Podcast";
   const book = item.kind === "audio" ? item.book : undefined;
 
   // Salva il punto di ascolto dell'audiolibro (al massimo ogni 10 secondi, e in pausa)
@@ -125,7 +125,7 @@ export default function PlayerDock() {
               autoPlay
               className="w-full"
               ref={(el) => {
-                if (el) el.playbackRate = speed;
+                if (el && !item.live) el.playbackRate = speed;
               }}
               onLoadedMetadata={(e) => {
                 if (book?.start) e.currentTarget.currentTime = book.start;
@@ -150,6 +150,14 @@ export default function PlayerDock() {
                 <button className="btn py-0.5" onClick={() => goChapter(book, book.index + 1)} disabled={book.index >= book.chapters.length - 1} aria-label="Capitolo successivo">⏭</button>
               </div>
             )}
+            {item.live ? (
+              <p className="flex items-center gap-2 text-[0.85em] text-muted">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2 py-0.5 text-[0.85em] font-bold text-white">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> IN DIRETTA
+                </span>
+                Continua mentre navighi nell&apos;hub.
+              </p>
+            ) : (
             <div className="flex items-center gap-1 text-[0.9em]">
               <span className="mr-1 text-muted">Velocità</span>
               {SPEEDS.map((s) => (
@@ -158,6 +166,7 @@ export default function PlayerDock() {
                 </button>
               ))}
             </div>
+            )}
           </div>
         )}
       </div>

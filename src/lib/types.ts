@@ -289,6 +289,23 @@ export type FontScale = "normale" | "grande" | "molto-grande";
 export type Theme = "chiaro" | "scuro";
 export type SearchEngine = "google" | "duckduckgo" | "bing";
 
+/** Radio in streaming (Radio Browser, archivio libero e gratuito). */
+export interface RadioStation {
+  id: string; // stationuuid
+  name: string;
+  url: string; // flusso audio
+  favicon?: string;
+  country?: string;
+  tags?: string;
+  codec?: string;
+  bitrate?: number;
+  homepage?: string;
+}
+export interface RadioData {
+  favs: RadioStation[];
+  recent: RadioStation[];
+}
+
 export interface HubState {
   version: 1;
   layout: ModuleSlot[];
@@ -312,6 +329,7 @@ export interface HubState {
   job: JobData;
   pages: PagesData;
   sport: SportData;
+  radio: RadioData;
   settings: {
     theme: Theme;
     fontScale: FontScale;

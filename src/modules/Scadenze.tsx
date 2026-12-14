@@ -6,7 +6,7 @@ import { formatEur } from "@/lib/budget";
 import { parseIso } from "@/lib/agenda";
 
 export default function Scadenze() {
-  const { groups, media } = useNotifications();
+  const { groups } = useNotifications();
   const list = groups.slice(0, 3).flatMap((g) => g.items.map((i) => ({ ...i, overdue: g.title === "Scaduti" }))).filter((i) => !i.done).slice(0, 6);
   return (
     <div className="flex flex-col gap-2">
@@ -23,7 +23,6 @@ export default function Scadenze() {
           ))}
         </ul>
       )}
-      {media.length > 0 && <p className="text-primary">{media.length} nuovi video o podcast</p>}
       <Link href="/notifiche" className="btn self-start">Tutte le notifiche</Link>
     </div>
   );
