@@ -47,6 +47,9 @@ export interface Task {
   doneAt: number | null;
   notified?: boolean;
   people?: string[]; // utenti dell'hub taggati (id): la vedono nel loro calendario
+  remind?: number | null; // avviso: minuti prima dell'ora (0 = all'ora); null = nessun avviso; assente = il giorno stesso
+  location?: string; // indirizzo o luogo
+  geo?: { lat: number; lon: number };
 }
 
 /** Nota: testo in stile markdown con cartella, etichette e collegamenti. */

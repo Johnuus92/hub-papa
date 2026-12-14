@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Inbox, Plus, RefreshCw, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, RefreshCw, Sparkles } from "lucide-react";
 import { useHub } from "@/lib/store";
-import { iso, newTask, parseWhen, todayIso } from "@/lib/work";
+import { iso, todayIso } from "@/lib/work";
 import { apiFetch } from "@/lib/apiFetch";
 import TaskRow from "@/components/tasks/TaskRow";
+import TaskComposer from "@/components/tasks/TaskComposer";
 import TopNews from "./TopNews";
 import { useCalendarEvents, type CalEvent } from "@/components/calendar/useEvents";
 import { openLauncher } from "@/components/launcher/QuickLauncher";
@@ -85,10 +86,12 @@ export default function TodayHero() {
     return (st === "in-consegna" || st === "ritiro") && !state.parcels.hidden.includes(p.key);
   });
 
+  const moveTo = (id: string) => update((s) => ({ ...s, work: { ...s.work, tasks: s.work.tasks.map((x) => (x.id === id ? { ...x, due: selected } : x)) } }));
+
   if (!today) return <div className="min-h-64" />;
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
+    <div className="flex flex-col gap-5">
       <section className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -143,41 +146,26 @@ export default function TodayHero() {
         <AiSummary day={selected} isToday={isToday} events={dayEvents} tasks={dayTasks} overdue={isToday ? overdue : []} />
 
       </section>
-      {/* Inbox: cose senza data o rimaste indietro */}
-      <aside className="card flex flex-col gap-2 self-start">
-        <h2 className="flex items-center gap-2 text-[1.15em] font-semibold"><Inbox size={18} /> Da sistemare</h2>
-        <p className="text-[0.85em] text-muted">Cose senza data e attività rimaste indietro.</p>
-        <QuickAdd due={null} placeholder="Annota un'idea o una cosa da fare…" />
-        {overdue.length > 0 && <div className="mt-1 text-[0.8em] font-semibold uppercase tracking-wide text-critical">In ritardo</div>}
-        {overdue.map((t) => <TaskRow key={t.id} task={t} onOpen={() => router.push(`/attivita?id=${t.id}`)} />)}
-        {undated.length > 0 && <div className="mt-1 text-[0.8em] font-semibold uppercase tracking-wide text-muted">Senza data</div>}
-        {undated.slice(0, 12).map((t) => (
-          <div key={t.id} className="group relative">
-            <TaskRow task={t} onOpen={() => router.push(`/attivita?id=${t.id}`)} />
-            <button
-              className="absolute top-1.5 right-1 hidden rounded-full bg-background px-2 py-0.5 text-[0.75em] shadow-sm group-hover:block"
-              onClick={() => update((s) => ({ ...s, work: { ...s.work, tasks: s.work.tasks.map((x) => (x.id === t.id ? { ...x, due: selected } : x)) } }))}
-            >
-              {isToday ? "Fai oggi" : "Metti in questo giorno"}
-            </button>
-          </div>
-        ))}
-        {overdue.length + undated.length === 0 && <p className="py-4 text-center text-muted">Tutto in ordine ✨</p>}
-      </aside>
       {isToday && (
-        <div className="min-w-0 xl:col-span-2">
+        <div className="min-w-0">
           <TopNews />
         </div>
       )}
-      <section className="flex min-w-0 flex-col gap-4 xl:col-span-2">
+      <section className="flex min-w-0 flex-col gap-4">
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="card">
-            <h2 className="mb-2 flex items-center justify-between font-semibold">
+          <div className="card flex flex-col gap-1 self-start">
+            <h2 className="mb-1 flex items-center justify-between font-semibold">
               Attività <Link href="/attivita" className="text-[0.85em] font-normal text-muted hover:underline">Tutte</Link>
             </h2>
-            {dayTasks.length === 0 ? <p className="text-muted">Nessuna attività.</p> : dayTasks.map((t) => <TaskRow key={t.id} task={t} onOpen={() => router.push(`/attivita?id=${t.id}`)} />)}
-            <QuickAdd due={selected} placeholder={`Aggiungi ${isToday ? "per oggi" : "per questo giorno"}…`} />
+            <TaskComposer due={selected} placeholder={`Aggiungi un'attività ${isToday ? "per oggi" : "per questo giorno"}…`} />
+            <div className="mt-1 text-[0.8em] font-semibold uppercase tracking-wide text-muted">{isToday ? "Oggi" : "Questo giorno"}</div>
+            {dayTasks.length === 0 ? <p className="px-2 py-1 text-muted">Nessuna attività.</p> : dayTasks.map((t) => <TaskRow key={t.id} task={t} onOpen={() => router.push(`/attivita?id=${t.id}`)} />)}
+            {isToday && overdue.length > 0 && <div className="mt-2 text-[0.8em] font-semibold uppercase tracking-wide text-critical">Rimaste indietro</div>}
+            {isToday && overdue.map((t) => <Movable key={t.id} t={t} label="Sposta a oggi" onMove={() => moveTo(t.id)} onOpen={() => router.push(`/attivita?id=${t.id}`)} />)}
+            {undated.length > 0 && <div className="mt-2 text-[0.8em] font-semibold uppercase tracking-wide text-muted">Senza data</div>}
+            {undated.slice(0, 12).map((t) => <Movable key={t.id} t={t} label={isToday ? "Fai oggi" : "Metti in questo giorno"} onMove={() => moveTo(t.id)} onOpen={() => router.push(`/attivita?id=${t.id}`)} />)}
+            {undated.length > 12 && <Link href="/attivita" className="px-2 text-[0.9em] text-muted hover:underline">Altre {undated.length - 12} senza data…</Link>}
           </div>
           <div className="card">
             <h2 className="mb-2 flex items-center justify-between font-semibold">
@@ -216,21 +204,17 @@ function Pill({ color, children }: { color: string; children: React.ReactNode })
   );
 }
 
-function QuickAdd({ due, placeholder }: { due: string | null; placeholder: string }) {
-  const { update } = useHub();
-  const [text, setText] = useState("");
-  const add = (e: FormEvent) => {
-    e.preventDefault();
-    if (!text.trim()) return;
-    const w = parseWhen(text);
-    update((s) => ({ ...s, work: { ...s.work, tasks: [newTask({ title: w.rest || text.trim(), due: w.date ?? due, time: w.time }), ...s.work.tasks] } }));
-    setText("");
-  };
+/** Riga di attività con il pulsante per metterla nel giorno scelto (sempre visibile: niente solo-al-passaggio). */
+function Movable({ t, label, onMove, onOpen }: { t: Task; label: string; onMove: () => void; onOpen: () => void }) {
   return (
-    <form onSubmit={add} className="mt-1 flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-hover focus-within:bg-hover">
-      <Plus size={16} className="text-muted" />
-      <input className="min-w-0 flex-1 bg-transparent py-1 outline-none" placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} aria-label={placeholder} />
-    </form>
+    <div className="flex items-center gap-1">
+      <div className="min-w-0 flex-1">
+        <TaskRow task={t} onOpen={onOpen} />
+      </div>
+      <button className="shrink-0 rounded-full bg-hover px-2.5 py-0.5 text-[0.8em] hover:bg-primary/15" onClick={onMove}>
+        {label}
+      </button>
+    </div>
   );
 }
 

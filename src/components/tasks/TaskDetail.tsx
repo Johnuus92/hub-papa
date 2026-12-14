@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
-import { PRIORITY, tagStyle, todayIso } from "@/lib/work";
+import { PRIORITY, remindFromSelect, remindToSelect, TASK_REMIND, tagStyle, todayIso } from "@/lib/work";
+import PlaceInput from "@/components/places/PlaceInput";
 import { REPEATS } from "@/components/notifications/DeadlineForm";
 import type { Priority, Task, TaskStatus } from "@/lib/types";
 import PeoplePicker from "@/components/people/PeoplePicker";
@@ -57,6 +58,12 @@ export default function TaskDetail({ id, onClose }: { id: string; onClose: () =>
           <input type="date" className="input min-w-36 flex-1 py-1" value={task.due ?? ""} onChange={(e) => patch({ due: e.target.value || null })} aria-label="Data" />
           <input type="time" className="input w-28 shrink-0 py-1" value={task.time} onChange={(e) => patch({ time: e.target.value })} aria-label="Ora" />
         </div>
+        <span className="text-muted">Avviso</span>
+        <select className="input min-w-0 py-1" value={remindToSelect(task.remind)} onChange={(e) => patch({ remind: remindFromSelect(e.target.value), notified: false })} aria-label="Avviso">
+          {TASK_REMIND.map(([v, l]) => <option key={v} value={v} disabled={!task.time && ["5", "15", "30", "60", "120"].includes(v)}>{l}</option>)}
+        </select>
+        <span className="self-start pt-1.5 text-muted">Luogo</span>
+        <PlaceInput key={task.id} value={{ location: task.location ?? "", geo: task.geo }} onChange={(v) => patch({ location: v.location || undefined, geo: v.geo })} />
         <span className="text-muted">Ripeti</span>
         <select className="input min-w-0 py-1" value={task.repeat} onChange={(e) => patch({ repeat: e.target.value as Task["repeat"], due: task.due ?? todayIso() })} aria-label="Ripetizione">
           <option value="no">Mai</option>

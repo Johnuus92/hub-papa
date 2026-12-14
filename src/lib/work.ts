@@ -172,3 +172,19 @@ export function parseWhen(input: string, now = new Date()): ParsedWhen {
   }
   return { date, time, rest: text.replace(/\s+/g, " ").trim() };
 }
+
+/** Scelte per l'avviso di un'attività (valore del menu ↔ campo Task.remind). */
+export const TASK_REMIND: [string, string][] = [
+  ["", "Il giorno stesso / all'ora"],
+  ["5", "5 minuti prima"],
+  ["15", "15 minuti prima"],
+  ["30", "30 minuti prima"],
+  ["60", "1 ora prima"],
+  ["120", "2 ore prima"],
+  ["1440", "1 giorno prima"],
+  ["2880", "2 giorni prima"],
+  ["10080", "1 settimana prima"],
+  ["none", "Nessun avviso"],
+];
+export const remindToSelect = (r: Task["remind"]) => (r === null ? "none" : r == null || r === 0 ? "" : String(r));
+export const remindFromSelect = (v: string): Task["remind"] => (v === "none" ? null : v === "" ? undefined : Number(v));

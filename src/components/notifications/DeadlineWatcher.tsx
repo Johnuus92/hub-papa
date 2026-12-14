@@ -28,12 +28,12 @@ export default function DeadlineWatcher() {
           !((i.holiday || i.sport) && i.date < now.toLocaleDateString("en-CA")) &&
           !s.notifications.dismissed.includes(i.key) &&
           // attività con orario: avviso all'ora indicata
-          !(i.key.startsWith("t:") && i.time && new Date(`${i.date}T${i.time}`) > now),
+          !(i.key.startsWith("t:") && i.time && !i.remindDays && new Date(new Date(`${i.date}T${i.time}`).getTime() - (i.remindMin ?? 0) * 60000) > now),
       );
       if (due.length === 0) return;
       for (const i of due.slice(0, 5)) {
         const amount = i.amount != null ? ` · ${i.sign < 0 ? "−" : "+"}${formatEur(i.amount)}` : "";
-        const n = new Notification(i.title, { body: `${new Date(i.date + "T12:00").toLocaleDateString("it-IT")}${i.time ? " " + i.time : ""}${amount}`, tag: i.key });
+        const n = new Notification(i.title, { body: `${new Date(i.date + "T12:00").toLocaleDateString("it-IT")}${i.time ? " " + i.time : ""}${amount}${i.location ? ` · ${i.location}` : ""}`, tag: i.key });
         n.onclick = () => {
           window.focus();
           router.push("/notifiche");

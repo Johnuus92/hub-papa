@@ -24,6 +24,7 @@ export interface AgendaItem {
   day?: [number, number]; // evento su più giorni: giorno n di m
   holiday?: boolean; // festività riconosciuta in automatico
   sport?: boolean; // partita di una squadra preferita
+  remindMin?: number; // attività con orario: avviso N minuti prima
 }
 
 const MONTHS_STEP: Record<Repeat, number> = { no: 0, settimanale: 0, mensile: 1, bimestrale: 2, trimestrale: 3, quadrimestrale: 4, semestrale: 6, annuale: 12, biennale: 24 };
@@ -194,7 +195,9 @@ export function agenda(state: HubState, from: Date, to: Date): AgendaItem[] {
         time: t.time,
         amount: null,
         sign: 0,
-        remindDays: t.habit ? null : 0,
+        remindDays: t.habit || t.remind === null ? null : t.remind && t.remind >= 1440 ? Math.round(t.remind / 1440) : 0,
+        ...(t.remind != null && t.remind < 1440 ? { remindMin: t.remind } : {}),
+        ...(t.location ? { location: t.location } : {}),
         note: t.tags.join(", "),
         refId: t.id,
         done: t.status === "fatta" || t.history.includes(date),

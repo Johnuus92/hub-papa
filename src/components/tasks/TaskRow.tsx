@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Flame, Repeat as RepeatIcon } from "lucide-react";
+import { BellOff, Check, Flame, MapPin, Repeat as RepeatIcon } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { completeTask, isoInDays, PRIORITY, reopenTask, streak, tagStyle, todayIso } from "@/lib/work";
 import type { Task } from "@/lib/types";
@@ -66,6 +66,12 @@ export default function TaskRow({ task, onOpen, compact = false }: { task: Task;
           )}
           {task.due && <span className={overdue ? "font-medium text-critical" : ""}>{fmtDay(task.due)}</span>}
           {task.time && <span className="font-medium text-accent">{task.time}</span>}
+          {task.remind === null && <BellOff size={12} aria-label="Senza avviso" />}
+          {task.location && (
+            <span className="inline-flex max-w-48 items-center gap-0.5 truncate" title={task.location}>
+              <MapPin size={12} className="shrink-0" /> <span className="truncate">{task.location.split(",")[0]}</span>
+            </span>
+          )}
           {task.repeat !== "no" && <RepeatIcon size={12} aria-label="Si ripete" />}
           {task.subtasks.length > 0 && <span>{subDone}/{task.subtasks.length}</span>}
           <PeopleDots ids={task.people} />
