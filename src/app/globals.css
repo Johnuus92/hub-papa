@@ -121,3 +121,71 @@ body {
 aside[aria-label="Lettore"] {
   color: var(--foreground);
 }
+
+/* ——— Sfumature e animazioni (stile «quadrante luminoso») ——— */
+
+/* cornice con due aloni morbidi: caldo in alto a destra, verde in basso a sinistra */
+.app-frame {
+  background:
+    radial-gradient(1100px 520px at 88% -12%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 62%),
+    radial-gradient(900px 480px at -8% 112%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 60%),
+    var(--frame);
+}
+
+/* nel tema scuro le schede hanno un velo di luce in alto */
+[data-theme="scuro"] .card {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 45%);
+}
+
+/* pannello del timer: nero profondo con l'alone del colore della fase */
+.timer-panel {
+  background: #0e0e10;
+  animation: hub-pop 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  transform-origin: bottom right;
+}
+.timer-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(260px 240px at 50% 42%, color-mix(in srgb, var(--tone) 30%, transparent), transparent 70%),
+    radial-gradient(240px 200px at 100% 0%, rgb(245 165 36 / 0.14), transparent 70%);
+  transition: background 600ms ease;
+  opacity: 0.75;
+}
+.timer-glow-live {
+  animation: hub-breathe 4s ease-in-out infinite;
+}
+
+/* comparsa dei pannelli sovrapposti */
+.hub-pop {
+  animation: hub-pop 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes hub-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hub-breathe {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timer-panel,
+  .hub-pop,
+  .timer-glow-live {
+    animation: none;
+  }
+}

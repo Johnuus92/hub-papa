@@ -109,7 +109,7 @@ export default function QuickLauncher() {
           role="dialog"
           aria-modal="true"
           aria-label="Cerca o crea"
-          className="w-full max-w-2xl overflow-hidden rounded-2xl border border-frame-line bg-frame text-frame-fg shadow-2xl"
+          className="hub-pop w-full max-w-2xl overflow-hidden rounded-2xl border border-frame-line bg-frame text-frame-fg shadow-2xl"
           style={{ color: "var(--frame-fg)" }}
           onMouseDown={(e) => e.stopPropagation()}
         >

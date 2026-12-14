@@ -77,7 +77,7 @@ function Shell({ children }: { children: ReactNode }) {
   const avatar = state.settings.avatar || (user?.user_metadata?.avatar_url as string | undefined);
 
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden bg-frame text-frame-fg">
+    <div className="app-frame relative flex h-dvh flex-col overflow-hidden text-frame-fg">
       <header className="flex h-14 shrink-0 items-center gap-3 px-3">
         <div className={`flex shrink-0 items-center gap-2 ${sidebar ? "lg:w-[236px]" : ""}`}>
           <button

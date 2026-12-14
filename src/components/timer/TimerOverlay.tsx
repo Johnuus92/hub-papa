@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Flag, Pause, Play, RotateCcw, SkipForward, Timer, X } from "lucide-react";
-import { beep, fmtClock, notify, phaseMinutes, PHASE_LABEL, remaining, setTimer, useTimerState, type PomoPhase, type TimerMode, type TimerState } from "@/lib/timer";
+import { beep, fmtClock, getTimer, notify, phaseMinutes, PHASE_LABEL, remaining, setTimer, useTimerState, type PomoPhase, type TimerMode, type TimerState } from "@/lib/timer";
 
 const EVENT = "hub:timer";
 /** Apre (o chiude) il pannello timer sovrapposto, da qualsiasi punto dell'hub. */
@@ -25,6 +25,28 @@ function useNow(active: boolean, ms = 250) {
 }
 
 const running = (s: TimerState) => !!(s.timer.endAt || s.pomo.endAt || s.stop.startAt);
+
+/** Avvia o mette in pausa ciò che si vede nella scheda attiva (anche con la barra spaziatrice). */
+function toggleRun(s: TimerState, r: { timer: number; pomo: number; stop: number }, onStart: () => void) {
+  if (s.mode === "timer") {
+    if (s.timer.endAt) return setTimer((x) => ({ ...x, timer: { ...x.timer, left: r.timer, endAt: null } }));
+    onStart();
+    const l = r.timer > 0 ? r.timer : s.timer.duration;
+    return setTimer((x) => ({ ...x, timer: { ...x.timer, left: l, endAt: Date.now() + l, ringing: false } }));
+  }
+  if (s.mode === "pomodoro") {
+    if (s.pomo.endAt) return setTimer((x) => ({ ...x, pomo: { ...x.pomo, left: r.pomo, endAt: null } }));
+    onStart();
+    const total = phaseMinutes(s.pomo, s.pomo.phase) * MIN;
+    const l = r.pomo > 0 ? r.pomo : total;
+    return setTimer((x) => ({ ...x, pomo: { ...x.pomo, left: l, endAt: Date.now() + l } }));
+  }
+  if (s.stop.startAt) return setTimer((x) => ({ ...x, stop: { ...x.stop, acc: r.stop, startAt: null } }));
+  return setTimer((x) => ({ ...x, stop: { ...x.stop, startAt: Date.now() } }));
+}
+
+/** Colore di ogni fase: rosso corallo per la concentrazione, verde per la pausa, azzurro per la pausa lunga. */
+const TONE: Record<string, string> = { lavoro: "#f2655c", pausa: "#3fcf8e", "pausa-lunga": "#5aa9f5", timer: "#f5a524", cronometro: "#a78bfa" };
 
 /** Fa scattare timer e pomodoro anche a pannello chiuso (avviso con suono e notifica). */
 export function TimerEngine() {
@@ -77,6 +99,22 @@ export default function TimerOverlay() {
   const now = useNow(open && running(s), 100);
   const r = remaining(s, now);
 
+  const askNotifyRef = () => {
+    if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission();
+  };
+  useEffect(() => {
+    if (!open) return;
+    const space = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.code !== "Space" || e.repeat || el?.closest("input, textarea, select, button, [contenteditable=true]")) return;
+      e.preventDefault();
+      const cur = getTimer();
+      toggleRun(cur, remaining(cur, Date.now()), askNotifyRef);
+    };
+    window.addEventListener("keydown", space);
+    return () => window.removeEventListener("keydown", space);
+  }, [open]);
+
   useEffect(() => {
     const t = () => setOpen((o) => !o);
     const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -89,70 +127,135 @@ export default function TimerOverlay() {
   }, []);
 
   // la prima volta che si avvia qualcosa chiediamo il permesso per le notifiche (servono a pagina in secondo piano)
-  const askNotify = () => {
-    if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission();
-  };
+  const askNotify = askNotifyRef;
   const mode = (m: TimerMode) => setTimer((x) => ({ ...x, mode: m }));
 
   if (!open) return null;
+  const tone = s.mode === "pomodoro" ? TONE[s.pomo.phase] : TONE[s.mode];
+  const live = s.mode === "timer" ? !!s.timer.endAt : s.mode === "pomodoro" ? !!s.pomo.endAt : !!s.stop.startAt;
   return (
-    <div role="dialog" aria-label="Timer e pomodoro" className="fixed bottom-4 right-4 z-50 flex max-h-[calc(100vh-5rem)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-background text-foreground shadow-2xl">
-      <div className="flex items-center gap-2 border-b border-line px-3 py-2">
-        <Timer size={17} className="text-accent" />
-        <h2 className="flex-1 font-semibold">Timer</h2>
-        <button onClick={() => setOpen(false)} aria-label="Chiudi il timer" className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-hover">
-          <X size={17} />
-        </button>
-      </div>
-      <div className="flex gap-1 border-b border-line p-2" role="tablist">
+    <div
+      role="dialog"
+      aria-label="Timer e pomodoro"
+      data-theme="scuro"
+      className="timer-panel fixed bottom-4 right-4 z-50 flex max-h-[calc(100vh-5rem)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-white/10 text-foreground shadow-2xl"
+      style={{ ["--tone" as string]: tone }}
+    >
+      <div className={`timer-glow ${live ? "timer-glow-live" : ""}`} aria-hidden />
+      <div className="relative flex items-center gap-1 px-3 pt-3" role="tablist">
         {(["timer", "pomodoro", "cronometro"] as TimerMode[]).map((m) => (
-          <button key={m} role="tab" aria-selected={s.mode === m} onClick={() => mode(m)} className={`flex-1 rounded-lg px-2 py-1.5 text-[0.9em] ${s.mode === m ? "bg-hover font-semibold" : "text-muted hover:bg-hover"}`}>
-            {m === "pomodoro" ? "Pomodoro" : m === "timer" ? "Conto alla rovescia" : "Cronometro"}
+          <button key={m} role="tab" aria-selected={s.mode === m} onClick={() => mode(m)} className={`flex-1 rounded-full px-2 py-1.5 text-[0.85em] transition ${s.mode === m ? "bg-white/10 font-semibold text-white" : "text-white/55 hover:bg-white/5 hover:text-white/80"}`}>
+            {m === "pomodoro" ? "Pomodoro" : m === "timer" ? "Timer" : "Cronometro"}
           </button>
         ))}
+        <button onClick={() => setOpen(false)} aria-label="Chiudi il timer" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/55 hover:bg-white/10 hover:text-white">
+          <X size={16} />
+        </button>
       </div>
-      <div className="overflow-y-auto p-4">
-        {s.mode === "timer" && <CountdownPanel s={s} left={r.timer} onStart={askNotify} />}
-        {s.mode === "pomodoro" && <PomodoroPanel s={s} left={r.pomo} onStart={askNotify} />}
-        {s.mode === "cronometro" && <StopwatchPanel s={s} elapsed={r.stop} />}
+      <div className="relative overflow-y-auto px-4 pb-4 pt-2">
+        {s.mode === "timer" && <CountdownPanel s={s} left={r.timer} onToggle={() => toggleRun(s, r, askNotify)} />}
+        {s.mode === "pomodoro" && <PomodoroPanel s={s} left={r.pomo} onToggle={() => toggleRun(s, r, askNotify)} />}
+        {s.mode === "cronometro" && <StopwatchPanel s={s} elapsed={r.stop} onToggle={() => toggleRun(s, r, askNotify)} />}
       </div>
     </div>
   );
 }
 
-function Big({ ms, total, tenths }: { ms: number; total?: number; tenths?: boolean }) {
-  const pct = total ? Math.max(0, Math.min(1, ms / total)) : null;
+/**
+ * Quadrante: 60 tacche intorno, arco che si riempie col tempo trascorso e pallino in testa.
+ * fill = parte già fatta (0–1). Colore dalla variabile --tone del pannello.
+ */
+function Dial({ ms, fill, label, tenths, live, onToggle }: { ms: number; fill: number; label: string; tenths?: boolean; live: boolean; onToggle: () => void }) {
+  const R = 86;
+  const C = 2 * Math.PI * R;
+  const f = Math.max(0, Math.min(1, fill));
+  const a = f * 2 * Math.PI - Math.PI / 2;
+  const head = { x: 120 + R * Math.cos(a), y: 120 + R * Math.sin(a) };
   return (
-    <div className="flex flex-col items-center gap-2 py-2">
-      <div className="text-[3.2em] font-bold leading-none tabular-nums" aria-live="off">{fmtClock(ms, tenths)}</div>
-      {pct !== null && (
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-hover">
-          <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${pct * 100}%` }} />
-        </div>
-      )}
+    <div className="flex flex-col items-center gap-4 py-2">
+      <button onClick={onToggle} className="group relative rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/40" aria-label={live ? "Metti in pausa" : "Avvia"}>
+        <svg viewBox="0 0 240 240" className="h-60 w-60" aria-hidden>
+          {Array.from({ length: 60 }, (_, i) => {
+            const t = (i / 60) * 2 * Math.PI - Math.PI / 2;
+            const major = i % 5 === 0;
+            const r1 = major ? 104 : 107;
+            const done = i / 60 <= f && f > 0;
+            return (
+              <line
+                key={i}
+                x1={120 + r1 * Math.cos(t)}
+                y1={120 + r1 * Math.sin(t)}
+                x2={120 + 113 * Math.cos(t)}
+                y2={120 + 113 * Math.sin(t)}
+                stroke={done ? "var(--tone)" : "rgba(255,255,255,0.22)"}
+                strokeOpacity={done ? (major ? 1 : 0.75) : major ? 1 : 0.55}
+                strokeWidth={major ? 2 : 1.2}
+                strokeLinecap="round"
+                style={{ transition: "stroke 400ms ease" }}
+              />
+            );
+          })}
+          <circle cx="120" cy="120" r={R} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" />
+          {f > 0 && (
+            <circle
+              cx="120"
+              cy="120"
+              r={R}
+              fill="none"
+              stroke="var(--tone)"
+              strokeWidth="10"
+              strokeLinecap="round"
+              strokeDasharray={`${C * f} ${C}`}
+              transform="rotate(-90 120 120)"
+              style={{ transition: "stroke-dasharray 300ms linear, stroke 400ms ease", filter: "drop-shadow(0 0 6px color-mix(in srgb, var(--tone) 60%, transparent))" }}
+            />
+          )}
+          {f > 0 && <circle cx={head.x} cy={head.y} r="5.5" fill="#fff" style={{ transition: "cx 300ms linear, cy 300ms linear" }} />}
+        </svg>
+        <span className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-[3.4em] font-extralight leading-none tracking-tight text-white tabular-nums">{fmtClock(ms, tenths)}</span>
+          <span className="mt-2 text-[0.72em] font-semibold uppercase tracking-[0.22em]" style={{ color: "var(--tone)" }}>{label}</span>
+        </span>
+      </button>
     </div>
   );
 }
 
-function CountdownPanel({ s, left, onStart }: { s: TimerState; left: number; onStart: () => void }) {
+/** Pillole sotto il quadrante, come «+5 min» e «Spazio per pausa». */
+function Pills({ live, onToggle, extra }: { live: boolean; onToggle: () => void; extra?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      {extra}
+      <button onClick={onToggle} className="flex items-center gap-1.5 rounded-full bg-white/8 px-3.5 py-1.5 text-[0.85em] font-medium text-white/75 transition hover:bg-white/14 hover:text-white">
+        {live ? <Pause size={14} /> : <Play size={14} />}
+        <span>
+          <kbd className="font-sans">Spazio</kbd> per {live ? "pausa" : "avviare"}
+        </span>
+      </button>
+    </div>
+  );
+}
+const tonePill = "rounded-full px-3.5 py-1.5 text-[0.85em] font-semibold transition hover:brightness-125";
+const toneStyle = { background: "color-mix(in srgb, var(--tone) 18%, transparent)", color: "var(--tone)" };
+
+function CountdownPanel({ s, left, onToggle }: { s: TimerState; left: number; onToggle: () => void }) {
   const t = s.timer;
   const [mins, setMins] = useState(String(Math.round(t.duration / MIN)));
   const set = (ms: number) => setTimer((x) => ({ ...x, timer: { ...x.timer, duration: ms, left: ms, endAt: null, ringing: false } }));
-  const start = () => {
-    onStart();
-    const l = left > 0 ? left : t.duration;
-    setTimer((x) => ({ ...x, timer: { ...x.timer, left: l, endAt: Date.now() + l, ringing: false } }));
-  };
-  const pause = () => setTimer((x) => ({ ...x, timer: { ...x.timer, left, endAt: null } }));
   return (
     <div className="flex flex-col gap-3">
-      <Big ms={left} total={t.duration} />
-      {t.ringing && <p className="rounded-lg bg-accent/15 p-2 text-center font-semibold">Tempo scaduto{t.label ? `: ${t.label}` : ""}</p>}
-      <div className="flex justify-center gap-2">
-        {t.endAt ? <button className="btn btn-primary" onClick={pause}><Pause size={16} /> Pausa</button> : <button className="btn btn-primary" onClick={start}><Play size={16} /> {left > 0 && left < t.duration ? "Riprendi" : "Avvia"}</button>}
-        <button className="btn" onClick={() => set(t.duration)}><RotateCcw size={16} /> Azzera</button>
-        {t.endAt && <button className="btn" onClick={() => setTimer((x) => ({ ...x, timer: { ...x.timer, endAt: (x.timer.endAt ?? Date.now()) + MIN } }))}>+1 min</button>}
-      </div>
+      <Dial ms={left} fill={t.duration ? 1 - left / t.duration : 0} label={t.ringing ? "Tempo!" : t.label || "Timer"} live={!!t.endAt} onToggle={onToggle} />
+      {t.ringing && <p className="rounded-xl p-2 text-center font-semibold" style={toneStyle}>Tempo scaduto{t.label ? `: ${t.label}` : ""}</p>}
+      <Pills
+        live={!!t.endAt}
+        onToggle={onToggle}
+        extra={
+          <>
+            {t.endAt && <button className={tonePill} style={toneStyle} onClick={() => setTimer((x) => ({ ...x, timer: { ...x.timer, endAt: (x.timer.endAt ?? Date.now()) + MIN } }))}>+1 min</button>}
+            <button className="flex h-8 w-8 items-center justify-center rounded-full bg-white/8 text-white/70 hover:bg-white/14 hover:text-white" onClick={() => set(t.duration)} aria-label="Azzera" title="Azzera"><RotateCcw size={14} /></button>
+          </>
+        }
+      />
       <div className="flex flex-wrap justify-center gap-1.5">
         {PRESETS.map((m) => (
           <button key={m} className={`chip ${t.duration === m * MIN ? "chip-active" : ""}`} onClick={() => (set(m * MIN), setMins(String(m)))} disabled={!!t.endAt}>
@@ -171,16 +274,11 @@ function CountdownPanel({ s, left, onStart }: { s: TimerState; left: number; onS
   );
 }
 
-function PomodoroPanel({ s, left, onStart }: { s: TimerState; left: number; onStart: () => void }) {
+function PomodoroPanel({ s, left, onToggle }: { s: TimerState; left: number; onToggle: () => void }) {
   const p = s.pomo;
   const total = phaseMinutes(p, p.phase) * MIN;
   const doneToday = p.day === todayKey() ? p.done : 0;
   const setP = (patch: Partial<TimerState["pomo"]>) => setTimer((x) => ({ ...x, pomo: { ...x.pomo, ...patch } }));
-  const start = () => {
-    onStart();
-    const l = left > 0 ? left : total;
-    setP({ left: l, endAt: Date.now() + l });
-  };
   const skip = () => setP({ endAt: Date.now() }); // il motore passa alla fase successiva
   const reset = () => setP({ phase: "lavoro", round: 1, endAt: null, left: p.work * MIN });
   const setLen = (k: "work" | "short" | "long", v: number) => {
@@ -189,19 +287,21 @@ function PomodoroPanel({ s, left, onStart }: { s: TimerState; left: number; onSt
   };
   return (
     <div className="flex flex-col gap-3">
-      <div className="text-center">
-        <span className={`rounded-full px-3 py-1 text-[0.85em] font-semibold ${p.phase === "lavoro" ? "bg-red-500/15 text-red-700 dark:text-red-300" : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"}`}>
-          {PHASE_LABEL[p.phase]} · giro {((p.round - 1) % p.every) + 1} di {p.every}
-        </span>
-      </div>
-      <Big ms={left} total={total} />
-      <div className="flex justify-center gap-2">
-        {p.endAt ? <button className="btn btn-primary" onClick={() => setP({ left, endAt: null })}><Pause size={16} /> Pausa</button> : <button className="btn btn-primary" onClick={start}><Play size={16} /> {left < total ? "Riprendi" : "Avvia"}</button>}
-        <button className="btn" onClick={skip} title="Passa alla fase successiva"><SkipForward size={16} /> Salta</button>
-        <button className="btn" onClick={reset} title="Ricomincia dal primo giro"><RotateCcw size={16} /></button>
-      </div>
-      <p className="text-center text-[0.9em]">Oggi: {doneToday ? `${doneToday} ${doneToday === 1 ? "pomodoro" : "pomodori"}` : "nessun pomodoro ancora"}</p>
-      <details className="rounded-xl border border-line p-3 text-[0.9em]">
+      <Dial ms={left} fill={total ? 1 - left / total : 0} label={p.phase === "lavoro" ? "Concentrazione" : PHASE_LABEL[p.phase]} live={!!p.endAt} onToggle={onToggle} />
+      <Pills
+        live={!!p.endAt}
+        onToggle={onToggle}
+        extra={
+          <>
+            <button className={tonePill} style={toneStyle} onClick={() => setP(p.endAt ? { endAt: p.endAt + 5 * MIN } : { left: left + 5 * MIN })} title="Aggiungi 5 minuti a questa fase">+5 min</button>
+            <button className="flex h-8 w-8 items-center justify-center rounded-full bg-white/8 text-white/70 hover:bg-white/14 hover:text-white" onClick={skip} aria-label="Passa alla fase successiva" title="Passa alla fase successiva"><SkipForward size={14} /></button>
+            <button className="flex h-8 w-8 items-center justify-center rounded-full bg-white/8 text-white/70 hover:bg-white/14 hover:text-white" onClick={reset} aria-label="Ricomincia dal primo giro" title="Ricomincia dal primo giro"><RotateCcw size={14} /></button>
+          </>
+        }
+      />
+      <Rounds every={p.every} round={p.round} phase={p.phase} />
+      <p className="text-center text-[0.85em] text-white/55">Oggi: {doneToday ? `${doneToday} ${doneToday === 1 ? "pomodoro" : "pomodori"}` : "nessun pomodoro ancora"}</p>
+      <details className="rounded-2xl bg-white/5 p-3 text-[0.9em]">
         <summary className="cursor-pointer font-medium">Impostazioni</summary>
         <div className="mt-2 grid grid-cols-3 gap-2">
           <Num label="Concentrazione" value={p.work} onChange={(v) => setLen("work", v)} />
@@ -225,6 +325,20 @@ function PomodoroPanel({ s, left, onStart }: { s: TimerState; left: number; onSt
   );
 }
 
+/** Pallini dei giri: pieni quelli fatti, quello in corso acceso. */
+function Rounds({ every, round, phase }: { every: number; round: number; phase: PomoPhase }) {
+  const cur = ((round - 1) % every) + 1;
+  return (
+    <div className="flex items-center justify-center gap-1.5" aria-label={`Giro ${cur} di ${every}`}>
+      {Array.from({ length: every }, (_, i) => {
+        const done = i + 1 < cur || (i + 1 === cur && phase !== "lavoro");
+        const now = i + 1 === cur && phase === "lavoro";
+        return <span key={i} className={`h-1.5 rounded-full transition-all duration-500 ${now ? "w-5" : "w-1.5"}`} style={{ background: done || now ? "var(--tone)" : "rgba(255,255,255,0.18)" }} />;
+      })}
+    </div>
+  );
+}
+
 function Num({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
     <label className="flex flex-col gap-1">
@@ -236,29 +350,27 @@ function Num({ label, value, onChange }: { label: string; value: number; onChang
   );
 }
 
-function StopwatchPanel({ s, elapsed }: { s: TimerState; elapsed: number }) {
+function StopwatchPanel({ s, elapsed, onToggle }: { s: TimerState; elapsed: number; onToggle: () => void }) {
   const st = s.stop;
   const setS = (patch: Partial<TimerState["stop"]>) => setTimer((x) => ({ ...x, stop: { ...x.stop, ...patch } }));
   return (
     <div className="flex flex-col gap-3">
-      <Big ms={elapsed} tenths />
-      <div className="flex justify-center gap-2">
-        {st.startAt ? (
-          <>
-            <button className="btn btn-primary" onClick={() => setS({ acc: elapsed, startAt: null })}><Pause size={16} /> Ferma</button>
-            <button className="btn" onClick={() => setS({ laps: [elapsed, ...st.laps].slice(0, 30) })}><Flag size={16} /> Giro</button>
-          </>
-        ) : (
-          <>
-            <button className="btn btn-primary" onClick={() => setS({ startAt: Date.now() })}><Play size={16} /> {elapsed ? "Riprendi" : "Avvia"}</button>
-            <button className="btn" onClick={() => setS({ acc: 0, laps: [] })} disabled={!elapsed}><RotateCcw size={16} /> Azzera</button>
-          </>
-        )}
-      </div>
+      <Dial ms={elapsed} fill={(elapsed % 60_000) / 60_000} label="Cronometro" tenths live={!!st.startAt} onToggle={onToggle} />
+      <Pills
+        live={!!st.startAt}
+        onToggle={onToggle}
+        extra={
+          st.startAt ? (
+            <button className={`${tonePill} flex items-center gap-1.5`} style={toneStyle} onClick={() => setS({ laps: [elapsed, ...st.laps].slice(0, 30) })}><Flag size={14} /> Giro</button>
+          ) : (
+            <button className="flex h-8 w-8 items-center justify-center rounded-full bg-white/8 text-white/70 hover:bg-white/14 hover:text-white disabled:opacity-40" onClick={() => setS({ acc: 0, laps: [] })} disabled={!elapsed} aria-label="Azzera" title="Azzera"><RotateCcw size={14} /></button>
+          )
+        }
+      />
       {st.laps.length > 0 && (
         <ol className="flex flex-col text-[0.92em] tabular-nums">
           {st.laps.map((l, i) => (
-            <li key={i} className="flex justify-between border-b border-line py-1">
+            <li key={i} className="flex justify-between border-b border-white/8 py-1">
               <span className="text-muted">Giro {st.laps.length - i}</span>
               <span>+{fmtClock(l - (st.laps[i + 1] ?? 0), true)}</span>
               <span className="font-semibold">{fmtClock(l, true)}</span>
