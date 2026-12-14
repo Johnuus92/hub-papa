@@ -8,15 +8,18 @@ const SHOT_IT = { gol: "Gol", porta: "In porta", fuori: "Fuori", murato: "Respin
 export default function Stats({ m }: { m: MatchDetail }) {
   const groups = [...new Set(m.stats.map((s) => s.group))];
   const located = m.shots.filter((s) => s.x !== undefined && s.y !== undefined);
+  // i tiri hanno senso solo nel calcio: negli altri sport le statistiche prendono tutta la larghezza
+  const soccer = (m.sport ?? "calcio") === "calcio";
+  const showShots = soccer || m.shots.length > 0;
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
+    <div className={`grid gap-4 ${showShots ? "xl:grid-cols-2" : ""}`}>
       <section className="card">
         <div className="mb-3 flex justify-between text-[0.85em] text-muted">
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-series-1" />{m.home.name}</span>
           <span className="flex items-center gap-1.5">{m.away.name}<span className="h-2.5 w-2.5 rounded-full bg-series-2" /></span>
         </div>
         {!m.stats.length && <p className="text-muted">{m.state === "pre" ? "Le statistiche arrivano a partita iniziata." : "Statistiche non disponibili."}</p>}
-        <div className="flex flex-col gap-5">
+        <div className={showShots ? "flex flex-col gap-5" : "grid gap-x-10 gap-y-5 lg:grid-cols-2"}>
           {groups.map((g) => (
             <div key={g}>
               <h3 className="mb-2 text-[0.8em] font-semibold uppercase tracking-wide text-muted">{g}</h3>
@@ -45,7 +48,7 @@ export default function Stats({ m }: { m: MatchDetail }) {
         </div>
       </section>
 
-      <section className="card">
+      {showShots && <section className="card">
         <h2 className="mb-3 font-semibold">Tiri</h2>
         {!m.shots.length && <p className="text-muted">Nessun tiro registrato nella cronaca.</p>}
         {located.length > 2 && (
@@ -81,7 +84,7 @@ export default function Stats({ m }: { m: MatchDetail }) {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
     </div>
   );
 }

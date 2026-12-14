@@ -66,11 +66,7 @@ export default function StandingsTab() {
       {!err && league !== "f1" && !tables && <p className="card text-muted">Carico la classifica…</p>}
       {!err && league === "f1" && !f1 && <p className="card text-muted">Carico la classifica…</p>}
 
-      {league !== "f1" && tables && (
-        <div className={`grid gap-4 ${tables.length > 1 ? "xl:grid-cols-2" : "max-w-5xl"}`}>
-          {tables.map((t) => <Table key={t.name} t={t} fav={fav} multi={tables.length > 1} />)}
-        </div>
-      )}
+      {league !== "f1" && tables && <Tables tables={tables} fav={fav} />}
       {league === "f1" && f1 && (
         <div className="grid gap-4 xl:grid-cols-2">
           <section className="card overflow-x-auto p-3">
@@ -116,6 +112,42 @@ export default function StandingsTab() {
   );
 }
 
+/** Più tabelle; per NFL e NBA si sceglie tra corsa ai playoff (conference) e division. */
+export function Tables({ tables, fav }: { tables: (StandingTable | TableX)[]; fav: Set<string> }) {
+  const [view, setView] = useState<"conference" | "division">("conference");
+  const kinds = new Set(tables.map((t) => t.kind).filter(Boolean));
+  const shown = kinds.size > 1 ? tables.filter((t) => t.kind === view) : tables;
+  const wide = shown.some((t) => t.rows.some((r) => r.extra?.length));
+  return (
+    <div className="flex flex-col gap-4">
+      {kinds.size > 1 && (
+        <div className="flex gap-2">
+          <button className={`chip ${view === "conference" ? "chip-active" : ""}`} onClick={() => setView("conference")}>Corsa ai playoff</button>
+          <button className={`chip ${view === "division" ? "chip-active" : ""}`} onClick={() => setView("division")}>Division</button>
+        </div>
+      )}
+      <div className={`grid gap-4 ${shown.length > 1 ? (wide ? "2xl:grid-cols-2" : "xl:grid-cols-2") : "max-w-5xl"}`}>
+        {shown.map((t) => <Table key={t.name} t={t} fav={fav} multi={shown.length > 1} />)}
+      </div>
+      {kinds.size > 1 && view === "conference" && (
+        <p className="text-[0.85em] text-muted">
+          In ogni conference vanno ai playoff le prime 7: le 4 vincenti di division (teste di serie 1-4) e 3 wild card (5-7). La n° 1 salta il primo turno.
+          Le lettere accanto al nome dicono cosa è già deciso: z = n° 1, y = division vinta, x = playoff conquistati, e = eliminata.
+        </p>
+      )}
+    </div>
+  );
+}
+
+const CLINCH: Record<string, string> = {
+  z: "Testa di serie n° 1 conquistata",
+  y: "Division vinta",
+  x: "Playoff conquistati",
+  w: "Wild card conquistata",
+  "*": "Testa di serie n° 1 e fattore campo",
+  pi: "Play-in conquistato",
+  e: "Eliminata dai playoff",
+};
 const ZONE_PALETTE = ["#2563eb", "#ea580c", "#16a34a", "#7c3aed", "#0891b2", "#ca8a04"];
 const BAD = /retroc|releg|abstieg|descens/i;
 /** Un colore diverso per ogni zona, nell'ordine in cui compaiono; le retrocessioni restano rosse. */
@@ -137,6 +169,8 @@ export function zoneColors(rows: { zone?: { label: string; color: string } }[]) 
 
 export function Table({ t, fav, multi }: { t: StandingTable | TableX; fav: Set<string>; multi: boolean }) {
   const us = t.rows.some((r) => r.pct !== undefined); // basket e NFL: vittorie, sconfitte e percentuale
+  const extraCols = t.rows.find((r) => r.extra?.length)?.extra?.map((x) => ({ key: x.key, label: x.label, title: x.title })) ?? [];
+  const hasTies = us && t.rows.some((r) => r.draw > 0);
   const zc = zoneColors(t.rows);
   const zones = [...zc.entries()];
   const th = "px-1.5 text-right font-medium";
@@ -150,10 +184,13 @@ export function Table({ t, fav, multi }: { t: StandingTable | TableX; fav: Set<s
             <th className="px-1.5 font-medium">Squadra</th>
             <th className={th} title="Giocate">G</th>
             <th className={th} title="Vinte">V</th>
-            {!us && <th className={th} title="Pareggiate">N</th>}
+            {(!us || hasTies) && <th className={th} title="Pareggiate">N</th>}
             <th className={th} title="Perse">P</th>
             {us ? (
-              <th className={th} title="Percentuale di vittorie">%</th>
+              <>
+                <th className={th} title="Percentuale di vittorie">%</th>
+                {extraCols.map((c) => <th key={c.key} className={`${th} max-md:hidden ${c.key === "streak" ? "pr-2" : ""}`} title={c.title}>{c.label}</th>)}
+              </>
             ) : (
               <>
                 <th className={`${th} max-sm:hidden`} title="Gol fatti">GF</th>
@@ -180,14 +217,22 @@ export function Table({ t, fav, multi }: { t: StandingTable | TableX; fav: Set<s
                   ) : (
                     <span className="truncate">{r.team.name}</span>
                   )}
+                  {r.clinch && <span className={`text-[0.75em] font-bold ${r.clinch === "e" ? "text-critical" : "text-green-600"}`} title={CLINCH[r.clinch] ?? r.clinch}>{r.clinch}</span>}
                 </span>
               </td>
               <td className="px-1.5 text-right">{r.played}</td>
               <td className="px-1.5 text-right">{r.win}</td>
-              {!us && <td className="px-1.5 text-right">{r.draw}</td>}
+              {(!us || hasTies) && <td className="px-1.5 text-right">{r.draw}</td>}
               <td className="px-1.5 text-right">{r.loss}</td>
               {us ? (
-                <td className="px-1.5 text-right font-bold">{r.pct}</td>
+                <>
+                  <td className="px-1.5 text-right font-bold">{r.pct}</td>
+                  {extraCols.map((c) => {
+                    const val = r.extra?.find((x) => x.key === c.key)?.value ?? "";
+                    const color = c.key === "streak" ? (val.startsWith("V") ? "text-green-600" : val.startsWith("P") ? "text-critical" : "") : c.key === "diff" ? (val.startsWith("-") ? "text-critical" : val && val !== "0" ? "text-green-600" : "") : "";
+                    return <td key={c.key} className={`whitespace-nowrap px-1.5 text-right max-md:hidden ${color} ${c.key === "streak" ? "pr-2 font-semibold" : ""}`}>{c.key === "diff" && val && !val.startsWith("-") && val !== "0" ? `+${val.replace(/^\+/, "")}` : val}</td>;
+                  })}
+                </>
               ) : (
                 <>
                   <td className="px-1.5 text-right max-sm:hidden">{r.gf}</td>

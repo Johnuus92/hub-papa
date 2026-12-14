@@ -16,7 +16,7 @@ import type { MissingPlayer } from "@/lib/sport";
 import { MissingList } from "../match/Missing";
 import { useHub } from "@/lib/store";
 import { Crest } from "../MatchRow";
-import { Table } from "../StandingsTab";
+import { Tables } from "../StandingsTab";
 import { EvRow } from "./EvList";
 import { FavStar, NotifyBell } from "./Marks";
 
@@ -184,7 +184,7 @@ function CompTables({ id, fav }: { id: string; fav: Set<string> }) {
   if (!data.tables.length) return <p className="card text-muted">Classifica non disponibile.</p>;
   const mine = data.tables.filter((x) => x.rows.some((r) => fav.has(r.team.id)));
   const list = mine.length ? mine : data.tables;
-  return <div className="flex max-w-5xl flex-col gap-4">{list.map((t) => <Table key={t.name} t={t} fav={fav} multi={list.length > 1} />)}</div>;
+  return <Tables tables={list} fav={fav} />;
 }
 
 /* ---------- competizione ---------- */
@@ -234,7 +234,7 @@ export function CompView() {
       {tab === "video" && <CompVideos id={id} />}
       {tab === "classifica" &&
         (c.tables.length ? (
-          <div className={`grid gap-4 ${c.tables.length > 1 ? "xl:grid-cols-2" : "max-w-5xl"}`}>{c.tables.map((t) => <Table key={t.name} t={t} fav={fav} multi={c.tables.length > 1} />)}</div>
+          <Tables tables={c.tables} fav={fav} />
         ) : (
           <p className="card text-muted">Classifica non disponibile per questa competizione.</p>
         ))}

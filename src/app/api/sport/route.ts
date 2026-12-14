@@ -113,10 +113,11 @@ const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : Number(v
 interface EspnStandingEntry {
   team: { id: string; displayName: string; logos?: { href: string }[] };
   note?: { color?: string; description?: string };
-  stats?: { name: string; value?: number; displayValue?: string }[];
+  stats?: { name: string; type?: string; value?: number; displayValue?: string }[];
 }
 interface EspnStandingNode {
   name?: string;
+  isConference?: boolean;
   children?: EspnStandingNode[];
   standings?: { entries?: EspnStandingEntry[] };
 }
@@ -136,14 +137,54 @@ const ZONE_IT: [RegExp, string][] = [
 ];
 const zoneIt = (d: string) => ZONE_IT.find(([r]) => r.test(d))?.[1] ?? d;
 
-function tables(node: EspnStandingNode, out: StandingTable[], fallback: string) {
+/** Zone playoff dalle teste di serie (ESPN non le colora per gli sport americani). */
+const SEED_ZONES: Record<string, [number, number, string, string][]> = {
+  nfl: [
+    [1, 1, "N° 1: turno di riposo e fattore campo", "#16a34a"],
+    [2, 4, "Vincente di division: playoff", "#2563eb"],
+    [5, 7, "Wild card: playoff", "#7c3aed"],
+  ],
+  nba: [
+    [1, 6, "Playoff", "#2563eb"],
+    [7, 10, "Play-in", "#ea580c"],
+  ],
+  wnba: [[1, 8, "Playoff", "#2563eb"]],
+  nhl: [[1, 8, "Playoff", "#2563eb"]],
+};
+// colonne in più per gli sport americani, nell'ordine in cui si mostrano
+const EXTRA: { key: string; match: (n: string, t: string) => boolean; label: string; title: string }[] = [
+  { key: "home", match: (n, t) => t === "home" || n === "home", label: "Casa", title: "Record in casa" },
+  { key: "road", match: (n, t) => t === "road" || t === "away" || n === "road", label: "Trasf.", title: "Record in trasferta" },
+  { key: "div", match: (n, t) => t === "vsdiv" || n === "vs. div.", label: "Div.", title: "Record contro la propria division" },
+  { key: "conf", match: (n, t) => t === "vsconf" || n === "vs. conf.", label: "Conf.", title: "Record contro la propria conference" },
+  { key: "pf", match: (n) => n === "pointsfor", label: "PF", title: "Punti fatti" },
+  { key: "pa", match: (n) => n === "pointsagainst", label: "PS", title: "Punti subiti" },
+  { key: "diff", match: (n) => n === "pointdifferential" || n === "differential", label: "Diff.", title: "Differenza punti" },
+  { key: "gb", match: (n) => n === "gamesbehind", label: "Dist.", title: "Partite di distacco" },
+  { key: "streak", match: (n) => n === "streak", label: "Serie", title: "Serie in corso (V = vittorie, P = sconfitte)" },
+];
+
+function tables(node: EspnStandingNode, out: StandingTable[], fallback: string, league = "", level = 0) {
   const entries = node.standings?.entries;
   if (entries?.length) {
-    const rows: StandingRow[] = entries.map((e, i) => {
+    const american = !!SEED_ZONES[league] || ["college-football", "mens-college-basketball", "mlb"].includes(league);
+    let rows: StandingRow[] = entries.map((e, i) => {
       const st = Object.fromEntries((e.stats ?? []).map((x) => [x.name, x]));
       const v = (k: string) => num(st[k]?.value);
       const gf = v("pointsFor");
       const ga = v("pointsAgainst");
+      const seed = v("playoffSeed") || undefined;
+      const clinch = st.clincher?.displayValue?.trim() || undefined;
+      const extra = american
+        ? EXTRA.flatMap((x) => {
+            const it = (e.stats ?? []).find((s) => x.match(s.name.toLowerCase(), (s.type ?? "").toLowerCase()));
+            let val = it?.displayValue ?? "";
+            if (!val) return [];
+            if (x.key === "streak") val = val.replace(/^W/, "V").replace(/^L/, "P");
+            if (x.key === "gb" && (val === "0" || val === "-")) val = "–";
+            return [{ key: x.key, label: x.label, title: x.title, value: val }];
+          })
+        : undefined;
       return {
         rank: v("rank") || i + 1,
         team: { id: e.team.id, name: e.team.displayName, logo: e.team.logos?.[0]?.href },
@@ -155,14 +196,33 @@ function tables(node: EspnStandingNode, out: StandingTable[], fallback: string) 
         ga,
         diff: st.pointDifferential ? v("pointDifferential") : gf - ga,
         points: v("points"),
-        ...(st.winPercent ? { pct: st.winPercent.displayValue ?? String(v("winPercent")) } : {}),
+        ...(st.winPercent ? { pct: st.winPercent.displayValue ?? String(v("winPercent")), _wp: v("winPercent") } : {}),
+        ...(seed ? { seed } : {}),
+        ...(clinch ? { clinch } : {}),
+        ...(extra?.length ? { extra } : {}),
         ...(e.note?.color && e.note.description ? { zone: { color: e.note.color.startsWith("#") ? e.note.color : `#${e.note.color}`, label: zoneIt(e.note.description) } } : {}),
-      };
+      } as StandingRow & { _wp?: number };
     });
-    rows.sort((a, b) => a.rank - b.rank);
-    out.push({ name: node.name ?? fallback, rows });
+    const hasRank = entries.some((e) => (e.stats ?? []).some((x) => x.name === "rank" && num(x.value) > 0));
+    const conference = !!node.isConference || level === 1;
+    if (american && conference && rows.every((r) => r.seed)) {
+      // classifica di conference: in ordine di testa di serie, con le zone playoff
+      rows.sort((a, b) => a.seed! - b.seed!);
+      const zones = SEED_ZONES[league] ?? [];
+      rows = rows.map((r) => {
+        const z = zones.find(([lo, hi]) => r.seed! >= lo && r.seed! <= hi);
+        return { ...r, rank: r.seed!, ...(z ? { zone: { label: z[2], color: z[3] } } : r.clinch === "e" ? { zone: { label: "Eliminata", color: "#dc2626" } } : {}) };
+      });
+    } else if (!hasRank) {
+      // ESPN non dà la posizione: si ordina per percentuale di vittorie, poi vittorie e differenza
+      const wp = (r: StandingRow & { _wp?: number }) => r._wp ?? (r.played ? (r.win + r.draw / 2) / r.played : 0);
+      rows.sort((a, b) => (american ? wp(b) - wp(a) || b.win - a.win || b.diff - a.diff : b.points - a.points || b.diff - a.diff || b.gf - a.gf));
+      rows = rows.map((r, i) => ({ ...r, rank: i + 1 }));
+    } else rows.sort((a, b) => a.rank - b.rank);
+    rows = rows.map(({ _wp, ...r }: StandingRow & { _wp?: number }) => (void _wp, r));
+    out.push({ name: node.name ?? fallback, rows, ...(american && (conference || level === 2) ? { kind: conference ? "conference" : "division" } : {}) });
   }
-  for (const c of node.children ?? []) tables(c, out, fallback);
+  for (const c of node.children ?? []) tables(c, out, fallback, league, level + 1);
 }
 
 const GP_IT: Record<string, string> = {
@@ -258,9 +318,21 @@ export async function GET(req: Request) {
       const league = sp.get("league") ?? "";
       const l = leagueOf(league);
       if (!l) throw new Error("Campionato non disponibile");
-      const d = await get<EspnStandingNode>(`https://site.api.espn.com/apis/v2/sports/${l.sport}/${league}/standings`, 900);
+      const url = `https://site.api.espn.com/apis/v2/sports/${l.sport}/${league}/standings`;
       const out: StandingTable[] = [];
-      if (d) tables(d, out, l.name);
+      if (SEED_ZONES[league]) {
+        // NFL, NBA…: classifica per conference (playoff) e per division
+        const [conf, div] = await Promise.all([get<EspnStandingNode>(url, 900), get<EspnStandingNode>(`${url}?level=3`, 900)]);
+        if (conf) tables(conf, out, l.name, league);
+        if (div) {
+          const divs: StandingTable[] = [];
+          tables(div, divs, l.name, league);
+          out.push(...divs.filter((t) => t.kind === "division"));
+        }
+      } else {
+        const d = await get<EspnStandingNode>(url, 900);
+        if (d) tables(d, out, l.name, league);
+      }
       if (!out.length) throw new Error("Classifica non disponibile per questa competizione");
       return Response.json(out, { headers: { "Cache-Control": "public, s-maxage=900" } });
     }

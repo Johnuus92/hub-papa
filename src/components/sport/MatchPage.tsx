@@ -13,7 +13,7 @@ import { compPage, espnSportKey, espnLeagueLogo } from "@/lib/sportdata";
 import { findSofaEvent, mergeMatch, sofaEnrich, sofaMatch } from "@/lib/sofascore";
 import { Crest, LiveDot } from "./MatchRow";
 import { json } from "./useSport";
-import { Table } from "./StandingsTab";
+import { Tables } from "./StandingsTab";
 import { EventMark, Face, Rating } from "./match/bits";
 import Momentum from "./match/Momentum";
 import { themeOf } from "./theme";
@@ -335,11 +335,21 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
 export function Highlights({ list, title = "Highlights" }: { list: Highlight[]; title?: string }) {
   const { play } = usePlayer();
   const [video, setVideo] = useState<Highlight | null>(null);
+  const [all, setAll] = useState(false);
+  const items = list.slice(0, 24);
   return (
     <section className="card">
-      <h2 className="mb-3 font-semibold">{title}</h2>
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {list.slice(0, 24).map((h, i) => {
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="font-semibold">{title}{items.length > 1 && <span className="ml-1.5 font-normal text-muted">({items.length})</span>}</h2>
+        {items.length > 1 && (
+          <button className="chip" onClick={() => setAll(!all)} aria-expanded={all}>
+            {all ? "Mostra meno" : "Mostra tutti"}
+          </button>
+        )}
+      </div>
+      {/* chiusi: una sola riga che non va a capo; aperti: tutti in griglia */}
+      <ul className={all ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "flex gap-3 overflow-hidden"}>
+        {items.map((h, i) => {
           const inApp = !!(h.youtube || h.video);
           const open = () => (h.youtube ? play({ kind: "youtube", videoId: h.youtube, title: h.title, subtitle: h.subtitle }) : setVideo(h));
           const inner = (
@@ -356,7 +366,7 @@ export function Highlights({ list, title = "Highlights" }: { list: Highlight[]; 
             </>
           );
           return (
-            <li key={i}>
+            <li key={i} className={all ? "" : "w-64 shrink-0"}>
               {inApp ? (
                 <button className="w-full text-left" onClick={open}>{inner}</button>
               ) : (
@@ -486,7 +496,7 @@ function MiniStandings({ m }: { m: MatchDetail }) {
   // nei gironi si mostra solo quello delle due squadre
   const mine = t.filter((x) => x.rows.some((r) => fav.has(r.team.id)));
   const list = mine.length ? mine : t;
-  return <div className="flex max-w-5xl flex-col gap-4">{list.map((x) => <Table key={x.name} t={x} fav={fav} multi={list.length > 1} />)}</div>;
+  return <Tables tables={list} fav={fav} />;
 }
 
 function PlayerSheet({ p, team, photo, source, onClose }: { p: MatchPlayer; team: MatchDetail["home"]; photo?: string; source?: string; onClose: () => void }) {

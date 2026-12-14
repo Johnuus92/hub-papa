@@ -97,10 +97,14 @@ export interface StandingRow {
   points: number;
   pct?: string; // basket/NFL: percentuale vittorie
   zone?: { color: string; label: string };
+  seed?: number; // testa di serie per i playoff (NFL, NBA…)
+  clinch?: string; // x, y, z, e… come su ESPN
+  extra?: { key: string; label: string; title: string; value: string }[]; // colonne in più da ESPN
 }
 export interface StandingTable {
   name: string;
   rows: StandingRow[];
+  kind?: "conference" | "division"; // NFL e NBA: classifica playoff per conference o per division
 }
 export interface MatchEvent {
   minute: string;

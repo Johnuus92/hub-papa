@@ -348,6 +348,74 @@ export function Drives({ m, us }: { m: MatchDetail; us: UsDetail }) {
   );
 }
 
+/* ---------- andamento (NFL): spinta drive per drive ---------- */
+/**
+ * Come il momentum del calcio, ma per drive: sopra la linea spinge la squadra di casa, sotto quella in trasferta.
+ * L'altezza cresce con le yard guadagnate e con i punti segnati (touchdown più di un field goal).
+ */
+export function UsMomentum({ m, us }: { m: MatchDetail; us: UsDetail }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const drives = (us.drives ?? []).filter((d) => d.side);
+  if (drives.length < 4) return null;
+  const c = sideColors(m);
+  const pts = (d: (typeof drives)[number]) => (!d.score ? 0 : /touchdown|td/i.test(d.result) ? 7 : /field goal|fg|calcio/i.test(d.result) ? 3 : 2);
+  const val = drives.map((d) => (d.side === "home" ? 1 : -1) * Math.min(1, Math.max(0.06, d.yards / 75) * 0.7 + pts(d) / 7 * 0.45));
+  const W = 24, H = 56, len = drives.length;
+  const sm = val.map((_, i) => (val[i - 1] ?? val[i]) * 0.2 + val[i] * 0.6 + (val[i + 1] ?? val[i]) * 0.2);
+  const xy = sm.map((v, i) => [i * W + W / 2, H - v * (H - 4)] as const);
+  let d = `M 0 ${H} L ${xy[0][0]} ${xy[0][1]}`;
+  for (let i = 1; i < xy.length; i++) {
+    const [px, py] = xy[i - 1];
+    const [x, y] = xy[i];
+    const mx = (px + x) / 2;
+    d += ` C ${mx} ${py}, ${mx} ${y}, ${x} ${y}`;
+  }
+  d += ` L ${len * W} ${H} Z`;
+  const quarters = drives.map((dr, i) => (i && dr.period !== drives[i - 1].period ? i : -1)).filter((i) => i > 0);
+  const h = hover !== null ? drives[hover] : null;
+  return (
+    <section className="card">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-bold uppercase tracking-wide">Andamento</h2>
+        <span className="flex gap-4 text-[0.85em] text-muted">
+          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: c.home }} />{m.home.name}</span>
+          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: c.away }} />{m.away.name}</span>
+        </span>
+      </div>
+      <div className="relative">
+        <svg viewBox={`0 -16 ${len * W} ${2 * H + 50}`} className="w-full" role="img" aria-label="Andamento della partita drive per drive" onMouseLeave={() => setHover(null)}>
+          <defs>
+            <clipPath id="um-top"><rect x="0" y="-16" width={len * W} height={H + 16} /></clipPath>
+            <clipPath id="um-bot"><rect x="0" y={H} width={len * W} height={H + 20} /></clipPath>
+          </defs>
+          <rect x="0" y="0" width={len * W} height={H} fill={c.home} opacity=".07" />
+          <rect x="0" y={H} width={len * W} height={H} fill={c.away} opacity=".07" />
+          <path d={d} fill={c.home} clipPath="url(#um-top)" opacity=".85" />
+          <path d={d} fill={c.away} clipPath="url(#um-bot)" opacity=".85" />
+          <line x1="0" x2={len * W} y1={H} y2={H} className="stroke-line" strokeWidth="1" />
+          {quarters.map((i) => <line key={i} x1={i * W} x2={i * W} y1={0} y2={2 * H} className="stroke-muted" strokeWidth="1" strokeDasharray="4 4" opacity=".6" />)}
+          {drives.map((dr, i) => (
+            <g key={i}>
+              <rect x={i * W} y={-16} width={W} height={2 * H + 32} fill="transparent" onMouseEnter={() => setHover(i)} />
+              {dr.score && <text x={i * W + W / 2} y={dr.side === "home" ? -3 : 2 * H + 14} textAnchor="middle" fontSize="13">{pts(dr) === 7 ? "🏈" : "🥅"}</text>}
+            </g>
+          ))}
+          {hover !== null && <line x1={hover * W + W / 2} x2={hover * W + W / 2} y1={0} y2={2 * H} className="stroke-foreground" strokeWidth="1" opacity=".4" />}
+          {[0, ...quarters].map((i, k) => (
+            <text key={i} x={i * W + 4} y={2 * H + 32} fontSize="11" className="fill-muted">{k + 1}° q</text>
+          ))}
+        </svg>
+        {h && hover !== null && (
+          <div className="pointer-events-none absolute top-0 rounded-lg bg-foreground px-2 py-1 text-[0.8em] text-background shadow" style={{ left: `${Math.min(70, (hover / len) * 100)}%` }}>
+            {h.period}° q · {m[h.side!].name}: {h.yards} yard, {h.result || "in corso"}
+          </div>
+        )}
+      </div>
+      <p className="mt-1 text-[0.8em] text-muted">Stima dell&apos;hub drive per drive: yard guadagnate e punti segnati. 🏈 touchdown, 🥅 field goal.</p>
+    </section>
+  );
+}
+
 /* ---------- mappa dei tiri (basket) ---------- */
 
 function Court({ shots, color }: { shots: UsShot[]; color: string }) {
@@ -431,10 +499,32 @@ export function ShotChart({ m, us }: { m: MatchDetail; us: UsDetail }) {
 
 export function UsSummary({ m, us, onTab }: { m: MatchDetail; us: UsDetail; onTab: (t: "statistiche" | "azioni" | "tabellino") => void }) {
   const scoring = us.periodName === "Quarto" && m.sport === "basket" ? [] : us.plays.filter((p) => p.scoring);
+  const scoringBlock = scoring.length > 0 && (
+        <section className="card">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-semibold">Punti segnati</h2>
+            <button className="chip" onClick={() => onTab("azioni")}>Tutte le azioni</button>
+          </div>
+          <ol className="flex flex-col">
+            {scoring.map((p, i) => (
+              <li key={i} className="grid grid-cols-[2rem_1fr_4.5rem] items-center gap-3 border-t border-line/60 py-2">
+                {p.side ? <Crest src={m[p.side].logo} name={m[p.side].name} size={24} /> : <span />}
+                <span className="min-w-0">
+                  <span className="text-[0.8em] text-muted">{p.period}° {us.periodName.toLowerCase()} · {p.clock}{p.kind ? ` · ${p.kind}` : ""}</span>
+                  <span className="block">{p.text}</span>
+                </span>
+                <span className="text-right font-bold tabular-nums">{p.home}-{p.away}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      );
   return (
     <div className="flex flex-col gap-4">
+      <UsMomentum m={m} us={us} />
       <Linescore m={m} us={us} />
       <WinProb m={m} us={us} />
+      {scoringBlock}
       <div className="grid gap-4 xl:grid-cols-2">
         <Leaders m={m} us={us} />
         <section className="card">
@@ -458,26 +548,6 @@ export function UsSummary({ m, us, onTab }: { m: MatchDetail; us: UsDetail; onTa
           </div>
         </section>
       </div>
-      {scoring.length > 0 && (
-        <section className="card">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">Punti segnati</h2>
-            <button className="chip" onClick={() => onTab("azioni")}>Tutte le azioni</button>
-          </div>
-          <ol className="flex flex-col">
-            {scoring.map((p, i) => (
-              <li key={i} className="grid grid-cols-[2rem_1fr_4.5rem] items-center gap-3 border-t border-line/60 py-2">
-                {p.side ? <Crest src={m[p.side].logo} name={m[p.side].name} size={24} /> : <span />}
-                <span className="min-w-0">
-                  <span className="text-[0.8em] text-muted">{p.period}° {us.periodName.toLowerCase()} · {p.clock}{p.kind ? ` · ${p.kind}` : ""}</span>
-                  <span className="block">{p.text}</span>
-                </span>
-                <span className="text-right font-bold tabular-nums">{p.home}-{p.away}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
       {(us.injuries?.length || us.odds || us.series) && (
         <section className="card">
           <h2 className="mb-3 font-semibold">Da sapere</h2>

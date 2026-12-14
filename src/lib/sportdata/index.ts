@@ -125,7 +125,7 @@ export async function compPage(id: string, season?: string): Promise<CompPage> {
   return {
     comp: espnComp(league, sport, all.find((m) => m.leagueLogo)?.leagueLogo),
     seasons: [],
-    tables: tables.map((t) => ({ name: t.name, rows: t.rows.map((r) => ({ ...r, team: { ...r.team, id: `e:${league}:${r.team.id}` } })) })),
+    tables: tables.map((t) => ({ name: t.name, kind: t.kind, rows: t.rows.map((r) => ({ ...r, team: { ...r.team, id: `e:${league}:${r.team.id}` } })) })),
     last: past.slice(-20).reverse().map((m) => espnEv(m, sport)),
     next: future.slice(0, 20).map((m) => espnEv(m, sport)),
     top: [],

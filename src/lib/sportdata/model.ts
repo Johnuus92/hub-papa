@@ -20,7 +20,7 @@ export const SPORTS: Sport[] = [
   { key: "pallavolo", name: "Pallavolo", sofa: "volleyball", icon: "🏐", main: true },
   { key: "motori", name: "Motori", sofa: "motorsport", icon: "🏎️", main: true },
   { key: "rugby", name: "Rugby", sofa: "rugby", icon: "🏉", main: true },
-  { key: "football-americano", name: "Football americano", sofa: "american-football", icon: "🏈", espn: { sport: "football", leagues: ["nfl", "college-football"] } },
+  { key: "football-americano", name: "Football americano", sofa: "american-football", icon: "🏈", main: true, espn: { sport: "football", leagues: ["nfl", "college-football"] } },
   { key: "hockey", name: "Hockey su ghiaccio", sofa: "ice-hockey", icon: "🏒", espn: { sport: "hockey", leagues: ["nhl"] } },
   { key: "baseball", name: "Baseball", sofa: "baseball", icon: "⚾", espn: { sport: "baseball", leagues: ["mlb"] } },
   { key: "pallamano", name: "Pallamano", sofa: "handball", icon: "🤾" },
@@ -80,10 +80,14 @@ export interface StandingRowX {
   points: number;
   pct?: string;
   zone?: { color: string; label: string };
+  seed?: number;
+  clinch?: string;
+  extra?: { key: string; label: string; title: string; value: string }[];
 }
 export interface TableX {
   name: string;
   rows: StandingRowX[];
+  kind?: "conference" | "division";
 }
 export interface TopList {
   key: string;
