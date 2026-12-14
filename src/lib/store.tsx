@@ -52,7 +52,9 @@ function normalize(saved: Partial<HubState> | null): HubState {
     },
   } as HubState;
   const known = new Set(Object.keys(MODULES));
-  const layout = (base.layout ?? []).filter((s) => known.has(s.id));
+  // «Oggi e mercati» è stato unito a «Mercati»: se il primo era visibile, resta visibile il secondo
+  const hadClock = (base.layout ?? []).some((s) => s.id === "orologio" && s.visible);
+  const layout = (base.layout ?? []).filter((s) => known.has(s.id)).map((s) => (s.id === "mercati" && hadClock ? { ...s, visible: true } : s));
   for (const id of Object.keys(MODULES)) {
     if (!layout.some((s) => s.id === id)) {
       layout.push({ id, visible: false, size: MODULES[id].defaultSize });

@@ -1,7 +1,5 @@
 import type { ComponentType } from "react";
 import type { ModuleSize } from "@/lib/types";
-import Orologio from "./Orologio";
-import Ricerca from "./Ricerca";
 import LinkRapidi from "./LinkRapidi";
 import Promemoria from "./Promemoria";
 import Calcolatrice from "./Calcolatrice";
@@ -30,20 +28,6 @@ export interface ModuleDef {
  * Comparirà automaticamente (nascosto) in "Personalizza".
  */
 export const MODULES: Record<string, ModuleDef> = {
-  orologio: {
-    title: "Oggi e mercati",
-    description: "Data, ora e apertura delle borse principali",
-    icon: "🕒",
-    defaultSize: "grande",
-    Component: Orologio,
-  },
-  ricerca: {
-    title: "Ricerca",
-    description: "Cerca sul web o direttamente su siti finanziari",
-    icon: "🔎",
-    defaultSize: "grande",
-    Component: Ricerca,
-  },
   link: {
     title: "Siti preferiti",
     description: "Link rapidi modificabili",
@@ -60,7 +44,7 @@ export const MODULES: Record<string, ModuleDef> = {
   },
   mercati: {
     title: "Mercati",
-    description: "Prezzi in scorrimento dei titoli che segui",
+    description: "Borse aperte e chiuse e prezzi in scorrimento dei titoli che segui",
     icon: "📈",
     defaultSize: "grande",
     Component: Mercati,

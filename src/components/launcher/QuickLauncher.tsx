@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Calculator, CalendarPlus, FileText, Search, ShoppingCart, SquareCheckBig, StickyNote, Timer, UserPlus, Wallet, type LucideIcon,
+  Calculator, CalendarPlus, FileText, Globe, Newspaper, Search, TrendingUp, PlaySquare, ShoppingCart, SquareCheckBig, StickyNote, Timer, UserPlus, Wallet, type LucideIcon,
 } from "lucide-react";
 import { toggleCalculator } from "@/components/calc/CalcOverlay";
 import { toggleTimer } from "@/components/timer/TimerOverlay";
@@ -11,6 +11,7 @@ import { parseQuick, type Quick, type QuickKind, type SegType } from "@/lib/quic
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { newTask, todayIso } from "@/lib/work";
+import { webTargets } from "@/lib/websearch";
 import { useProfiles } from "@/lib/people";
 import { useShopping, type Shopping } from "@/lib/shopping/useShopping";
 import type { Profile } from "@/lib/chat";
@@ -187,7 +188,7 @@ export default function QuickLauncher() {
             ))}
           </ul>
           <div className="border-t border-frame-line px-4 py-2 text-[0.78em] text-frame-muted">
-            Inizia con <Mark type="comando">attività</Mark> <Mark type="comando">evento</Mark> <Mark type="comando">nota</Mark> <Mark type="comando">compra</Mark> <Mark type="comando">spesa</Mark> <Mark type="comando">entrata</Mark> <Mark type="comando">scadenza</Mark>, poi il testo.
+            Inizia con <Mark type="comando">attività</Mark> <Mark type="comando">evento</Mark> <Mark type="comando">nota</Mark> <Mark type="comando">compra</Mark> <Mark type="comando">spesa</Mark> <Mark type="comando">entrata</Mark> <Mark type="comando">scadenza</Mark> <Mark type="comando">cerca</Mark> (sul web), poi il testo.
             Quando: <Mark type="data">domani</Mark> <Mark type="data">venerdì</Mark> <Mark type="data">12/1</Mark> <Mark type="fine">fino al 15</Mark> · ore: <Mark type="ora">alle 10</Mark> <Mark type="ora">dalle 20 alle 23</Mark> · dove: <Mark type="luogo">in via Roma 5</Mark> <Mark type="luogo">presso…</Mark> · chi: <Mark type="persona">@nome</Mark>
           </div>
         </div>
@@ -252,6 +253,12 @@ interface Ctx {
 
 function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router, done, close, profiles, setQ }: Ctx): Row[] {
   const rows: Row[] = [];
+  const WEB_ICON: Record<string, LucideIcon> = { web: Globe, news: Newspaper, investing: TrendingUp, yahoo: TrendingUp, youtube: PlaySquare };
+  const webRows = (text: string) =>
+    webTargets(text, state.settings.searchEngine).map((w): Row => ({ key: `web-${w.id}`, label: `${w.label}: ${text}`, hint: "Nuova scheda", Icon: WEB_ICON[w.id] ?? Search, run: () => (close(), void window.open(w.url, "_blank", "noopener")) }));
+  // «cerca …» = ricerca sul web: prima riga Google (Invio), poi gli altri siti
+  const ask = q.match(/^\s*cerca\s+(.+)/i);
+  if (ask) return webRows(ask[1].trim());
   const go = (href: string) => () => {
     close();
     router.push(href);
@@ -429,5 +436,7 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
     add({ key: `m${c.id}`, label: c.title, hint: "feedUrl" in c ? "Podcast" : "Canale", Icon: FileText, run: go("feedUrl" in c ? "/ascolta" : "/video") }),
   );
   if (term) add({ key: "note-create", label: `Crea nota: ${title}`, Icon: StickyNote, run: create.nota, create: true });
+  // ricerca fuori dall'hub (sempre in fondo, anche se l'elenco è lungo)
+  rows.push(...webRows(q.trim()));
   return rows;
 }

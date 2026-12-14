@@ -98,7 +98,10 @@ export default function TodayHero() {
             <h1 className="page-title capitalize">{isToday ? "Oggi" : sel.toLocaleDateString("it-IT", { weekday: "long" })}</h1>
             <p className="text-muted capitalize">{sel.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
           </div>
-          <button className="btn" onClick={() => openLauncher()}><Plus size={16} /> Crea…</button>
+          <div className="flex items-center gap-4">
+            <Clock />
+            <button className="btn" onClick={() => openLauncher()}><Plus size={16} /> Crea…</button>
+          </div>
         </div>
 
         {/* striscia dei giorni */}
@@ -192,6 +195,23 @@ export default function TodayHero() {
       </section>
 
     </div>
+  );
+}
+
+/** Ora corrente, in alto accanto alla data. */
+function Clock() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- ora corrente solo lato client
+    setNow(new Date());
+    const t = setInterval(() => setNow(new Date()), 10_000);
+    return () => clearInterval(t);
+  }, []);
+  if (!now) return null;
+  return (
+    <time dateTime={now.toISOString()} className="text-[2.2em] font-semibold leading-none tabular-nums" aria-label={`Sono le ${now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`}>
+      {now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
+    </time>
   );
 }
 

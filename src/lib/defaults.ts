@@ -41,10 +41,8 @@ export const DEFAULT_CATEGORIES: BudgetCategory[] = [
 export const DEFAULT_STATE: HubState = {
   version: 1,
   layout: [
-    { id: "orologio", visible: true, size: "grande" },
     { id: "meteo", visible: true, size: "grande" },
     { id: "mercati", visible: true, size: "grande" },
-    { id: "ricerca", visible: true, size: "grande" },
     { id: "link", visible: true, size: "grande" },
     { id: "notizie", visible: true, size: "grande" },
     { id: "novita", visible: true, size: "grande" },
