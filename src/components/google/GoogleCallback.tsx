@@ -28,7 +28,9 @@ export default function GoogleCallback() {
       return;
     }
     sessionStorage.removeItem("hub-google-state");
-    apiFetch("/api/google/exchange", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) })
+    const kind = sessionStorage.getItem("hub-google-kind") === "youtube" ? "youtube" : "main";
+    sessionStorage.removeItem("hub-google-kind");
+    apiFetch("/api/google/exchange", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, kind }) })
       .then(async (r) => {
         const d = (await r.json()) as { email?: string; error?: string };
         if (!r.ok) throw new Error(d.error ?? "Errore");

@@ -32,7 +32,7 @@ export function mergeSubscriptions(s: HubState, subs: ChannelInfo[], now: number
  */
 export default function YouTubeImport({ compact = false }: { compact?: boolean }) {
   const { state, update } = useHub();
-  const { status } = useGoogleStatus();
+  const { status, disconnectYoutube } = useGoogleStatus();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const started = useRef(false);
@@ -64,7 +64,7 @@ export default function YouTubeImport({ compact = false }: { compact?: boolean }
     [update],
   );
 
-  const ready = !!status?.connected && !!status.youtube;
+  const ready = !!status?.youtube;
   useEffect(() => {
     if (!ready || started.current) return;
     started.current = true;
@@ -74,11 +74,7 @@ export default function YouTubeImport({ compact = false }: { compact?: boolean }
 
   if (!status?.configured) return null;
 
-  const hint = !status.connected
-    ? "Collega il tuo account Google: i canali a cui sei iscritto su YouTube arriveranno qui da soli."
-    : !status.youtube
-      ? "Per importare le tue iscrizioni YouTube serve un permesso in più: ricollega Google e accetta «Visualizza il tuo account YouTube»."
-      : null;
+  const hint = status.youtube ? null : "Collega il tuo account YouTube: i canali a cui sei iscritto arriveranno qui da soli.";
 
   return (
     <div className={`flex flex-wrap items-center gap-3 ${compact ? "" : "rounded-xl border border-line p-3"}`}>
@@ -86,18 +82,23 @@ export default function YouTubeImport({ compact = false }: { compact?: boolean }
       <div className="min-w-48 flex-1">
         <div className="font-medium">Iscrizioni del tuo account YouTube</div>
         <div className="text-[0.9em] text-muted" role="status">
-          {msg || hint || (last ? `Sincronizzate in automatico ogni giorno${status.email ? ` da ${status.email}` : ""}.` : "Importazione in corso…")}
+          {msg || hint || (last ? `Sincronizzate in automatico ogni giorno${status.youtubeEmail ? ` da ${status.youtubeEmail}` : ""}.` : "Importazione in corso…")}
         </div>
       </div>
       {hint ? (
-        <button className="btn btn-primary" onClick={() => connectGoogle().catch((e: Error) => setMsg(e.message))}>
-          {status.connected ? "Ricollega Google" : "Collega Google"}
+        <button className="btn btn-primary" onClick={() => connectGoogle(window.location.pathname, "youtube").catch((e: Error) => setMsg(e.message))}>
+          Collega YouTube
         </button>
       ) : (
-        <button className="btn flex items-center gap-2" onClick={() => run(false)} disabled={busy}>
-          <RefreshCw size={16} className={busy ? "animate-spin" : ""} aria-hidden />
-          {busy ? "Importo…" : "Aggiorna dalle iscrizioni"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button className="btn flex items-center gap-2" onClick={() => run(false)} disabled={busy}>
+            <RefreshCw size={16} className={busy ? "animate-spin" : ""} aria-hidden />
+            {busy ? "Importo…" : "Aggiorna dalle iscrizioni"}
+          </button>
+          <button className="btn" onClick={() => disconnectYoutube()} title="I canali già importati restano">
+            Scollega
+          </button>
+        </div>
       )}
     </div>
   );

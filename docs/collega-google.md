@@ -46,6 +46,6 @@ Poi **Deployments › Redeploy**.
 - **Calendario**: con Google collegato vedi i tuoi appuntamenti nel calendario dell'hub, puoi aggiungerne di nuovi, e le scadenze, le cedole e i promemoria dell'hub vengono copiati in un calendario Google chiamato "Hub personale" (così arrivano anche gli avvisi di Google sul telefono).
 - **Apple (iPhone, Mac)**: Calendario dell'hub › "Apple Calendario e altri" › copia il link e su iPhone vai in **Impostazioni › Calendario › Account › Aggiungi account › Altro › Aggiungi calendario sottoscritto**. Apple non permette la scrittura da siti esterni, quindi è in sola lettura (hub → Apple). Un calendario iCloud condiviso pubblicamente si può invece mostrare nell'hub incollandone il link.
 
-- **Video**: con Google collegato, i canali a cui sei iscritto su YouTube vengono aggiunti da soli (la prima volta e poi una volta al giorno, solo i nuovi). Un canale tolto a mano non torna più. Chi aveva già collegato Google prima di questa funzione deve premere **Ricollega Google** nella pagina Video.
+- **Video**: con Google collegato, i canali a cui sei iscritto su YouTube vengono aggiunti da soli (la prima volta e poi una volta al giorno, solo i nuovi). Un canale tolto a mano non torna più. YouTube si collega a parte con **Collega YouTube** nella pagina Video, perché Google non accetta il permesso di Drive e quello di YouTube nella stessa richiesta.
 
 Ogni utente collega il proprio account Google: i dati non si mescolano.

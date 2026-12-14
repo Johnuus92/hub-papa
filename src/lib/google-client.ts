@@ -8,7 +8,8 @@ export interface GoogleStatus {
   connected: boolean;
   email: string | null;
   drive?: boolean; // permesso per la cartella «Hub personale» su Google Drive
-  youtube?: boolean; // permesso di leggere le iscrizioni YouTube
+  youtube?: boolean; // YouTube collegato a parte (iscrizioni ai canali)
+  youtubeEmail?: string | null;
 }
 
 let cached: GoogleStatus | null = null;
@@ -38,15 +39,20 @@ export function useGoogleStatus() {
     await apiFetch("/api/google/status", { method: "DELETE" });
     await refreshGoogleStatus();
   }, []);
-  return { status: s, disconnect };
+  const disconnectYoutube = useCallback(async () => {
+    await apiFetch("/api/google/status?kind=youtube", { method: "DELETE" });
+    await refreshGoogleStatus();
+  }, []);
+  return { status: s, disconnect, disconnectYoutube };
 }
 
 /** Avvia il collegamento: Google chiede il consenso e torna su /google/collegato. */
-export async function connectGoogle(returnTo = window.location.pathname) {
+export async function connectGoogle(returnTo = window.location.pathname, kind: "main" | "youtube" = "main") {
   const state = crypto.randomUUID();
   sessionStorage.setItem("hub-google-state", state);
   sessionStorage.setItem("hub-google-return", returnTo);
-  const r = await apiFetch(`/api/google/auth-url?state=${state}`);
+  sessionStorage.setItem("hub-google-kind", kind);
+  const r = await apiFetch(`/api/google/auth-url?state=${state}&kind=${kind}`);
   const d = (await r.json()) as { url?: string; error?: string };
   if (!d.url) throw new Error(d.error ?? "Collegamento non disponibile");
   window.location.href = d.url;

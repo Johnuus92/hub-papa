@@ -60,6 +60,17 @@ create policy "Ognuno aggiorna il proprio collegamento" on public.google_links f
 drop policy if exists "Ognuno elimina il proprio collegamento" on public.google_links;
 create policy "Ognuno elimina il proprio collegamento" on public.google_links for delete using (auth.uid() = user_id);
 
+-- Collegamento YouTube separato (Google non accetta drive.file e youtube.readonly nella stessa richiesta)
+create table if not exists public.youtube_links (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  email text,
+  refresh_token_enc text not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.youtube_links enable row level security;
+drop policy if exists "Ognuno gestisce il proprio collegamento YouTube" on public.youtube_links;
+create policy "Ognuno gestisce il proprio collegamento YouTube" on public.youtube_links for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
 -- Giochi del giorno: punteggi visibili a tutti gli utenti dell'hub, per le classifiche settimanali.
 create table if not exists public.game_scores (
   user_id uuid not null references auth.users (id) on delete cascade,
