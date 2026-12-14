@@ -43,6 +43,7 @@ export const DEFAULT_STATE: HubState = {
   layout: [
     { id: "meteo", visible: true, size: "grande" },
     { id: "mercati", visible: true, size: "grande" },
+    { id: "squadre", visible: true, size: "grande" },
     { id: "link", visible: true, size: "grande" },
     { id: "notizie", visible: true, size: "grande" },
     { id: "novita", visible: true, size: "grande" },

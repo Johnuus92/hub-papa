@@ -13,6 +13,7 @@ import Meteo from "./Meteo";
 import Scadenze from "./Scadenze";
 import Posta from "./Posta";
 import Giochi from "./Giochi";
+import Squadre from "./Squadre";
 
 export interface ModuleDef {
   title: string;
@@ -48,6 +49,13 @@ export const MODULES: Record<string, ModuleDef> = {
     icon: "📈",
     defaultSize: "grande",
     Component: Mercati,
+  },
+  squadre: {
+    title: "Le mie squadre",
+    description: "Ultimo risultato e prossima partita delle squadre con la stella",
+    icon: "⚽",
+    defaultSize: "grande",
+    Component: Squadre,
   },
   notizie: {
     title: "Notizie per te",

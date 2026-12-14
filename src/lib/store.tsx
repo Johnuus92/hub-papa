@@ -57,7 +57,8 @@ function normalize(saved: Partial<HubState> | null): HubState {
   const layout = (base.layout ?? []).filter((s) => known.has(s.id)).map((s) => (s.id === "mercati" && hadClock ? { ...s, visible: true } : s));
   for (const id of Object.keys(MODULES)) {
     if (!layout.some((s) => s.id === id)) {
-      layout.push({ id, visible: false, size: MODULES[id].defaultSize });
+      // «Le mie squadre» è nuovo e richiesto per la home: compare già acceso
+      layout.push({ id, visible: id === "squadre", size: MODULES[id].defaultSize });
     }
   }
   return migrateWork(ensurePresets({ ...base, layout }));
