@@ -65,8 +65,8 @@ export const MODULES: Record<string, ModuleDef> = {
     Component: UltimeNotizie,
   },
   novita: {
-    title: "Video e podcast",
-    description: "Ultime uscite dei canali e podcast che segui",
+    title: "Video, podcast e radio",
+    description: "Ultime uscite dei canali e podcast che segui e le tue radio in diretta",
     icon: "🎬",
     defaultSize: "grande",
     Component: Novita,

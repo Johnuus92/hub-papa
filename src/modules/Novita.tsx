@@ -5,6 +5,7 @@ import { useHub } from "@/lib/store";
 import { usePlayer } from "@/lib/player";
 import { timeAgo } from "@/lib/fetcher";
 import { isNew, useMedia } from "@/components/media/useMedia";
+import LiveRadios from "@/components/radio/LiveRadios";
 
 export default function Novita() {
   const { state } = useHub();
@@ -13,11 +14,12 @@ export default function Novita() {
   const since = state.media.lastVisit;
   const { channels, podcasts, spotify } = state.media;
 
-  if (channels.length + podcasts.length + spotify.length === 0)
+  const noMedia = channels.length + podcasts.length + spotify.length === 0;
+  if (noMedia && !state.radio.favs.length)
     return (
       <div className="flex flex-col items-start gap-2">
-        <p className="text-muted">Aggiungi i canali YouTube, i podcast e i contenuti Spotify che segui.</p>
-        <div className="flex gap-2"><Link href="/video" className="btn btn-primary">Aggiungi video</Link><Link href="/ascolta" className="btn">Audio</Link></div>
+        <p className="text-muted">Aggiungi i canali YouTube, i podcast, i contenuti Spotify e le radio che segui.</p>
+        <div className="flex gap-2"><Link href="/video" className="btn btn-primary">Aggiungi video</Link><Link href="/ascolta" className="btn">Audio</Link><Link href="/radio" className="btn">Radio</Link></div>
       </div>
     );
 
@@ -36,10 +38,10 @@ export default function Novita() {
   const nuovi = [...videos, ...episodes].filter((x) => isNew(x.date, since)).length;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="@container flex flex-col gap-3">
       {nuovi > 0 && <p className="font-semibold text-primary">{nuovi} {nuovi === 1 ? "novità" : "novità"} dall&apos;ultima visita</p>}
       {loading && mixed.length === 0 && <p className="text-muted">Carico…</p>}
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      {!noMedia && <ul className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
         {mixed.map((m) => (
           <li key={m.key}>
             <button onClick={m.onPlay} className="flex w-full items-center gap-3 rounded-lg border border-line p-2 text-left hover:bg-hover">
@@ -52,8 +54,9 @@ export default function Novita() {
             </button>
           </li>
         ))}
-      </ul>
-      <div className="flex flex-wrap gap-2"><Link href="/video" className="btn">Tutti i video</Link><Link href="/ascolta" className="btn">Audio</Link></div>
+      </ul>}
+      <LiveRadios />
+      <div className="flex flex-wrap gap-2"><Link href="/video" className="btn">Tutti i video</Link><Link href="/ascolta" className="btn">Audio</Link><Link href="/radio" className="btn">Radio</Link></div>
     </div>
   );
 }
