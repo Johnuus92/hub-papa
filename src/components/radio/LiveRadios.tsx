@@ -20,7 +20,9 @@ export default function LiveRadios({ max = 6 }: { max?: number }) {
   const { state, update } = useHub();
   const { item, play, close } = usePlayer();
   const favs = state.radio.favs.slice(0, max);
-  const key = favs.map((f) => f.url).join("|");
+  // si chiede il titolo al flusso che si ascolta davvero (per Radio 24 quello ufficiale)
+  const src = (s: RadioStation) => playable(s).url;
+  const key = favs.map(src).join("|");
   const [now, setNow] = useState<Record<string, Now>>({});
 
   useEffect(() => {
@@ -48,7 +50,7 @@ export default function LiveRadios({ max = 6 }: { max?: number }) {
     const on = item?.kind === "audio" && item.live && item.title === s.name;
     if (on) return close();
     const { url, alts } = playable(s);
-    const n = now[s.url];
+    const n = now[src(s)];
     play({ kind: "audio", url, alts, title: s.name, subtitle: n?.title ?? [s.country, s.tags?.split(",").slice(0, 2).join(", ")].filter(Boolean).join(" · "), artwork: s.favicon ?? null, live: true });
     countClick(s.id);
     update((st) => ({ ...st, radio: { ...st.radio, recent: [s, ...st.radio.recent.filter((r) => r.id !== s.id)].slice(0, 12) } }));
@@ -65,8 +67,9 @@ export default function LiveRadios({ max = 6 }: { max?: number }) {
       <ul className="grid grid-cols-1 gap-2 @xl:grid-cols-2 @4xl:grid-cols-3">
         {favs.map((s) => {
           const on = item?.kind === "audio" && item.live && item.title === s.name;
-          const n = now[s.url];
-          const loaded = s.url in now;
+          const n = now[src(s)];
+          const loaded = src(s) in now;
+          const tags = s.tags?.split(",").filter(Boolean).slice(0, 2).join(", ");
           return (
             <li key={s.id}>
               <button onClick={() => listen(s)} className={`flex w-full items-center gap-3 rounded-lg border p-2 text-left ${on ? "border-primary bg-primary/10" : "border-line hover:bg-hover"}`}>
@@ -82,7 +85,7 @@ export default function LiveRadios({ max = 6 }: { max?: number }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{s.name}</span>
                   <span className="line-clamp-2 text-[0.85em] text-muted">
-                    {n?.title ? <>🎵 {n.title}</> : n?.show ? n.show : loaded ? "In diretta" : "…"}
+                    {n?.title ? <>🎵 {n.title}</> : n?.show ? n.show : loaded ? `In diretta${tags ? ` · ${tags}` : ""}` : "…"}
                   </span>
                 </span>
                 {on && <span className="shrink-0 text-[0.8em] font-semibold text-primary">In ascolto</span>}

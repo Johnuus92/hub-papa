@@ -1,19 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useHub } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { addDaysIso, weekStart } from "@/lib/games/daily";
 import { loadTeamSummary } from "@/lib/sportdata/teamSummary";
 import type { Ev } from "@/lib/sportdata/model";
+import { tvFor } from "@/lib/sport";
 
 export interface SportNote {
   squadra: string;
+  avversario: string;
+  in_casa: boolean;
   partita: string; // «Inter - Milan»
   quando: "oggi" | "in corso" | "concluso";
-  ora?: string;
-  risultato?: string; // «2-1»
+  giorno: "oggi" | "ieri";
+  ora: string; // HH:MM
+  sera?: boolean; // dalle 18 in poi
+  risultato?: string; // «2-1» (casa-ospiti)
+  punti?: [number, number]; // squadra, avversario
   esito?: "vinta" | "persa" | "pareggio";
+  tv?: string;
 }
 export interface GamesWinner {
   settimana: string; // «7-13 dic»
@@ -30,25 +37,38 @@ export interface DayContext {
 
 const fmtShort = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "short" });
 
-function sportNote(e: Ev, team: { id: string; name: string }, day: string): SportNote | null {
+function sportNote(e: Ev, team: { id: string; name: string }, day: string, tv: (comp: string) => string): SportNote | null {
   const d = new Date(e.date);
   const local = d.toLocaleDateString("en-CA");
   const yesterday = new Date(new Date(day + "T12:00:00").getTime() - 86400000).toLocaleDateString("en-CA");
+  if (local !== day && local !== yesterday) return null; // solo partite di ieri e di oggi
   const norm = (x: string) => x.toLowerCase();
   const word = norm(team.name).split(" ").pop() ?? "";
   const isMe = (x: Ev["home"]) => x.id === team.id || norm(x.name) === norm(team.name) || (!!word && norm(x.name).includes(word));
   const home = isMe(e.home);
   const mine = home ? e.home : e.away;
   const opp = home ? e.away : e.home;
-  const partita = `${e.home.name} - ${e.away.name}`;
-  if (e.state === "pre" || e.state === "in") {
+  const base = {
+    squadra: team.name,
+    avversario: opp.name,
+    in_casa: home,
+    partita: `${e.home.name} - ${e.away.name}`,
+    giorno: local === day ? ("oggi" as const) : ("ieri" as const),
+    ora: d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }),
+    ...(d.getHours() >= 18 ? { sera: true } : {}),
+  };
+  const score = mine.score != null && opp.score != null && mine.score !== "" ? ([Number(mine.score), Number(opp.score)] as [number, number]) : null;
+  if (e.state === "pre") {
     if (local !== day) return null;
-    return { squadra: team.name, partita, quando: e.state === "in" ? "in corso" : "oggi", ora: d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }), ...(e.state === "in" && e.home.score != null ? { risultato: `${e.home.score}-${e.away.score}` } : {}) };
+    const ch = tv(e.comp.id);
+    return { ...base, quando: "oggi", ...(ch ? { tv: ch } : {}) };
   }
-  // concluse oggi o ieri, non prima
-  if ((local !== day && local !== yesterday) || mine.score == null || opp.score == null) return null;
-  const a = Number(mine.score), b = Number(opp.score);
-  return { squadra: team.name, partita, quando: "concluso", risultato: `${e.home.score}-${e.away.score}`, esito: a > b ? "vinta" : a < b ? "persa" : "pareggio" };
+  if (e.state === "in") return { ...base, quando: "in corso", ...(score ? { risultato: `${e.home.score}-${e.away.score}`, punti: score } : {}) };
+  return {
+    ...base,
+    quando: "concluso",
+    ...(score ? { risultato: `${e.home.score}-${e.away.score}`, punti: score, esito: score[0] > score[1] ? "vinta" : score[0] < score[1] ? "persa" : "pareggio" } : {}),
+  };
 }
 
 /**
@@ -57,6 +77,10 @@ function sportNote(e: Ev, team: { id: string; name: string }, day: string): Spor
  */
 export function useDayContext(day: string, isToday: boolean): DayContext {
   const { state } = useHub();
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
   const teams = (state.sport.favs ?? []).filter((f) => f.kind === "team");
   const teamKey = teams.map((t) => `${t.id}|${t.name}`).join(",");
   const [sport, setSport] = useState<{ key: string; list: SportNote[] } | null>(null);
@@ -71,7 +95,7 @@ export function useDayContext(day: string, isToday: boolean): DayContext {
       const [id, ...n] = s.split("|");
       return { id, name: n.join("|") };
     });
-    Promise.all(list.map((t) => loadTeamSummary(t.id).then((r) => [r.last, r.next].filter((e): e is Ev => !!e).map((e) => sportNote(e, t, day))).catch(() => [])))
+    Promise.all(list.map((t) => loadTeamSummary(t.id).then((r) => [r.last, r.next].filter((e): e is Ev => !!e).map((e) => sportNote(e, t, day, (comp) => tvFor(stateRef.current, comp.replace(/^e:/, ""))))).catch(() => [])))
       .then((all) => !dead && setSport({ key: `${day}${teamKey}`, list: all.flat().filter((x): x is SportNote => !!x) }))
       .catch(() => {});
     return () => {

@@ -313,6 +313,7 @@ export interface RadioData {
 
 export interface HubState {
   version: 1;
+  aiUsage?: { day: string; n: number }; // aggiornamenti manuali del riassunto IA nel giorno (max 10)
   layout: ModuleSlot[];
   links: QuickLink[];
   reminders: Reminder[];
