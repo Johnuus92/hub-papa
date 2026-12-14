@@ -75,6 +75,7 @@ interface HubContextValue {
   cloudEnabled: boolean;
   syncStatus: "locale" | "sincronizzato" | "salvataggio" | "errore";
   signInWithGoogle: () => Promise<string | null>;
+  signInWithPassword: (email: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
 }
 
@@ -202,6 +203,12 @@ export function HubProvider({ children }: { children: ReactNode }) {
     });
     return error ? error.message : null;
   }, []);
+  // accesso con email e password: solo per gli account creati a mano (per esempio l'utente di prova)
+  const signInWithPassword = useCallback(async (email: string, password: string) => {
+    if (!supabase) return "Accesso non configurato";
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    return error ? (/invalid/i.test(error.message) ? "Email o password non corrette" : error.message) : null;
+  }, []);
 
   const signOut = useCallback(async () => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -212,7 +219,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
 
   return (
     <HubContext.Provider
-      value={{ state, ready, update, session, authStatus, cloudEnabled: !!supabase, syncStatus, signInWithGoogle, signOut }}
+      value={{ state, ready, update, session, authStatus, cloudEnabled: !!supabase, syncStatus, signInWithGoogle, signInWithPassword, signOut }}
     >
       {children}
     </HubContext.Provider>

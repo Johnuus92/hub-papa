@@ -1,12 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useHub } from "@/lib/store";
 
 export default function LoginScreen() {
-  const { signInWithGoogle } = useHub();
+  const { signInWithGoogle, signInWithPassword } = useHub();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [email, setEmail] = useState("");
+  const [pwd, setPwd] = useState("");
+
+  async function withPassword(ev: FormEvent) {
+    ev.preventDefault();
+    setBusy(true);
+    setErr("");
+    const e = await signInWithPassword(email, pwd);
+    if (e) setErr(e);
+    setBusy(false);
+  }
 
   async function go() {
     setBusy(true);
@@ -35,6 +46,14 @@ export default function LoginScreen() {
           {busy ? "Apro Google…" : "Accedi con Google"}
         </button>
         {err && <p className="mt-3 text-critical" role="alert">{err}</p>}
+        <details className="mt-5 text-left">
+          <summary className="cursor-pointer text-center text-[0.9em] text-muted">Accedi con email e password (account di prova)</summary>
+          <form onSubmit={withPassword} className="mt-3 flex flex-col gap-2">
+            <input className="input" type="email" autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email" required />
+            <input className="input" type="password" autoComplete="current-password" placeholder="Password" value={pwd} onChange={(e) => setPwd(e.target.value)} aria-label="Password" required />
+            <button className="btn btn-primary" disabled={busy}>{busy ? "Accesso…" : "Accedi"}</button>
+          </form>
+        </details>
         <p className="mt-6 text-[0.85em] text-muted">
           <a className="underline" href="/privacy">Privacy</a> · <a className="underline" href="/termini">Termini di utilizzo</a>
         </p>
