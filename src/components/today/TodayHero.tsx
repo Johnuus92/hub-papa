@@ -10,6 +10,7 @@ import { apiFetch } from "@/lib/apiFetch";
 import TaskRow from "@/components/tasks/TaskRow";
 import TaskComposer from "@/components/tasks/TaskComposer";
 import TopNews from "./TopNews";
+import { useDayContext, type DayContext } from "./useDayContext";
 import { useCalendarEvents, type CalEvent } from "@/components/calendar/useEvents";
 import { openLauncher } from "@/components/launcher/QuickLauncher";
 import { useShipments } from "@/components/parcels/useShipments";
@@ -31,7 +32,11 @@ function greetingWord() {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Riassunto a regole, usato quando l'IA non è configurata. */
-function ruleSummary(dayLabel: string, events: CalEvent[], tasks: Task[], overdue: Task[]) {
+interface Extra extends Omit<DayContext, "ready"> {
+  spedizioni: { negozio: string; stato: string }[];
+}
+
+function ruleSummary(dayLabel: string, events: CalEvent[], tasks: Task[], overdue: Task[], extra: Extra) {
   const parts: string[] = [];
   const timed = events.filter((e) => e.time && !e.done);
   if (overdue.length) parts.push(`Hai ${plural(overdue.length, "cosa rimasta indietro", "cose rimaste indietro")}, a partire da «${overdue[0].title}».`);
@@ -42,6 +47,12 @@ function ruleSummary(dayLabel: string, events: CalEvent[], tasks: Task[], overdu
   if (allDay.length) parts.push(`In calendario anche: ${allDay.slice(0, 3).map((e) => e.title).join(", ")}.`);
   const habits = tasks.filter((t) => t.habit);
   if (habits.length) parts.push(`Non dimenticare ${habits.length === 1 ? "l'abitudine" : "le abitudini"}: ${habits.map((h) => h.title).join(", ")}.`);
+  if (extra.spedizioni.length) parts.push(extra.spedizioni.length === 1 ? `Oggi arriva il pacco di ${extra.spedizioni[0].negozio}${extra.spedizioni[0].stato === "da ritirare" ? " (da ritirare)" : ""}.` : `Sono in arrivo ${extra.spedizioni.length} pacchi.`);
+  const played = extra.sport.filter((x) => x.quando === "concluso");
+  const playing = extra.sport.filter((x) => x.quando === "oggi");
+  if (played.length) parts.push(`Risultati: ${played.slice(0, 3).map((x) => `${x.partita} ${x.risultato}`).join(", ")}.`);
+  if (playing.length) parts.push(`Oggi giocano: ${playing.slice(0, 3).map((x) => `${x.partita}${x.ora ? ` alle ${x.ora}` : ""}`).join(", ")}.`);
+  if (extra.giochi) parts.push(`Giochi della settimana scorsa: ${extra.giochi.vincitore === "Tu" ? "hai vinto tu" : `ha vinto ${extra.giochi.vincitore}`} con ${extra.giochi.punti} punti${extra.giochi.tu && extra.giochi.vincitore !== "Tu" ? `, tu sei arrivato ${extra.giochi.tu}°` : ""}.`);
   if (!parts.length) parts.push(`Giornata libera: niente in programma ${dayLabel === "oggi" ? "per oggi" : "per questo giorno"}.`);
   return parts.join(" ");
 }
@@ -86,6 +97,9 @@ export default function TodayHero() {
     return (st === "in-consegna" || st === "ritiro") && !state.parcels.hidden.includes(p.key);
   });
 
+  const parcelKey = parcels.map((p) => `${p.merchant}|${effectiveStatus(p).status}`).join(",");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- dipende solo da negozio e stato
+  const parcelNotes = useMemo(() => parcels.map((p) => ({ negozio: p.merchant, stato: effectiveStatus(p).status === "ritiro" ? "da ritirare" : "in consegna oggi" })), [parcelKey]);
   const moveTo = (id: string) => update((s) => ({ ...s, work: { ...s.work, tasks: s.work.tasks.map((x) => (x.id === id ? { ...x, due: selected } : x)) } }));
 
   if (!today) return <div className="min-h-64" />;
@@ -146,7 +160,7 @@ export default function TodayHero() {
           </Link>
         )}
 
-        <AiSummary day={selected} isToday={isToday} events={dayEvents} tasks={dayTasks} overdue={isToday ? overdue : []} />
+        <AiSummary day={selected} isToday={isToday} events={dayEvents} tasks={dayTasks} overdue={isToday ? overdue : []} parcels={parcelNotes} />
 
       </section>
       {isToday && (
@@ -245,8 +259,10 @@ interface Cached {
 }
 
 /** Riassunto della giornata: IA gratuita (Groq) se configurata, altrimenti a regole. */
-function AiSummary({ day, isToday, events, tasks, overdue }: { day: string; isToday: boolean; events: CalEvent[]; tasks: Task[]; overdue: Task[] }) {
+function AiSummary({ day, isToday, events, tasks, overdue, parcels }: { day: string; isToday: boolean; events: CalEvent[]; tasks: Task[]; overdue: Task[]; parcels: { negozio: string; stato: string }[] }) {
   const { state } = useHub();
+  const ctx = useDayContext(day, isToday);
+  const extra: Extra = useMemo(() => ({ spedizioni: isToday ? parcels : [], sport: ctx.sport, giochi: ctx.giochi }), [isToday, parcels, ctx.sport, ctx.giochi]);
   const [available, setAvailable] = useState<boolean | null>(null);
   const [cache, setCache] = useState<Cached | null>(null);
   const [busy, setBusy] = useState(false);
@@ -260,8 +276,11 @@ function AiSummary({ day, isToday, events, tasks, overdue }: { day: string; isTo
       appuntamenti: events.filter((e) => e.kind !== "attivita").map((e) => ({ titolo: e.title, ora: e.time || "tutto il giorno", fine: e.end || undefined, tipo: e.source, fatto: e.done || undefined })),
       attivita: tasks.map((t) => ({ titolo: t.title, ora: t.time || undefined, priorita: ["nessuna", "bassa", "media", "alta"][t.priority], abitudine: t.habit || undefined, fatta: t.status === "fatta" || t.history.includes(day) || undefined, sottoattivita: t.subtasks.length ? `${t.subtasks.filter((s) => s.done).length}/${t.subtasks.length}` : undefined })),
       in_ritardo: overdue.map((t) => ({ titolo: t.title, dal: t.due })),
+      spedizioni_in_arrivo: extra.spedizioni.length ? extra.spedizioni : undefined,
+      sport_squadre_preferite: extra.sport.length ? extra.sport : undefined,
+      giochi_settimana_scorsa: extra.giochi ?? undefined,
     }),
-    [day, events, tasks, overdue, state.settings.userName],
+    [day, events, tasks, overdue, state.settings.userName, extra],
   );
   const hash = JSON.stringify(payload);
 
@@ -300,15 +319,15 @@ function AiSummary({ day, isToday, events, tasks, overdue }: { day: string; isTo
 
   // una sola richiesta automatica al giorno (solo per oggi); poi si aggiorna a richiesta
   useEffect(() => {
-    if (!available || !isToday || busy || asked.current === day || (cache && cache.day === day)) return;
+    if (!available || !isToday || !ctx.ready || busy || asked.current === day || (cache && cache.day === day)) return;
     asked.current = day;
     void generate();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- generate legge lo stato corrente
-  }, [available, isToday, day, cache]);
+  }, [available, isToday, day, cache, ctx.ready]);
 
   const aiText = available && cache?.day === day ? cache.text : "";
   const stale = aiText && cache?.hash !== hash;
-  const text = aiText || ruleSummary(isToday ? "oggi" : "giorno", events, tasks, overdue);
+  const text = aiText || ruleSummary(isToday ? "oggi" : "giorno", events, tasks, overdue, extra);
 
   return (
     <div className="flex items-start gap-3 rounded-2xl border border-line px-5 py-3">

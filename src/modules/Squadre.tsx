@@ -3,46 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useHub } from "@/lib/store";
-import { teamPage } from "@/lib/sportdata";
+import { loadTeamSummary as load, TEAM_TTL as TTL, type TeamSummary as Row } from "@/lib/sportdata/teamSummary";
 import { matchHref, teamHref } from "@/lib/sportdata/links";
 import type { Ev } from "@/lib/sportdata/model";
 import { Crest, LiveDot } from "@/components/sport/MatchRow";
-
-interface Row {
-  id: string;
-  last?: Ev;
-  next?: Ev;
-}
-
-const TTL = 10 * 60 * 1000;
-const KEY = "hub:squadre-home";
-
-/** Ultimo risultato e prossima partita di una squadra preferita (in memoria per 10 minuti). */
-async function load(id: string): Promise<Row> {
-  try {
-    const all = JSON.parse(sessionStorage.getItem(KEY) ?? "{}") as Record<
-      string,
-      { at: number; row: Row }
-    >;
-    const hit = all[id];
-    if (hit && Date.now() - hit.at < TTL) return hit.row;
-  } catch {
-    /* cache illeggibile: si ricarica */
-  }
-  const p = await teamPage(id);
-  const row: Row = { id, last: p.last[0], next: p.next[0] };
-  try {
-    const all = JSON.parse(sessionStorage.getItem(KEY) ?? "{}") as Record<
-      string,
-      { at: number; row: Row }
-    >;
-    all[id] = { at: Date.now(), row };
-    sessionStorage.setItem(KEY, JSON.stringify(all));
-  } catch {
-    /* spazio pieno: pazienza */
-  }
-  return row;
-}
 
 const when = (e: Ev) => {
   const d = new Date(e.date);
