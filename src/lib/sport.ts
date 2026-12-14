@@ -82,6 +82,7 @@ export interface LiveMatch {
   status: string; // "20:45", "67'", "Intervallo", "Finale", "Rinviata"
   home: { id: string; name: string; logo?: string; score?: string; winner?: boolean };
   away: { id: string; name: string; logo?: string; score?: string; winner?: boolean };
+  leagueLogo?: string; // logo ufficiale della lega (dal tabellone ESPN)
 }
 export interface StandingRow {
   rank: number;

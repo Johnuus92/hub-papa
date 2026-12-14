@@ -17,11 +17,18 @@ async function json<T>(url: string): Promise<T> {
   return d as T;
 }
 
-export const espnComp = (league: string, sport: string): Comp => ({ id: `e:${league}`, name: leagueOf(league)?.name ?? league, sport, priority: 100 - LEAGUES.findIndex((l) => l.slug === league) });
-export const espnEv = (m: LiveMatch, sport: string): Ev => ({
+/** Loghi delle leghe ESPN già visti (dal tabellone), per mostrarli anche nella pagina partita. */
+const LEAGUE_LOGOS = new Map<string, string>();
+export const espnLeagueLogo = (league: string) => LEAGUE_LOGOS.get(league);
+export const espnComp = (league: string, sport: string, logo?: string): Comp => ({ id: `e:${league}`, name: leagueOf(league)?.name ?? league, sport, priority: 100 - LEAGUES.findIndex((l) => l.slug === league), ...(logo ? { logo } : {}) });
+export const espnEv = (m: LiveMatch, sport: string): Ev => {
+  if (m.leagueLogo) LEAGUE_LOGOS.set(m.league, m.leagueLogo);
+  return espnEvOf(m, sport);
+};
+const espnEvOf = (m: LiveMatch, sport: string): Ev => ({
   id: `e:${m.league}:${m.id}`,
   sport,
-  comp: espnComp(m.league, sport),
+  comp: espnComp(m.league, sport, m.leagueLogo),
   date: m.date,
   state: m.state,
   status: m.status,
@@ -105,7 +112,7 @@ export async function compPage(id: string, season?: string): Promise<CompPage> {
   const past = all.filter((m) => m.state !== "pre");
   const future = all.filter((m) => m.state === "pre");
   return {
-    comp: espnComp(league, sport),
+    comp: espnComp(league, sport, all.find((m) => m.leagueLogo)?.leagueLogo),
     seasons: [],
     tables: tables.map((t) => ({ name: t.name, rows: t.rows.map((r) => ({ ...r, team: { ...r.team, id: `e:${league}:${r.team.id}` } })) })),
     last: past.slice(-20).reverse().map((m) => espnEv(m, sport)),

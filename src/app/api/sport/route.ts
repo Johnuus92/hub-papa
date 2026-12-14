@@ -238,7 +238,7 @@ export async function GET(req: Request) {
       const date = sp.get("date") ?? "";
       const l = leagueOf(league);
       if (!l || !/^(\d{8}(-\d{8})?|\d{4})$/.test(date)) throw new Error("Richiesta non valida");
-      const d = await get<{ events?: (EspnEvent & { status?: EspnStatus; competitions?: { status?: EspnStatus; competitors?: EspnCompetitor[] }[] })[] }>(
+      const d = await get<{ leagues?: { logos?: { href?: string; rel?: string[] }[] }[]; events?: (EspnEvent & { status?: EspnStatus; competitions?: { status?: EspnStatus; competitors?: EspnCompetitor[] }[] })[] }>(
         `${ESPN}/${l.sport}/${league}/scoreboard?dates=${date}${date.length !== 8 ? "&limit=1000" : ""}`,
         20,
       );
@@ -246,6 +246,10 @@ export async function GET(req: Request) {
         .map((e) => toLive(e.id, e.date, league, e.competitions?.[0]?.status ?? e.status, e.competitions?.[0]?.competitors))
         .filter((x): x is LiveMatch => !!x)
         .sort((a, b) => a.date.localeCompare(b.date));
+      // logo della lega: quello per sfondo chiaro se c'è, altrimenti il primo
+      const logos = d?.leagues?.[0]?.logos ?? [];
+      const leagueLogo = (logos.find((x) => x.rel?.includes("default")) ?? logos[0])?.href;
+      if (leagueLogo) for (const m of list) m.leagueLogo = leagueLogo;
       const live = list.some((m) => m.state === "in");
       return Response.json(list, { headers: { "Cache-Control": `public, s-maxage=${live ? 20 : 120}` } });
     }

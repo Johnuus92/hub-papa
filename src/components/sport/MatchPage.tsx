@@ -9,7 +9,7 @@ import { usePlayer } from "@/lib/player";
 import { leagueOf, roleIt, tvFor, type MatchDetail, type MatchPlayer, type PastGame } from "@/lib/sport";
 import type { Highlight, TableX } from "@/lib/sportdata/model";
 import { compHref, linkable, playerHref, stadiumHref, teamHref } from "@/lib/sportdata/links";
-import { compPage, espnSportKey } from "@/lib/sportdata";
+import { compPage, espnSportKey, espnLeagueLogo } from "@/lib/sportdata";
 import { findSofaEvent, mergeMatch, sofaEnrich, sofaMatch } from "@/lib/sofascore";
 import { Crest, LiveDot } from "./MatchRow";
 import { json } from "./useSport";
@@ -143,7 +143,7 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
   const tabs = TABS.filter((t) => (t.id === "tabellino" ? !!us?.box.length : t.id === "azioni" ? !!us?.plays.length || !!us?.drives?.length : t.id === "tiri" ? !!us?.shots?.length : t.id === "formazioni" ? m.lineups.length > 0 : t.id === "giocatori" ? !us && m.lineups.some((l) => [...l.starters, ...l.bench].some((p) => p.stats.length > 0)) : t.id === "precedenti" ? m.h2h.length + m.form.length > 0 || !!m.duel : t.id === "statistiche" ? m.stats.length + m.shots.length > 0 : true));
   const sport = m.sport ?? "calcio";
   const theme = m.theme ?? themeOf(m.compId ?? m.league);
-  const compLogo = m.compId?.startsWith("s:") ? `https://img.sofascore.com/api/v1/unique-tournament/${m.compId.slice(2)}/image` : undefined;
+  const compLogo = m.compId?.startsWith("s:") ? `https://img.sofascore.com/api/v1/unique-tournament/${m.compId.slice(2)}/image` : m.league ? espnLeagueLogo(m.league) : undefined;
 
   return (
     <div className="flex flex-col gap-4" style={{ ["--c1" as string]: theme.primary, ["--c2" as string]: theme.secondary }}>
