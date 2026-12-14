@@ -377,7 +377,8 @@ export function UsMomentum({ m, us, show3d, set3d }: { m: MatchDetail; us: UsDet
   }
   const pts = (d: (typeof drives)[number]) => (!d.score ? 0 : /touchdown|td/i.test(d.result) ? 7 : /field goal|fg|calcio/i.test(d.result) ? 3 : 2);
   const val = drives.map((d) => (d.side === "home" ? 1 : -1) * Math.min(1, Math.max(0.06, d.yards / 75) * 0.7 + pts(d) / 7 * 0.45));
-  const W = 24, H = 56, len = drives.length;
+  // larghezza fissa del grafico (come quello del calcio), qualunque sia il numero di drive
+  const len = drives.length, W = 910 / len, H = 56;
   const sm = val.map((_, i) => (val[i - 1] ?? val[i]) * 0.2 + val[i] * 0.6 + (val[i + 1] ?? val[i]) * 0.2);
   const xy = sm.map((v, i) => [i * W + W / 2, H - v * (H - 4)] as const);
   let d = `M 0 ${H} L ${xy[0][0]} ${xy[0][1]}`;
@@ -414,12 +415,17 @@ export function UsMomentum({ m, us, show3d, set3d }: { m: MatchDetail; us: UsDet
           {drives.map((dr, i) => (
             <g key={i}>
               <rect x={i * W} y={-16} width={W} height={2 * H + 32} fill="transparent" onMouseEnter={() => setHover(i)} />
-              {dr.score && <text x={i * W + W / 2} y={dr.side === "home" ? -3 : 2 * H + 14} textAnchor="middle" fontSize="13">{pts(dr) === 7 ? "🏈" : "🥅"}</text>}
+              {dr.score && (
+                <g transform={`translate(${i * W + W / 2} ${dr.side === "home" ? -8 : 2 * H + 9})`}>
+                  <rect x={-11} y={-7} width={22} height={14} rx={4} fill={dr.side === "home" ? c.home : c.away} stroke="#fff" strokeWidth={1} />
+                  <text y={3.2} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">{pts(dr) >= 6 ? "TD" : pts(dr) === 3 ? "FG" : "SF"}</text>
+                </g>
+              )}
             </g>
           ))}
           {hover !== null && <line x1={hover * W + W / 2} x2={hover * W + W / 2} y1={0} y2={2 * H} className="stroke-foreground" strokeWidth="1" opacity=".4" />}
           {[0, ...quarters].map((i, k) => (
-            <text key={i} x={i * W + 4} y={2 * H + 32} fontSize="11" className="fill-muted">{k + 1}° q</text>
+            <text key={i} x={i * W + 4} y={2 * H + 32} fontSize="11" className="fill-muted">{k + 1}° quarto</text>
           ))}
         </svg>
         {h && hover !== null && (
@@ -428,7 +434,7 @@ export function UsMomentum({ m, us, show3d, set3d }: { m: MatchDetail; us: UsDet
           </div>
         )}
       </div>}
-      <p className="mt-1 text-[0.8em] text-muted">Stima dell&apos;hub drive per drive: yard guadagnate e punti segnati. 🏈 touchdown, 🥅 field goal.</p>
+      <p className="mt-1 text-[0.8em] text-muted">Stima dell&apos;hub drive per drive: yard guadagnate e punti segnati. TD = touchdown, FG = field goal, SF = safety.</p>
     </section>
   );
 }

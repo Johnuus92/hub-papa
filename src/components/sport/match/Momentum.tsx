@@ -84,7 +84,11 @@ export default function Momentum({ m, show3d, set3d }: { m: MatchDetail; show3d:
               const x = Math.min(len - 1, minuteOfLabel(g.minute)) * W + W / 2;
               const home = g.kind === "autogol" ? g.side === "away" : g.side === "home";
               return (
-                <text key={i} x={x} y={home ? -3 : 2 * H + 14} textAnchor="middle" fontSize="13">⚽</text>
+                <g key={i} transform={`translate(${x} ${home ? -8 : 2 * H + 9})`}>
+                  <circle r={6} fill="#fff" stroke={home ? c.home : c.away} strokeWidth={2.2} />
+                  <circle r={2} fill={home ? c.home : c.away} />
+                  <title>{`Gol ${g.minute}${g.player ? ` · ${g.player}` : ""}`}</title>
+                </g>
               );
             })}
             {[0, 45, 90].filter((t) => t < len).map((t) => (
