@@ -51,7 +51,7 @@ function once<T>(key: string, fn: () => Promise<T>, ttl: number): Promise<T> {
   cache.set(key, { at: Date.now(), ttl, p });
   return p;
 }
-const ttlOf = (path: string) => (/^event\/|scheduled-events/.test(path) ? 25_000 : /^player\//.test(path) ? 3_600_000 : 600_000);
+const ttlOf = (path: string) => (/^event\/|scheduled-events/.test(path) ? 10_000 : /^player\//.test(path) ? 3_600_000 : 600_000);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function sofaGet(path: string): Promise<any> {

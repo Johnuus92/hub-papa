@@ -11,7 +11,7 @@ export interface TeamSummary {
 }
 
 export const TEAM_TTL = 10 * 60 * 1000;
-const LIVE_TTL = 60 * 1000; // con una partita in corso o vicina: ogni minuto
+const LIVE_TTL = 20 * 1000; // con una partita in corso o vicina: ogni 20 secondi
 const KEY = "hub:squadre-home-2"; // v2: partite vicine rilette dal tabellone
 
 type Store = Record<string, { at: number; ttl?: number; row: TeamSummary }>;

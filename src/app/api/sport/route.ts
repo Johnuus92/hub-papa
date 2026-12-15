@@ -300,7 +300,8 @@ export async function GET(req: Request) {
       if (!l || !/^(\d{8}(-\d{8})?|\d{4})$/.test(date)) throw new Error("Richiesta non valida");
       const d = await get<{ leagues?: { logos?: { href?: string; rel?: string[] }[] }[]; events?: (EspnEvent & { status?: EspnStatus; competitions?: { status?: EspnStatus; competitors?: EspnCompetitor[] }[] })[] }>(
         `${ESPN}/${l.sport}/${league}/scoreboard?dates=${date}${date.length !== 8 ? "&limit=1000" : ""}`,
-        20,
+        // il tabellone di un giorno si rilegge sempre fresco (con una memoria i risultati restavano indietro)
+        date.length === 8 ? 0 : 600,
       );
       const list = (d?.events ?? [])
         .map((e) => toLive(e.id, e.date, league, e.competitions?.[0]?.status ?? e.status, e.competitions?.[0]?.competitors))
@@ -311,7 +312,7 @@ export async function GET(req: Request) {
       const leagueLogo = (logos.find((x) => x.rel?.includes("default")) ?? logos[0])?.href;
       if (leagueLogo) for (const m of list) m.leagueLogo = leagueLogo;
       const live = list.some((m) => m.state === "in");
-      return Response.json(list, { headers: { "Cache-Control": `public, s-maxage=${live ? 20 : 120}` } });
+      return Response.json(list, { headers: { "Cache-Control": `public, s-maxage=${live ? 8 : 60}` } });
     }
 
     if (op === "standings") {
@@ -393,7 +394,7 @@ export async function GET(req: Request) {
       const id = sp.get("id") ?? "";
       const l = leagueOf(league);
       if (!l || !/^\d{1,12}$/.test(id)) throw new Error("Partita non valida");
-      const d = await get<{ header?: { competitions?: { date: string; status?: EspnStatus; competitors?: EspnCompetitor[] }[] }; gameInfo?: { venue?: { fullName?: string; address?: { city?: string } } } }>(`${ESPN}/${l.sport}/${league}/summary?event=${id}`, 20);
+      const d = await get<{ header?: { competitions?: { date: string; status?: EspnStatus; competitors?: EspnCompetitor[] }[] }; gameInfo?: { venue?: { fullName?: string; address?: { city?: string } } } }>(`${ESPN}/${l.sport}/${league}/summary?event=${id}`, 0);
       const c = d?.header?.competitions?.[0];
       const base = c ? toLive(id, c.date, league, c.status, c.competitors) : null;
       if (!base) throw new Error("Partita non trovata");
@@ -404,7 +405,7 @@ export async function GET(req: Request) {
         venue: [v?.fullName, v?.address?.city].filter(Boolean).join(", ") || undefined,
         ...matchExtras(d, base, l.sport),
       };
-      return Response.json(detail, { headers: { "Cache-Control": `public, s-maxage=${base.state === "in" ? 20 : 300}` } });
+      return Response.json(detail, { headers: { "Cache-Control": `public, s-maxage=${base.state === "in" ? 8 : 120}` } });
     }
 
     if (op === "photos") {

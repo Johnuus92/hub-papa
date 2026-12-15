@@ -93,11 +93,18 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
     void load();
   }, [load]);
   const live = base?.state === "in";
+  const pre = base?.state === "pre";
   useEffect(() => {
-    if (!live) return;
-    const t = setInterval(() => void load(), 30000);
-    return () => clearInterval(t);
-  }, [live, load]);
+    if (!live && !pre) return;
+    // in diretta ogni 15 secondi; prima dell'inizio ogni minuto, per accorgersi del calcio d'inizio
+    const t = setInterval(() => document.visibilityState === "visible" && void load(), live ? 15_000 : 60_000);
+    const wake = () => document.visibilityState === "visible" && void load();
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, [live, pre, load]);
 
   // partita ESPN: si aggiungono i dati di Sofascore, se risponde
   useEffect(() => {

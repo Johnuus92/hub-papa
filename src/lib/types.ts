@@ -522,6 +522,7 @@ export interface SportData {
   f1: boolean;
   tv: Record<string, string>; // dove vederla, modificabile per competizione
   remind: "giorno" | "prima" | "no"; // avviso: il giorno della partita, anche 30 minuti prima, nessuno
+  liveFavs?: boolean; // avvisi in diretta (inizio, gol, risultato) per le squadre preferite; predefinito sì
   inCalendar: boolean;
   follow?: string[]; // competizioni seguite in «Risultati» e «Classifiche»
   sofa?: boolean; // dati avanzati da Sofascore (fonte non ufficiale): attivi se non è false

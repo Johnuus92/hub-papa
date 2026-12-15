@@ -266,6 +266,15 @@ export default function SportSettings() {
               <input
                 type="checkbox"
                 className="h-5 w-5"
+                checked={sport.liveFavs !== false}
+                onChange={(e) => set({ liveFavs: e.target.checked })}
+              />
+              Avvisi in diretta per le squadre preferite (inizio, gol, risultato finale)
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="h-5 w-5"
                 checked={sport.inCalendar}
                 onChange={(e) => set({ inCalendar: e.target.checked })}
               />

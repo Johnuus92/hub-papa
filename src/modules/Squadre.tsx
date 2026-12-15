@@ -109,7 +109,7 @@ export default function Squadre() {
           .catch(() => !dead && setRows((s) => ({ ...s, [id]: "err" }))),
       );
     run();
-    const t = setInterval(run, 60 * 1000); // la cache decide se rileggere davvero
+    const t = setInterval(run, 20 * 1000); // la cache decide se rileggere davvero (20 s in diretta, 10 min altrimenti)
     return () => {
       dead = true;
       clearInterval(t);

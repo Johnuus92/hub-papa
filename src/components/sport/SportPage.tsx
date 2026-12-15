@@ -65,7 +65,7 @@ export default function SportPage() {
   const load = useCallback(async () => {
     if (!day) return;
     setBusy(true);
-    setRes(await dayEvents(sportKey, day));
+    setRes({ ...(await dayEvents(sportKey, day)), at: Date.now() } as Awaited<ReturnType<typeof dayEvents>>);
     setBusy(false);
   }, [day, sportKey]);
   useEffect(() => {
@@ -75,11 +75,18 @@ export default function SportPage() {
     void load();
   }, [load]);
   const anyLive = !!res?.events.some((e) => e.state === "in");
+  // partite che stanno per iniziare: si ricontrolla spesso anche prima del calcio d'inizio
+  const soon = !!res?.events.some((e) => e.state === "pre" && Math.abs(new Date(e.date).getTime() - (res as { at?: number }).at!) < 30 * 60 * 1000);
   useEffect(() => {
-    if (!anyLive) return;
-    const t = setInterval(() => void load(), 30000);
-    return () => clearInterval(t);
-  }, [anyLive, load]);
+    const every = anyLive ? 15_000 : soon ? 30_000 : 120_000;
+    const t = setInterval(() => document.visibilityState === "visible" && void load(), every);
+    const wake = () => document.visibilityState === "visible" && void load();
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, [anyLive, soon, load]);
 
   const favTeams = useMemo(() => new Set((state.sport.favs ?? []).filter((f) => f.kind === "team").map((f) => f.id)), [state.sport.favs]);
   const favComps = useMemo(() => new Set((state.sport.favs ?? []).filter((f) => f.kind === "comp").map((f) => f.id)), [state.sport.favs]);
