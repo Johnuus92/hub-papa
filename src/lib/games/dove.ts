@@ -16,6 +16,9 @@ export interface DoveRound {
   file: string; // file su Wikimedia Commons
   wiki: string | null; // voce su it.wikipedia
   famous?: boolean; // ha almeno una voce su Wikipedia
+  sl?: number; // in quante Wikipedia c'è una voce: più sono, più l'evento è noto
+  thumb?: string; // miniatura su upload.wikimedia.org (per l'analisi con l'IA)
+  clue?: number; // voto agli indizi dato dall'IA (0-10)
   years?: number[]; // tutte le date indicate su Wikidata (l'anno giusto si sceglie con la data dello scatto)
 }
 
@@ -65,7 +68,7 @@ export function parseDove(bindings: Binding[]): DoveRound[] {
     const title = b.it?.value || b.en?.value || "";
     if (!m || !year || !title) continue;
     const art = b.article?.value;
-    seen.set(id, { id, title, year, lat: Number(m[2]), lon: Number(m[1]), country: "", file, wiki: art ? decodeURIComponent(art.split("/wiki/")[1] ?? "") : null, famous: Number(b.sl?.value ?? 0) > 0, years: [year] });
+    seen.set(id, { id, title, year, lat: Number(m[2]), lon: Number(m[1]), country: "", file, wiki: art ? decodeURIComponent(art.split("/wiki/")[1] ?? "") : null, famous: Number(b.sl?.value ?? 0) > 0, sl: Number(b.sl?.value ?? 0), years: [year] });
   }
   return [...seen.values()];
 }
@@ -80,10 +83,19 @@ function fnv(s: string) {
   return h;
 }
 
-/** Candidati del giorno in ordine stabile: prima le foto famose (con voce su Wikipedia), poi le altre. */
+/**
+ * Fascia di notorietà: eventi presenti in tante Wikipedia (fatti storici che quasi tutti conoscono) prima,
+ * poi quelli abbastanza noti, poi gli altri. Dentro la fascia l'ordine cambia ogni giorno.
+ */
+export function fame(x: DoveRound): number {
+  const sl = x.sl ?? (x.famous ? 1 : 0);
+  return sl >= 15 ? 3 : sl >= 6 ? 2 : sl >= 1 ? 1 : 0;
+}
+
+/** Candidati del giorno in ordine stabile: prima i più noti (e con voce in italiano), poi gli altri. */
 export function orderOfDay(pool: DoveRound[], day: string): DoveRound[] {
   return pool
-    .map((x) => ({ x, k: fnv(`dove:${day}:${x.id}`) - (x.famous ? 2 ** 32 : 0) - (x.wiki ? 2 ** 31 : 0) }))
+    .map((x) => ({ x, k: fnv(`dove:${day}:${x.id}`) - fame(x) * 2 ** 33 - (x.wiki ? 2 ** 32 : 0) }))
     .sort((a, b) => a.k - b.k)
     .map((o) => o.x);
 }
@@ -117,34 +129,41 @@ export function photoMatches(year: number | number[], meta: { date?: string; cat
 
 /** Interroga Commons a gruppi e restituisce le 5 manche del giorno con foto verificate. */
 export async function verifiedRounds(pool: DoveRound[], day: string, get: (url: string) => Promise<unknown>): Promise<DoveRound[]> {
+  return pickDove(await verifiedCandidates(pool, day, get, ROUNDS + 3));
+}
+
+/** Candidati con foto verificata su Commons (almeno `want`, nell'ordine del giorno), con la miniatura per l'IA. */
+export async function verifiedCandidates(pool: DoveRound[], day: string, get: (url: string) => Promise<unknown>, want: number): Promise<DoveRound[]> {
   const order = orderOfDay(pool, day);
   const ok: DoveRound[] = [];
-  for (let i = 0; i < order.length && i < 400 && pickDove(ok).length < ROUNDS + 3; i += 40) {
+  for (let i = 0; i < order.length && i < 600 && ok.length < want; i += 40) {
     const batch = order.slice(i, i + 40);
     const q = new URLSearchParams({
       action: "query",
       titles: batch.map((x) => `File:${x.file}`).join("|"),
       prop: "imageinfo",
-      iiprop: "extmetadata",
+      iiprop: "extmetadata|url",
+      iiurlwidth: "800",
       iiextmetadatafilter: "DateTimeOriginal|Categories",
       format: "json",
       formatversion: "2",
       origin: "*",
     });
     const d = (await get(`https://commons.wikimedia.org/w/api.php?${q}`)) as {
-      query?: { normalized?: { from: string; to: string }[]; pages?: { title: string; imageinfo?: { extmetadata?: Record<string, { value?: string }> }[] }[] };
+      query?: { normalized?: { from: string; to: string }[]; pages?: { title: string; imageinfo?: { extmetadata?: Record<string, { value?: string }>; thumburl?: string }[] }[] };
     };
     const norm = new Map((d.query?.normalized ?? []).map((n) => [n.from, n.to]));
-    const byTitle = new Map((d.query?.pages ?? []).map((p) => [p.title, p.imageinfo?.[0]?.extmetadata]));
+    const byTitle = new Map((d.query?.pages ?? []).map((p) => [p.title, p.imageinfo?.[0]]));
     for (const x of batch) {
       const t = `File:${x.file}`;
-      const m = byTitle.get(norm.get(t) ?? t);
+      const info = byTitle.get(norm.get(t) ?? t);
+      const m = info?.extmetadata;
       const y = photoMatches(x.years ?? [x.year], m && { date: m.DateTimeOriginal?.value, categories: m.Categories?.value });
-      if (y) ok.push({ ...x, year: y });
+      if (y) ok.push({ ...x, year: y, ...(info?.thumburl ? { thumb: info.thumburl } : {}) });
     }
   }
   if (ok.length < ROUNDS) throw new Error("Poche foto verificate oggi");
-  return pickDove(ok);
+  return ok;
 }
 
 /** Miniatura standard da 1280 px, caricata direttamente dal browser. */
