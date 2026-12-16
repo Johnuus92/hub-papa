@@ -3,7 +3,6 @@ import { encrypt } from "@/lib/server/crypto";
 import { bringLists, bringLogin, listLocale } from "@/lib/server/bring";
 import { fail, param } from "@/lib/server/respond";
 
-export const dynamic = "force-dynamic";
 
 /** Stato del collegamento a Bring di una lista dell'hub. */
 export async function GET(req: Request) {

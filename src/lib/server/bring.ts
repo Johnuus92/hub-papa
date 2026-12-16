@@ -159,7 +159,7 @@ export async function translator(locale: string) {
   let d = dicts.get(locale);
   if (!d || Date.now() - d.at > 7 * 86400_000) {
     try {
-      const r = await fetch(`${LOCALES}articles.${locale}.json`, { next: { revalidate: 86400 } });
+      const r = await fetch(`${LOCALES}articles.${locale}.json`, { cache: "no-store" });
       const j = r.ok ? ((await r.json()) as Record<string, string>) : {};
       d = { at: Date.now(), to: new Map(Object.entries(j)), from: new Map(Object.entries(j).map(([k, v]) => [v.toLowerCase(), k])) };
       dicts.set(locale, d);

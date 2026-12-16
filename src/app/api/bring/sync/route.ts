@@ -4,7 +4,6 @@ import { keyOf, planSync, uuidOf, type HubRow } from "@/lib/bring-sync";
 import { guessCategory } from "@/lib/shopping/categorie";
 import { fail } from "@/lib/server/respond";
 
-export const dynamic = "force-dynamic";
 
 interface Op {
   op: "remove" | "spec";
