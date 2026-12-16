@@ -40,7 +40,7 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
     title: "Multimedia",
     items: [
       { href: "/video", label: "Video", Icon: SquarePlay },
-      { href: "/ascolta", label: "Podcast e audiolibri", Icon: Headphones },
+      { href: "/ascolta", label: "Audio", Icon: Headphones },
       { href: "/radio", label: "Radio", Icon: Radio },
     ],
   },

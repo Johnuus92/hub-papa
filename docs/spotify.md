@@ -2,7 +2,7 @@
 
 Con un account **Premium** l'hub diventa un dispositivo Spotify («Hub personale»): brani, playlist, album e podcast
 si ascoltano **per intero** nel lettore dell'hub (play/pausa, avanti/indietro, posizione, volume), e nella pagina
-*Podcast e audiolibri › Spotify* ci sono ricerca, playlist, podcast seguiti, album salvati e ascolti recenti.
+*Audio › Spotify* ci sono ricerca, playlist, podcast seguiti, album salvati e ascolti recenti.
 Senza collegamento resta il lettore incorporato (anteprime da 30 s se nel browser non si è entrati su Spotify).
 
 Tutto gratuito: serve solo registrare l'hub come «app» su Spotify, una volta.
@@ -32,7 +32,7 @@ può essere usata da **massimo 5 account**, da aggiungere a mano.
 
 ## 3. Collega
 
-Impostazioni › Spotify › **Collega Spotify** (oppure dalla scheda Spotify in *Podcast e audiolibri*).
+Impostazioni › Spotify › **Collega Spotify** (oppure dalla scheda Spotify in *Audio*).
 Si collega per browser/dispositivo. Spotify chiede di rifare l'accesso **ogni 6 mesi circa**: l'hub lo segnala
 e basta premere di nuovo «Collega Spotify».
 

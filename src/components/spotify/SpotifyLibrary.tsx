@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Search } from "lucide-react";
-import { usePlayer } from "@/lib/player";
-import { connectSpotify, liked, sp, useSpotify } from "@/lib/spotify";
+import { Play, Search } from "lucide-react";
+import { parseSpotifyUrl, usePlayer } from "@/lib/player";
+import { connectSpotify, lastPlayed, liked, sp, useSpotify, type LastPlayed } from "@/lib/spotify";
 import SpotifyAccount from "./SpotifyAccount";
 
 interface Img {
@@ -29,6 +29,15 @@ const toThing = (r: Raw): Thing => ({
   sub: r.artists?.map((a) => a.name).join(", ") || r.owner?.display_name || r.publisher || "",
   image: pic(r),
 });
+type Kind = "tutto" | "track" | "artist" | "album" | "playlist" | "show";
+const KINDS: { id: Kind; label: string }[] = [
+  { id: "tutto", label: "Tutto" },
+  { id: "track", label: "Brani" },
+  { id: "artist", label: "Artisti" },
+  { id: "playlist", label: "Playlist" },
+  { id: "album", label: "Album" },
+  { id: "show", label: "Podcast" },
+];
 const LABEL: Record<string, string> = { liked: "Preferito", track: "Brano", album: "Album", playlist: "Playlist", show: "Podcast", episode: "Puntata", artist: "Artista" };
 
 /** Con Spotify Premium collegato: ricerca, playlist, podcast seguiti e ascolti recenti, da sentire per intero nell'hub. */
@@ -36,7 +45,13 @@ export default function SpotifyLibrary() {
   const s = useSpotify();
   const { play } = usePlayer();
   const [q, setQ] = useState("");
-  const [results, setResults] = useState<Thing[] | null>(null);
+  const [results, setResults] = useState<{ title: string; items: Thing[] }[] | null>(null);
+  const [kind, setKind] = useState<Kind>("tutto");
+  const [last, setLast] = useState<LastPlayed | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- dato salvato nel browser, solo lato client
+    setLast(lastPlayed());
+  }, [s.track?.uri]);
   const [lib, setLib] = useState<{ title: string; items: Thing[] }[]>([]);
   const [err, setErr] = useState("");
 
@@ -68,14 +83,25 @@ export default function SpotifyLibrary() {
     });
   }, [s.connected]);
 
-  async function search(e: FormEvent) {
-    e.preventDefault();
+  async function search(e?: FormEvent, k: Kind = kind) {
+    e?.preventDefault();
     if (!q.trim()) return setResults(null);
+    // link di Spotify incollato (anche playlist pubbliche e di Spotify): si apre subito
+    const link = parseSpotifyUrl(q);
+    if (link) {
+      play({ kind: "spotify", type: link.type, spotifyId: link.id, title: "Spotify", subtitle: LABEL[link.type] });
+      return;
+    }
     try {
-      const d = await sp<Record<string, { items: (Raw | null)[] }>>(`/search?${new URLSearchParams({ q, type: "track,album,playlist,show,artist", limit: "8", market: "IT" })}`);
-      const order = ["tracks", "artists", "albums", "playlists", "shows"];
-      setResults(order.flatMap((k) => (d[k]?.items ?? []).filter((x): x is Raw => !!x).map(toThing)));
-      setErr("");
+      // Spotify dà al massimo 10 risultati per tipo: con un tipo solo si vedono tutti quelli di quel tipo
+      const types = k === "tutto" ? "track,artist,album,playlist,show" : k;
+      const d = await sp<Record<string, { items: (Raw | null)[] }>>(`/search?${new URLSearchParams({ q, type: types, limit: "10", market: "IT" })}`);
+      const groups = KINDS.filter((x) => x.id !== "tutto" && (k === "tutto" || x.id === k)).map((x) => ({
+        title: x.label,
+        items: (d[`${x.id}s`]?.items ?? []).filter((r): r is Raw => !!r).map(toThing),
+      }));
+      setResults(groups.filter((g) => g.items.length));
+      setErr(groups.some((g) => g.items.length) ? "" : "Nessun risultato. Se è una playlist di Spotify che non compare, incolla qui il suo link (Condividi › Copia link).");
     } catch (x) {
       setErr((x as Error).message);
     }
@@ -100,15 +126,44 @@ export default function SpotifyLibrary() {
   return (
     <section className="flex flex-col gap-4">
       <SpotifyAccount />
-      <form onSubmit={search} className="card flex gap-2">
-        <div className="relative flex-1">
-          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input className="input w-full pl-9" placeholder="Cerca su Spotify: brani, artisti, album, podcast…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca su Spotify" />
+      {last && (
+        <button
+          className="card flex items-center gap-3 text-left hover:border-[#1DB954]"
+          onClick={() => play({ kind: "spotify", type: "resume", spotifyId: String(Date.now()), title: last.name, subtitle: `Riprendi · ${last.artists}` })}
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1DB954] text-black"><Play size={20} fill="currentColor" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Riprendi da dove eri</span>
+            <span className="block truncate text-[0.88em] text-muted">{last.name} · {last.artists}</span>
+          </span>
+        </button>
+      )}
+      <form onSubmit={(e) => void search(e)} className="card flex flex-col gap-2">
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input className="input w-full pl-9" placeholder="Cerca su Spotify, o incolla il link di una playlist…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca su Spotify" />
+          </div>
+          <button className="btn btn-primary">Cerca</button>
         </div>
-        <button className="btn btn-primary">Cerca</button>
+        <div className="flex flex-wrap gap-1.5">
+          {KINDS.map((x) => (
+            <button
+              type="button"
+              key={x.id}
+              className={`chip ${kind === x.id ? "chip-active" : ""}`}
+              onClick={() => {
+                setKind(x.id);
+                if (q.trim()) void search(undefined, x.id);
+              }}
+            >
+              {x.label}
+            </button>
+          ))}
+        </div>
       </form>
       {err && <p className="text-critical">{err}</p>}
-      {results && <Row title="Risultati" items={results} onPick={listen} />}
+      {results?.map((g) => <Row key={g.title} title={g.title} items={g.items} onPick={listen} />)}
       {lib.map((g) => (
         <Row key={g.title} title={g.title} items={g.items} onPick={listen} action={g.items[0]?.type === "liked" ? { label: "▶ Riproduci tutti", run: () => listen(g.items[0]) } : undefined} />
       ))}

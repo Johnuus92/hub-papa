@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { useHub } from "@/lib/store";
 import type { Task } from "@/lib/types";
-import { Check, Flag, Pause, Play, RotateCcw, SkipForward, Timer, X } from "lucide-react";
+import { Check, Flag, Music, Pause, Play, RotateCcw, SkipForward, Timer, X } from "lucide-react";
+import { usePlayer } from "@/lib/player";
+import { controls, lastPlayed, useSpotify, type LastPlayed } from "@/lib/spotify";
 import { completeTask } from "@/lib/work";
 import { fmtMin } from "@/lib/effort";
 import { beep, fmtClock, getTimer, notify, phaseMinutes, PHASE_LABEL, remaining, setTimer, useTimerState, type PomoPhase, type TimerMode, type TimerState } from "@/lib/timer";
@@ -106,15 +108,19 @@ export function TimerButton() {
   const now = useNow(active, 1000);
   const r = remaining(s, now);
   const text = s.pomo.endAt ? fmtClock(r.pomo) : s.timer.endAt ? fmtClock(r.timer) : s.stop.startAt ? fmtClock(r.stop) : s.timer.ringing ? "Tempo!" : "";
+  // il colore di ciò che sta andando: pomodoro (lavoro/pausa), timer o cronometro
+  const tone = s.pomo.endAt ? TONE[s.pomo.phase] : s.timer.endAt || s.timer.ringing ? TONE.timer : s.stop.startAt ? TONE.cronometro : undefined;
   return (
     <button
+      style={tone ? { ["--tone" as string]: tone } : undefined}
+      data-live={tone ? (s.pomo.endAt || s.timer.endAt || s.stop.startAt ? "corre" : "fermo") : undefined}
       onClick={toggleTimer}
-      className={`flex h-9 items-center justify-center gap-1.5 rounded-full bg-frame-hover text-frame-muted hover:text-frame-fg ${text ? "px-3" : "w-9"} ${s.timer.ringing ? "animate-pulse text-frame-fg ring-2 ring-accent" : ""}`}
+      className={`timer-chip flex h-9 items-center justify-center gap-1.5 rounded-full bg-frame-hover text-frame-muted hover:text-frame-fg ${text ? "px-3" : "w-9"} ${s.timer.ringing ? "animate-pulse text-frame-fg ring-2 ring-accent" : ""}`}
       aria-label={text ? `Timer: ${text}` : "Timer e pomodoro"}
       title="Timer e pomodoro"
     >
       <Timer size={18} />
-      {text && <span className="text-[0.85em] font-semibold tabular-nums text-frame-fg">{text}</span>}
+      {text && <span key={tone} className="timer-chip-text text-[0.85em] font-semibold tabular-nums">{text}</span>}
     </button>
   );
 }
@@ -331,6 +337,7 @@ function PomodoroPanel({ s, left, onToggle }: { s: TimerState; left: number; onT
       />
       <Rounds every={p.every} round={p.round} phase={p.phase} />
       {p.taskId && <FocusTask id={p.taskId} title={p.taskTitle ?? ""} />}
+      <MusicResume />
       <p className="text-center text-[0.85em] text-white/55">Oggi: {doneToday ? `${doneToday} ${doneToday === 1 ? "pomodoro" : "pomodori"}` : "nessun pomodoro ancora"}</p>
       <details className="rounded-2xl bg-white/5 p-3 text-[0.9em]">
         <summary className="cursor-pointer font-medium">Impostazioni</summary>
@@ -352,6 +359,38 @@ function PomodoroPanel({ s, left, onToggle }: { s: TimerState; left: number; onT
         </label>
         <p className="mt-2 text-muted">Il metodo del pomodoro: lavori concentrato per un blocco di tempo, poi fai una breve pausa; ogni tot blocchi, una pausa più lunga.</p>
       </details>
+    </div>
+  );
+}
+
+/** Musica per concentrarsi: riprende Spotify da dove eri e apre il lettore dell'hub. */
+function MusicResume() {
+  const sp = useSpotify();
+  const { item, play } = usePlayer();
+  const [last, setLast] = useState<LastPlayed | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- dato salvato nel browser, solo lato client
+    setLast(lastPlayed());
+  }, [sp.track?.uri]);
+  if (!sp.connected) return null;
+  const playing = item?.kind === "spotify" && !sp.paused && sp.track;
+  return (
+    <div className="flex items-center gap-2 rounded-2xl bg-white/5 px-3 py-2 text-[0.9em]">
+      <Music size={15} className="shrink-0 text-[#1DB954]" aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium text-white">{playing ? sp.track!.name : "Musica per concentrarti"}</span>
+        <span className="block truncate text-[0.85em] text-white/50">{playing ? sp.track!.artists : last ? `Riprendi: ${last.name} · ${last.artists}` : "Riprendi l'ultimo ascolto di Spotify"}</span>
+      </span>
+      {playing ? (
+        <button onClick={() => void controls.current?.toggle()} className="flex h-8 w-8 items-center justify-center rounded-full bg-white/8 text-white/80 hover:bg-white/14 hover:text-white" aria-label="Metti in pausa la musica" title="Pausa"><Pause size={14} /></button>
+      ) : (
+        <button
+          onClick={() => play({ kind: "spotify", type: "resume", spotifyId: String(Date.now()), title: last?.name ?? "Spotify", subtitle: last ? `Riprendi · ${last.artists}` : "Riprendi" })}
+          className="flex h-8 items-center gap-1.5 rounded-full bg-[#1DB954] px-3 font-semibold text-black hover:brightness-110"
+        >
+          <Play size={13} fill="currentColor" /> Riprendi Spotify
+        </button>
+      )}
     </div>
   );
 }

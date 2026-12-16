@@ -219,7 +219,7 @@ export default function SettingsPage() {
             <PodcastAdder />
             <div className="flex flex-wrap gap-2">
               <Link href="/video" className="btn">Apri Video</Link>
-              <Link href="/ascolta" className="btn">Apri Podcast e audiolibri</Link>
+              <Link href="/ascolta" className="btn">Apri Audio</Link>
               <Link href="/radio" className="btn">Apri Radio</Link>
             </div>
           </>

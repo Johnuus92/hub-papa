@@ -46,7 +46,7 @@ export const TOURS: Tour[] = [
   { id: "sport", label: "Sport", path: "/sport", nav: "/sport" },
   { id: "partita", label: "Partita", path: "/sport/partita", nav: "/sport" },
   { id: "video", label: "Video", path: "/video", nav: "/video" },
-  { id: "ascolta", label: "Podcast e audiolibri", path: "/ascolta", nav: "/ascolta" },
+  { id: "ascolta", label: "Audio", path: "/ascolta", nav: "/ascolta" },
   { id: "radio", label: "Radio", path: "/radio", nav: "/radio" },
   { id: "spesa", label: "Lista della spesa", path: "/spesa", nav: "/spesa" },
   { id: "spedizioni", label: "Spedizioni", path: "/spedizioni", nav: "/spedizioni" },
@@ -127,7 +127,7 @@ export const TIPS: Tip[] = [
   t("video", "iscrizioni", dt("yt-import"), "Le tue iscrizioni YouTube", "Collega YouTube e importo da solo i canali a cui sei iscritto. Ogni giorno aggiungo quelli nuovi."),
   t("video", "aggiungi", '[aria-label="Canale YouTube"]', "Aggiungi un canale", "Incolla l'indirizzo di un canale o scrivi @nome. I video si guardano nel lettore in basso, che resta aperto anche cambiando pagina."),
 
-  // ——— Podcast e audiolibri ———
+  // ——— Audio (podcast, audiolibri, Spotify) ———
   t("ascolta", "schede", 'main [role="tablist"]', "Podcast, audiolibri, Spotify", "Scegli cosa ascoltare. Gli audiolibri sono gratuiti e ricordo io dove eri arrivato."),
 
   // ——— Radio ———

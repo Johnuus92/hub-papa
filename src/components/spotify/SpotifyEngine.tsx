@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import { accessToken, controls, setLive, useSpotify } from "@/lib/spotify";
+import { accessToken, controls, saveLast, setLive, useSpotify } from "@/lib/spotify";
 
 /* Tipi minimi del Web Playback SDK di Spotify (caricato da sdk.scdn.co). */
 interface SdkState {
   paused: boolean;
   position: number;
   duration: number;
+  context?: { uri: string | null } | null;
   track_window: { current_track: { uri: string; name: string; artists: { name: string }[]; album: { name: string; images: { url: string }[] } } | null };
 }
 interface SdkPlayer {
@@ -58,6 +59,8 @@ export default function SpotifyEngine() {
       p.addListener("player_state_changed", ((s: SdkState | null) => {
         if (!s) return;
         const t = s.track_window.current_track;
+        // per «Riprendi»: brano, playlist/album e punto in cui era
+        if (t) saveLast({ context: s.context?.uri ?? null, uri: t.uri, pos: s.position, name: t.name, artists: t.artists.map((a) => a.name).join(", "), at: Date.now() });
         setLive({
           paused: s.paused,
           position: s.position,

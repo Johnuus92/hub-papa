@@ -226,11 +226,70 @@ export const controls: { current: Controls | null } = { current: null };
 /** Brani «Mi piace» caricati dalla libreria: si riproducono in fila partendo da quello scelto. */
 export const liked: { uris: string[] } = { uris: [] };
 
-/** Fa partire qualcosa sul lettore dell'hub: brano/episodio (uris) oppure album, playlist, podcast, artista (context). */
+/* ----------------------------- riprendi ----------------------------- */
+
+const LAST_KEY = "hub:spotify-last";
+export interface LastPlayed {
+  context: string | null; // playlist/album da cui veniva il brano
+  uri: string;
+  pos: number;
+  name: string;
+  artists: string;
+  at: number;
+}
+/** Ultimo brano ascoltato nell'hub (salvato dal lettore a ogni cambio). */
+export function saveLast(l: LastPlayed) {
+  try {
+    localStorage.setItem(LAST_KEY, JSON.stringify(l));
+  } catch {
+    /* spazio pieno: pazienza */
+  }
+}
+export function lastPlayed(): LastPlayed | null {
+  try {
+    return JSON.parse(localStorage.getItem(LAST_KEY) ?? "null") as LastPlayed | null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Riprende la musica nel lettore dell'hub:
+ * 1) se Spotify sta suonando (o è in pausa) su un altro dispositivo, la sposta qui dal punto esatto;
+ * 2) altrimenti riparte dall'ultimo brano ascoltato nell'hub, nella sua playlist/album, dal secondo in cui era;
+ * 3) altrimenti dall'ultimo brano degli ascolti recenti.
+ */
+async function resumeOnHub(dev: string) {
+  const now = await sp<{ device?: { id: string }; item?: { uri: string } } | undefined>("/me/player").catch(() => undefined);
+  if (now?.item && now.device?.id !== dev) {
+    await sp("/me/player", { method: "PUT", body: JSON.stringify({ device_ids: [dev], play: true }) });
+    return;
+  }
+  const last = lastPlayed();
+  if (last?.uri) {
+    const body = last.context && !last.context.includes(":collection") ? { context_uri: last.context, offset: { uri: last.uri }, position_ms: Math.max(0, last.pos) } : { uris: [last.uri], position_ms: Math.max(0, last.pos) };
+    try {
+      await sp(`/me/player/play?device_id=${encodeURIComponent(dev)}`, { method: "PUT", body: JSON.stringify(body) });
+      return;
+    } catch {
+      // la playlist non è più disponibile: si riparte almeno dal brano
+      await sp(`/me/player/play?device_id=${encodeURIComponent(dev)}`, { method: "PUT", body: JSON.stringify({ uris: [last.uri], position_ms: Math.max(0, last.pos) }) });
+      return;
+    }
+  }
+  const rec = await sp<{ items: { track: { uri: string }; context?: { uri: string } | null }[] }>("/me/player/recently-played?limit=1");
+  const it = rec.items[0];
+  if (!it) throw new Error("Non c'è ancora niente da riprendere: scegli qualcosa da ascoltare.");
+  const body = it.context?.uri ? { context_uri: it.context.uri, offset: { uri: it.track.uri } } : { uris: [it.track.uri] };
+  await sp(`/me/player/play?device_id=${encodeURIComponent(dev)}`, { method: "PUT", body: JSON.stringify(body) });
+}
+
+/** Fa partire qualcosa sul lettore dell'hub: brano/episodio (uris) oppure album, playlist, podcast, artista (context). type "resume" = riprendi. */
 export async function playOnHub(type: string, id: string) {
   const dev = live.deviceId;
   if (!dev) throw new Error("Il lettore Spotify dell'hub non è ancora pronto");
   controls.current?.activate();
+  if (type === "resume") return resumeOnHub(dev);
   const uri = `spotify:${type === "liked" ? "track" : type}:${id}`;
   const body =
     type === "liked" && liked.uris.includes(uri)
