@@ -6,7 +6,7 @@ import { computerMove } from "@/lib/chess/ai";
 import type { Level } from "@/lib/chess/engine";
 import { outcome, replay, resultText } from "@/lib/chess/online";
 import Board from "./Board";
-import { Captured, MoveList, lastOf } from "./Parts";
+import { CREDIT, Captured, MoveList, ReviewBar, lastOf, useReview } from "./Parts";
 
 const KEY = "hub:scacchi";
 const LEVELS: { id: Level; label: string; desc: string }[] = [
@@ -43,6 +43,7 @@ export default function VsComputer() {
   }, [g, loaded]);
 
   const chess = useMemo(() => replay(g.moves), [g.moves]);
+  const r = useReview(g.moves);
   const fen = chess.fen();
   const end = outcome(chess) ?? (g.resigned ? { result: g.color === "w" ? "0-1" : "1-0", reason: "abbandono" } : null);
   const myTurn = !end && chess.turn() === g.color;
@@ -109,13 +110,14 @@ export default function VsComputer() {
         : "Tocca a te";
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,min(72vh,680px))_minmax(280px,1fr)]">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,min(68vh,660px))_minmax(280px,1fr)]">
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2 px-1">
           <span className="flex items-center gap-2 font-semibold"><Cpu size={18} className="text-muted" /> Computer · {LEVELS[g.level - 1].label}</span>
           <Captured chess={chess} color={g.color === "w" ? "b" : "w"} />
         </div>
-        <Board fen={fen} orientation={g.color} movable={myTurn && !thinking ? g.color : null} lastMove={lastOf(chess)} onMove={move} />
+        <Board fen={r.chess.fen()} orientation={g.color} movable={myTurn && !thinking && r.live ? g.color : null} lastMove={lastOf(r.chess)} animate={r.animate} replayKey={r.replayKey} review={!r.live} onMove={move} />
+        <p className="px-1 text-[0.75em] text-muted">{CREDIT}</p>
         <div className="flex items-center justify-between gap-2 px-1">
           <span className="font-semibold">Tu ({g.color === "w" ? "Bianco" : "Nero"})</span>
           <Captured chess={chess} color={g.color} />
@@ -138,7 +140,8 @@ export default function VsComputer() {
           <span className="text-[0.85em] text-muted">{LEVELS[g.level - 1].desc}. Si può cambiare anche a partita in corso.</span>
         </div>
 
-        <MoveList moves={g.moves} />
+        <ReviewBar r={r} total={g.moves.length} />
+        <MoveList moves={g.moves} shown={r.shown} onPick={r.go} />
 
         {hint && <p className="rounded-xl bg-accent/10 px-3 py-2 text-[0.95em]"><Lightbulb size={15} className="mr-1 inline text-accent" />{hint}</p>}
 

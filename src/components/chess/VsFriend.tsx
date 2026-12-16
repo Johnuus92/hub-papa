@@ -10,7 +10,7 @@ import {
   useOnlineGames, type OnlineGame,
 } from "@/lib/chess/online";
 import Board from "./Board";
-import { Captured, MoveList, lastOf } from "./Parts";
+import { CREDIT, Captured, MoveList, ReviewBar, lastOf, useReview } from "./Parts";
 
 function ago(iso: string) {
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -183,6 +183,7 @@ function Match({ g, uid, name, busy, run, back, reload, msg }: {
     return c;
   }, [g.moves, g.fen]);
   const mine = isMyTurn(g, uid);
+  const r = useReview(g.moves);
   const [confirm, setConfirm] = useState(false);
 
   const move = async (m: { from: string; to: string; promotion?: string }) => {
@@ -207,13 +208,14 @@ function Match({ g, uid, name, busy, run, back, reload, msg }: {
           : `Tocca a ${name(opp)}`;
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,min(72vh,680px))_minmax(280px,1fr)]">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,min(68vh,660px))_minmax(280px,1fr)]">
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2 px-1">
           <span className="font-semibold">{name(opp)} ({me === "w" ? "Nero" : "Bianco"})</span>
           <Captured chess={chess} color={me === "w" ? "b" : "w"} />
         </div>
-        <Board fen={g.fen} orientation={me} movable={mine && !busy ? me : null} lastMove={lastOf(chess)} onMove={move} />
+        <Board fen={r.live ? g.fen : r.chess.fen()} orientation={me} movable={mine && !busy && r.live ? me : null} lastMove={lastOf(r.chess)} animate={r.animate} replayKey={r.replayKey} review={!r.live} onMove={move} />
+        <p className="px-1 text-[0.75em] text-muted">{CREDIT}</p>
         <div className="flex items-center justify-between gap-2 px-1">
           <span className="font-semibold">Tu ({me === "w" ? "Bianco" : "Nero"})</span>
           <Captured chess={chess} color={me} />
@@ -236,7 +238,8 @@ function Match({ g, uid, name, busy, run, back, reload, msg }: {
         )}
         {g.status === "in-corso" && g.draw_offer === uid && <p className="text-[0.9em] text-muted">Hai proposto la patta: aspetta la risposta.</p>}
 
-        <MoveList moves={g.moves} />
+        <ReviewBar r={r} total={g.moves.length} />
+        <MoveList moves={g.moves} shown={r.shown} onPick={r.go} />
         {msg && <p className="text-[0.9em] text-critical">{msg}</p>}
 
         {g.status === "in-corso" && (

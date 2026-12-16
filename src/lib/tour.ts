@@ -150,6 +150,7 @@ export const TIPS: Tip[] = [
   t("giochi", "scacchi", dt("scacchi"), "Scacchi", "Novità: gli scacchi. Giochi contro il computer o sfidi un familiare dell'hub.", "2026-12-16"),
   t("scacchi", "schede", dt("scacchi-schede"), "Con chi giochi", "Scegli se giocare contro il computer o sfidare un familiare iscritto all'hub.", "2026-12-16"),
   t("scacchi", "pannello", dt("scacchi-pannello"), "Muovere i pezzi", "Tocca un pezzo: i pallini mostrano dove può andare. Qui scegli il livello, annulli una mossa o chiedi un suggerimento.", "2026-12-16"),
+  t("scacchi", "rivedi", dt("scacchi-rivedi"), "Rivedere le mosse", "Con le frecce torni indietro e avanti nella partita; «Rivedi la mossa» rifà vedere l'ultima. Puoi anche toccare una mossa nell'elenco.", "2026-12-16"),
   t("giochi", "classifica", '[aria-label="Settimana precedente"]', "La classifica", "Sfida la famiglia: i punti di tutti i giochi della settimana finiscono in classifica."),
 
   // ——— Chat ———
