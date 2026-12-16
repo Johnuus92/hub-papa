@@ -1,12 +1,223 @@
 "use client";
 
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, FileSpreadsheet, Plus, Tags, Trash2, Wallet } from "lucide-react";
+import { useHub } from "@/lib/store";
+import { newId } from "@/lib/defaults";
+import { MONTHS, byCategory, formatEur, inMonth, inYear, parseAmount, todayIso, totals } from "@/lib/budget";
+import type { BudgetCategory, Transaction, TxnKind } from "@/lib/types";
+import YearChart from "@/components/budget/YearChart";
+import CsvTools from "@/components/budget/CsvTools";
 import Screen from "@m/ui/Screen";
-import type { Route } from "@m/nav/routes";
+import Sheet from "@m/ui/Sheet";
+import { BarButton, DateRow, Empty, Row, Section, Segmented, SelectRow } from "@m/ui/kit";
+import { actionSheet, confirm, prompt, SwipeRow, toast } from "@m/ui/overlays";
 
-export default function Budget({ route }: { route: Route }) {
+type View = "mese" | "anno" | "categorie";
+
+function shiftMonth(ym: string, delta: number) {
+  const [y, m] = ym.split("-").map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+export default function Budget() {
+  const { state } = useHub();
+  const data = state.budget;
+  const [view, setView] = useState<View>("mese");
+  const [ym, setYm] = useState(() => todayIso().slice(0, 7));
+  const [adding, setAdding] = useState(false);
+  const [csv, setCsv] = useState(false);
+  const year = Number(ym.slice(0, 4));
+  const [y, m] = ym.split("-").map(Number);
+  const txns = useMemo(() => (view === "anno" ? inYear(data.transactions, year) : inMonth(data.transactions, ym)), [data.transactions, view, year, ym]);
+  const prev = useMemo(() => (view === "anno" ? inYear(data.transactions, year - 1) : inMonth(data.transactions, shiftMonth(ym, -1))), [data.transactions, view, year, ym]);
+  const monthly = useMemo(() => MONTHS.map((_, i) => totals(inMonth(data.transactions, `${year}-${String(i + 1).padStart(2, "0")}`))), [data.transactions, year]);
+  const t = totals(txns);
+  const pt = totals(prev);
+  const label = view === "anno" ? String(year) : `${MONTHS[m - 1]} ${y}`;
+  const step = view === "anno" ? 12 : 1;
+
   return (
-    <Screen title="Budget" large>
-      <div className="px-4 text-ios-label2">In arrivo ({route.path})</div>
+    <Screen title="Budget" large right={<div className="flex"><BarButton icon={FileSpreadsheet} label="Excel e CSV" onPress={() => setCsv(true)} /><BarButton icon={Plus} label="Nuovo movimento" onPress={() => setAdding(true)} /></div>}>
+      <div className="px-4 pb-4">
+        <Segmented value={view} onChange={setView} options={[{ value: "mese", label: "Mese" }, { value: "anno", label: "Anno" }, { value: "categorie", label: "Categorie" }]} />
+      </div>
+      {view === "categorie" ? <Categories /> : (
+        <>
+          <div className="mb-3 flex items-center justify-between px-2">
+            <button className="tap p-2 text-tint" aria-label="Periodo precedente" onClick={() => setYm(shiftMonth(ym, -step))}><ChevronLeft /></button>
+            <button className="t-title3 font-semibold capitalize" onClick={() => setYm(todayIso().slice(0, 7))}>{label}</button>
+            <button className="tap p-2 text-tint" aria-label="Periodo successivo" onClick={() => setYm(shiftMonth(ym, step))}><ChevronRight /></button>
+          </div>
+          <div className="m-card mx-4 mb-6 p-4">
+            <div className="t-sub text-ios-label2">Saldo</div>
+            <div className={`t-large tabular-nums ${t.saldo < 0 ? "text-ios-red" : ""}`}>{formatEur(t.saldo)}</div>
+            <div className="mt-3 grid grid-cols-3 gap-2 tabular-nums">
+              <Stat label="Entrate" v={formatEur(t.entrate)} p={formatEur(pt.entrate)} color="#34c759" />
+              <Stat label="Spese" v={formatEur(t.spese)} p={formatEur(pt.spese)} color="var(--ios-red)" />
+              <Stat label="Risparmio" v={t.risparmio == null ? "–" : `${t.risparmio.toLocaleString("it-IT", { maximumFractionDigits: 1 })}%`} p={pt.risparmio == null ? "–" : `${pt.risparmio.toLocaleString("it-IT", { maximumFractionDigits: 1 })}%`} />
+            </div>
+            <div className="mt-2 t-cap text-ios-label2">Sotto: {view === "anno" ? year - 1 : "mese prima"}</div>
+          </div>
+          {view === "anno" && <div className="m-card reused mx-4 mb-6 p-3"><YearChart months={monthly} /></div>}
+          <Breakdown header="Spese per categoria" rows={byCategory(data, txns, "spesa")} months={view === "anno" ? 12 : 1} limits />
+          <Breakdown header="Entrate per categoria" rows={byCategory(data, txns, "entrata")} months={1} />
+          <TxnSections txns={txns} onAdd={() => setAdding(true)} />
+        </>
+      )}
+      <NewTxnSheet open={adding} onClose={() => setAdding(false)} />
+      <Sheet open={csv} onClose={() => setCsv(false)} title="Excel e CSV" left={<button onClick={() => setCsv(false)}>Chiudi</button>}>
+        <div className="reused px-4 py-4"><CsvTools periodTxns={txns} periodLabel={label.replace(" ", "-").toLowerCase()} /></div>
+      </Sheet>
     </Screen>
+  );
+}
+
+function Stat({ label, v, p, color }: { label: string; v: string; p: string; color?: string }) {
+  return (
+    <div>
+      <div className="t-cap text-ios-label2">{label}</div>
+      <div className="t-headline" style={{ color }}>{v}</div>
+      <div className="t-cap2 text-ios-label2">{p}</div>
+    </div>
+  );
+}
+
+function Breakdown({ header, rows, months, limits }: { header: string; rows: { category: BudgetCategory; total: number }[]; months: number; limits?: boolean }) {
+  if (!rows.length) return null;
+  const max = Math.max(...rows.map((r) => Math.max(r.total, (limits && r.category.monthlyLimit ? r.category.monthlyLimit * months : 0))), 1);
+  return (
+    <Section header={header}>
+      {rows.map(({ category: c, total }) => {
+        const lim = limits && c.monthlyLimit ? c.monthlyLimit * months : null;
+        const over = lim != null && total > lim;
+        return (
+          <div key={c.id} className="row flex-col !items-stretch gap-1.5 py-2.5">
+            <div className="flex justify-between gap-3">
+              <span>{c.name}</span>
+              <span className={`tabular-nums ${over ? "text-ios-red font-semibold" : ""}`}>{formatEur(total)}{lim != null && <span className="text-ios-label2 font-normal"> / {formatEur(lim)}</span>}</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-ios-fill">
+              <div className="h-full rounded-full" style={{ width: `${Math.min(100, (total / (lim ?? max)) * 100)}%`, background: over ? "var(--ios-red)" : limits ? "var(--ios-tint)" : "#34c759" }} />
+            </div>
+          </div>
+        );
+      })}
+    </Section>
+  );
+}
+
+function TxnSections({ txns, onAdd }: { txns: Transaction[]; onAdd: () => void }) {
+  const { state, update } = useHub();
+  const names = new Map(state.budget.categories.map((c) => [c.id, c.name]));
+  const [all, setAll] = useState(false);
+  const sorted = [...txns].sort((a, b) => b.date.localeCompare(a.date));
+  const shown = all ? sorted : sorted.slice(0, 40);
+  const days = new Map<string, Transaction[]>();
+  for (const t of shown) days.set(t.date, [...(days.get(t.date) ?? []), t]);
+  const remove = (id: string) => {
+    update((s) => ({ ...s, budget: { ...s.budget, transactions: s.budget.transactions.filter((t) => t.id !== id) } }));
+    toast("Movimento eliminato", Trash2);
+  };
+  if (!sorted.length) return <Section header="Movimenti"><div className="row-wrap"><Empty icon={Wallet} title="Nessun movimento" text="Registra spese ed entrate per vedere il bilancio." action={<button className="btn-tinted" onClick={onAdd}><Plus size={16} /> Aggiungi</button>} /></div></Section>;
+  const today = todayIso();
+  return (
+    <>
+      {[...days].map(([d, list]) => (
+        <Section key={d} header={`${new Date(d + "T12:00").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}${d > today ? " · in programma" : ""}`}>
+          {list.map((t) => (
+            <SwipeRow key={t.id} right={[{ label: "Elimina", color: "var(--ios-red)", icon: Trash2, onPress: () => remove(t.id) }]}>
+              <Row title={names.get(t.categoryId) ?? "Senza categoria"} subtitle={t.note || undefined}
+                value={<span className={`tabular-nums font-medium ${t.kind === "entrata" ? "text-[#34c759]" : "text-ios-label"}`}>{t.kind === "spesa" ? "−" : "+"}{formatEur(t.amount)}</span>} />
+            </SwipeRow>
+          ))}
+        </Section>
+      ))}
+      {sorted.length > 40 && <div className="mb-6 text-center"><button className="btn-plain" onClick={() => setAll((v) => !v)}>{all ? "Mostra meno" : `Mostra tutti (${sorted.length})`}</button></div>}
+    </>
+  );
+}
+
+const REMIND = [{ value: "-1", label: "Mai" }, { value: "0", label: "Il giorno stesso" }, { value: "1", label: "1 giorno prima" }, { value: "3", label: "3 giorni prima" }, { value: "7", label: "1 settimana prima" }];
+
+export function NewTxnSheet({ open, onClose, initialKind = "spesa" }: { open: boolean; onClose: () => void; initialKind?: TxnKind }) {
+  const { state, update } = useHub();
+  const [kind, setKind] = useState<TxnKind>(initialKind);
+  const [date, setDate] = useState(todayIso());
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [cat, setCat] = useState("");
+  const [remind, setRemind] = useState("1");
+  const cats = state.budget.categories.filter((c) => c.kind === kind);
+  const validCat = cats.some((c) => c.id === cat) ? cat : cats[0]?.id ?? "";
+  const n = parseAmount(amount);
+  const ok = Number.isFinite(n) && n > 0;
+  const future = date > todayIso();
+  function save() {
+    if (!ok) return;
+    update((s) => ({ ...s, budget: { ...s.budget, transactions: [...s.budget.transactions, { id: newId(), date, kind, categoryId: validCat, amount: Math.round(n * 100) / 100, note: note.trim(), remindDays: future && remind !== "-1" ? Number(remind) : null }] } }));
+    toast(kind === "spesa" ? "Spesa registrata" : "Entrata registrata");
+    setAmount(""); setNote(""); setDate(todayIso());
+    onClose();
+  }
+  return (
+    <Sheet open={open} onClose={onClose} title="Nuovo movimento" left={<button onClick={onClose}>Annulla</button>} right={<button className="font-semibold disabled:opacity-40" disabled={!ok} onClick={save}>Aggiungi</button>}>
+      <div className="px-4 pb-4 pt-4"><Segmented value={kind} onChange={setKind} options={[{ value: "spesa", label: "Spesa" }, { value: "entrata", label: "Entrata" }]} /></div>
+      <div className="mb-6 flex items-baseline justify-center gap-1 px-4">
+        <input autoFocus inputMode="decimal" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Importo in euro"
+          className={`w-full bg-transparent text-center text-[2.6rem] font-semibold tabular-nums outline-none ${kind === "entrata" ? "text-[#34c759]" : ""}`} />
+        <span className="text-[1.6rem] text-ios-label2">€</span>
+      </div>
+      <Section>
+        <SelectRow label="Categoria" value={validCat} options={cats.map((c) => ({ value: c.id, label: c.name }))} onChange={setCat} />
+        <DateRow label="Data" value={date} onChange={(v) => setDate(v || todayIso())} />
+        <input className="row ios-field" placeholder="Nota (facoltativa)" value={note} onChange={(e) => setNote(e.target.value)} />
+      </Section>
+      {future && (
+        <Section footer="Comparirà nelle notifiche e nel calendario.">
+          <SelectRow label="Avvisami" value={remind} options={REMIND} onChange={setRemind} />
+        </Section>
+      )}
+    </Sheet>
+  );
+}
+
+function Categories() {
+  const { state, update } = useHub();
+  const used = new Set(state.budget.transactions.map((t) => t.categoryId));
+  const patch = (id: string, p: Partial<BudgetCategory>) => update((s) => ({ ...s, budget: { ...s.budget, categories: s.budget.categories.map((c) => (c.id === id ? { ...c, ...p } : c)) } }));
+  async function add(kind: TxnKind) {
+    const name = await prompt({ title: kind === "spesa" ? "Nuova categoria di spesa" : "Nuova categoria di entrata", placeholder: "Nome", ok: "Aggiungi" });
+    if (name?.trim()) update((s) => ({ ...s, budget: { ...s.budget, categories: [...s.budget.categories, { id: newId(), name: name.trim(), kind, monthlyLimit: null }] } }));
+  }
+  function edit(c: BudgetCategory) {
+    actionSheet({
+      title: c.name,
+      actions: [
+        { label: "Rinomina", onPress: async () => { const v = await prompt({ title: "Rinomina", value: c.name, ok: "Salva" }); if (v?.trim()) patch(c.id, { name: v.trim() }); } },
+        ...(c.kind === "spesa" ? [{ label: "Limite mensile", onPress: async () => {
+          const v = await prompt({ title: "Limite mensile", message: "In euro. Vuoto per nessun limite.", value: c.monthlyLimit != null ? String(c.monthlyLimit).replace(".", ",") : "", ok: "Salva" });
+          if (v == null) return;
+          const n = v.trim() ? parseAmount(v) : NaN;
+          patch(c.id, { monthlyLimit: Number.isFinite(n) && n > 0 ? n : null });
+        } }] : []),
+        { label: used.has(c.id) ? "Elimina (usata nei movimenti)" : "Elimina", destructive: true, disabled: used.has(c.id), onPress: async () => {
+          if (await confirm({ title: `Eliminare “${c.name}”?`, ok: "Elimina", destructive: true })) update((s) => ({ ...s, budget: { ...s.budget, categories: s.budget.categories.filter((x) => x.id !== c.id) } }));
+        } },
+      ],
+    });
+  }
+  return (
+    <>
+      {(["spesa", "entrata"] as const).map((k) => (
+        <Section key={k} header={k === "spesa" ? "Spese" : "Entrate"} footer={k === "spesa" ? "Tocca una categoria per rinominarla o darle un limite al mese: la barra diventa rossa se lo superi." : undefined}>
+          {state.budget.categories.filter((c) => c.kind === k).map((c) => (
+            <Row key={c.id} title={c.name} icon={Tags} iconBg={k === "spesa" ? "#ff9500" : "#34c759"} value={c.monthlyLimit ? `${formatEur(c.monthlyLimit)} al mese` : undefined} chevron onPress={() => edit(c)} />
+          ))}
+          <Row title={<span className="text-tint">Aggiungi categoria</span>} leading={<Plus size={20} className="text-tint" />} onPress={() => add(k)} />
+        </Section>
+      ))}
+    </>
   );
 }

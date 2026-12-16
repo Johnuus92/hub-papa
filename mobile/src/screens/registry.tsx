@@ -37,6 +37,7 @@ const SCREENS: Record<string, S> = {
   "/sport/competizione": lazy(() => import("./sport/Competition")),
   "/sport/giocatore": lazy(() => import("./sport/Player")),
   "/sport/stadio": lazy(() => import("./sport/Stadium")),
+  "/sport/impostazioni": lazy(() => import("./sport/Settings")),
   "/posta": lazy(() => import("./mail/Mail")),
   "/video": lazy(() => import("./media/Videos")),
   "/media": lazy(() => import("./media/Videos")),
@@ -66,6 +67,8 @@ function resolve(r: Route): string {
   if (r.path === "/calendario" && q.evento) return "/calendario/evento";
   if (r.path === "/attivita" && q.id) return "/attivita/dettaglio";
   if (r.path === "/note" && q.id) return "/note/nota";
+  if (r.path === "/sport" && q.vista === "impostazioni") return "/sport/impostazioni";
+  if (r.path === "/pagine" && q.id) return "/pagine/pagina";
   return r.path;
 }
 

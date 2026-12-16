@@ -10,6 +10,7 @@ export interface SheetAction {
   label: string;
   icon?: LucideIcon;
   destructive?: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }
 
@@ -155,7 +156,7 @@ function ActionSheetView({ o }: { o: Extract<Overlay, { kind: "actions" }> }) {
             </div>
           )}
           {o.actions.map((a, i) => (
-            <button key={i} className={`action-sheet-btn gap-2 ${a.destructive ? "!text-ios-red" : ""}`} onClick={() => close(a.onPress)}>
+            <button key={i} disabled={a.disabled} className={`action-sheet-btn gap-2 disabled:opacity-40 ${a.destructive ? "!text-ios-red" : ""}`} onClick={() => close(a.onPress)}>
               {a.label}
             </button>
           ))}
@@ -227,7 +228,7 @@ function MenuView({ o }: { o: Extract<Overlay, { kind: "menu" }> }) {
       <div className="absolute inset-0 bg-black/20 backdrop-blur-[6px]" style={{ opacity: open ? 1 : 0, transition: "opacity 0.25s" }} />
       <div ref={box} className="ctx-menu anim-ctx absolute" style={{ top: pos?.top ?? -999, left: pos?.left ?? 0, transformOrigin: "top left" }} onClick={(e) => e.stopPropagation()}>
         {o.actions.map((a, i) => (
-          <button key={i} onClick={() => close(a.onPress)} className={`flex w-full items-center justify-between gap-6 px-4 py-[11px] text-left active:bg-black/10 ${a.destructive ? "text-ios-red" : ""} ${i ? "border-t-[0.5px] border-ios-sep" : ""}`}>
+          <button key={i} disabled={a.disabled} onClick={() => close(a.onPress)} className={`flex w-full disabled:opacity-40 items-center justify-between gap-6 px-4 py-[11px] text-left active:bg-black/10 ${a.destructive ? "text-ios-red" : ""} ${i ? "border-t-[0.5px] border-ios-sep" : ""}`}>
             <span>{a.label}</span>
             {a.icon && <a.icon size={19} />}
           </button>

@@ -278,8 +278,7 @@ button {
   width: 100%;
   text-align: left;
 }
-.row + .row::before,
-.row-wrap + .row-wrap::before {
+:is(.row, .row-wrap) + :is(.row, .row-wrap)::before {
   content: "";
   position: absolute;
   top: 0;
