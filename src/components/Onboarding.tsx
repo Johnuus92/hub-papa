@@ -142,7 +142,7 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
       body: (
         <>
           <PopularTeams />
-          <More label="Altre squadre e campionati (anche basket e NFL)"><SportSettings /></More>
+          <More label="Altre squadre e campionati (anche basket e NFL)"><SportSettings compact /></More>
         </>
       ),
     },

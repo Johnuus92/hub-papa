@@ -28,7 +28,11 @@ const dayLabel = (date: string, today: string, tomorrow: string) =>
         });
 
 /** Sport: squadre preferite, prossime partite con orario e canale, risultati recenti. */
-export default function SportSettings() {
+export default function SportSettings({
+  compact = false,
+}: {
+  compact?: boolean;
+}) {
   const { state, update } = useHub();
   const sport = state.sport;
   const { refresh, busy, errors } = useSportRefresh();
@@ -69,6 +73,154 @@ export default function SportSettings() {
 
   const empty = !sport.teams.length && !sport.f1;
   const leaguesShown = [...new Set([...sport.fixtures.map((f) => f.league)])];
+
+  const side = (
+    <>
+      <TeamPicker
+        teams={sport.teams}
+        onAdd={(t) => set({ teams: [...sport.teams, t], fetchedAt: 0 })}
+      />
+      {sport.teams.length > 0 && (
+        <section className="card">
+          <h2 className="mb-2 font-semibold">Le tue squadre</h2>
+          <ul className="flex flex-col gap-1.5">
+            {sport.teams.map((t) => (
+              <li key={t.key} className="flex items-center gap-2">
+                <Crest src={t.logo} name={t.name} size={28} />
+                <span className="flex-1">
+                  {t.name}{" "}
+                  <span className="text-[0.82em] text-muted">
+                    · {leagueOf(t.league)?.name}
+                  </span>
+                </span>
+                <button
+                  className="btn-icon h-8 w-8"
+                  aria-label={`Togli ${t.name}`}
+                  onClick={() =>
+                    set({
+                      teams: sport.teams.filter((x) => x.key !== t.key),
+                      fixtures: sport.fixtures.filter((f) => f.team !== t.key),
+                    })
+                  }
+                >
+                  <Trash2 size={15} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section className="card flex flex-col gap-3">
+        <h2 className="font-semibold">Altri sport e avvisi</h2>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            className="h-5 w-5"
+            checked={sport.f1}
+            onChange={(e) =>
+              set({
+                f1: e.target.checked,
+                fetchedAt: 0,
+                ...(e.target.checked
+                  ? {}
+                  : {
+                      fixtures: sport.fixtures.filter((f) => f.team !== "f1"),
+                    }),
+              })
+            }
+          />
+          Formula 1 (qualifiche, sprint e gare)
+        </label>
+        <label className="flex flex-col gap-1 text-[0.95em]">
+          Avvisi
+          <select
+            className="input"
+            value={sport.remind}
+            onChange={(e) =>
+              set({ remind: e.target.value as typeof sport.remind })
+            }
+          >
+            <option value="prima">
+              Il giorno della partita e 30 minuti prima
+            </option>
+            <option value="giorno">Solo il giorno della partita</option>
+            <option value="no">Nessun avviso</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            className="h-5 w-5"
+            checked={sport.liveFavs !== false}
+            onChange={(e) => set({ liveFavs: e.target.checked })}
+          />
+          Avvisi in diretta per le squadre preferite (inizio, gol, risultato
+          finale)
+        </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            className="h-5 w-5"
+            checked={sport.inCalendar}
+            onChange={(e) => set({ inCalendar: e.target.checked })}
+          />
+          Mostra le partite nel calendario (anche su Google e iCloud)
+        </label>
+        <label className="flex items-start gap-2">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-5 w-5"
+            checked={sport.sofa !== false}
+            onChange={(e) => set({ sofa: e.target.checked })}
+          />
+          <span>
+            Dati avanzati da Sofascore nelle partite di calcio (voti, momentum,
+            tiri con xG)
+            <span className="block text-[0.82em] text-muted">
+              Fonte non ufficiale: se non risponde, restano i dati ESPN e le
+              stime dell&apos;hub.
+            </span>
+          </span>
+        </label>
+      </section>
+      {(leaguesShown.length > 0 || sport.f1) && (
+        <section className="card flex flex-col gap-2">
+          <h2 className="font-semibold">Dove vederle</h2>
+          <p className="text-[0.85em] text-muted">
+            Canali indicativi per l&apos;Italia (stagione 2026/27). Se li vedi
+            altrove, scrivilo qui.
+          </p>
+          {[
+            ...leaguesShown.filter((l) => l !== "f1"),
+            ...(sport.f1 ? ["f1"] : []),
+          ].map((l) => (
+            <label key={l} className="flex flex-col gap-0.5 text-[0.9em]">
+              <span className="font-medium">
+                {l === "f1" ? "Formula 1" : (leagueOf(l)?.name ?? l)}
+              </span>
+              <input
+                className="input py-1"
+                value={
+                  sport.tv[l] ?? (l === "f1" ? F1_TV : (leagueOf(l)?.tv ?? ""))
+                }
+                onChange={(e) =>
+                  set({ tv: { ...sport.tv, [l]: e.target.value } })
+                }
+              />
+            </label>
+          ))}
+        </section>
+      )}
+    </>
+  );
+
+  // dentro la configurazione guidata e le impostazioni: solo le scelte, senza calendario partite
+  if (compact)
+    return (
+      <div className="grid items-start gap-4 lg:grid-cols-2 [&>section]:min-w-0">
+        {side}
+      </div>
+    );
 
   return (
     <div className="page flex flex-col gap-5">
@@ -186,147 +338,7 @@ export default function SportSettings() {
           )}
         </div>
 
-        <aside className="flex flex-col gap-4">
-          <TeamPicker
-            teams={sport.teams}
-            onAdd={(t) => set({ teams: [...sport.teams, t], fetchedAt: 0 })}
-          />
-          {sport.teams.length > 0 && (
-            <section className="card">
-              <h2 className="mb-2 font-semibold">Le tue squadre</h2>
-              <ul className="flex flex-col gap-1.5">
-                {sport.teams.map((t) => (
-                  <li key={t.key} className="flex items-center gap-2">
-                    <Crest src={t.logo} name={t.name} size={28} />
-                    <span className="flex-1">
-                      {t.name}{" "}
-                      <span className="text-[0.82em] text-muted">
-                        · {leagueOf(t.league)?.name}
-                      </span>
-                    </span>
-                    <button
-                      className="btn-icon h-8 w-8"
-                      aria-label={`Togli ${t.name}`}
-                      onClick={() =>
-                        set({
-                          teams: sport.teams.filter((x) => x.key !== t.key),
-                          fixtures: sport.fixtures.filter(
-                            (f) => f.team !== t.key,
-                          ),
-                        })
-                      }
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          <section className="card flex flex-col gap-3">
-            <h2 className="font-semibold">Altri sport e avvisi</h2>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                className="h-5 w-5"
-                checked={sport.f1}
-                onChange={(e) =>
-                  set({
-                    f1: e.target.checked,
-                    fetchedAt: 0,
-                    ...(e.target.checked
-                      ? {}
-                      : {
-                          fixtures: sport.fixtures.filter(
-                            (f) => f.team !== "f1",
-                          ),
-                        }),
-                  })
-                }
-              />
-              Formula 1 (qualifiche, sprint e gare)
-            </label>
-            <label className="flex flex-col gap-1 text-[0.95em]">
-              Avvisi
-              <select
-                className="input"
-                value={sport.remind}
-                onChange={(e) =>
-                  set({ remind: e.target.value as typeof sport.remind })
-                }
-              >
-                <option value="prima">
-                  Il giorno della partita e 30 minuti prima
-                </option>
-                <option value="giorno">Solo il giorno della partita</option>
-                <option value="no">Nessun avviso</option>
-              </select>
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                className="h-5 w-5"
-                checked={sport.liveFavs !== false}
-                onChange={(e) => set({ liveFavs: e.target.checked })}
-              />
-              Avvisi in diretta per le squadre preferite (inizio, gol, risultato finale)
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                className="h-5 w-5"
-                checked={sport.inCalendar}
-                onChange={(e) => set({ inCalendar: e.target.checked })}
-              />
-              Mostra le partite nel calendario (anche su Google e iCloud)
-            </label>
-            <label className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                className="mt-0.5 h-5 w-5"
-                checked={sport.sofa !== false}
-                onChange={(e) => set({ sofa: e.target.checked })}
-              />
-              <span>
-                Dati avanzati da Sofascore nelle partite di calcio (voti,
-                momentum, tiri con xG)
-                <span className="block text-[0.82em] text-muted">
-                  Fonte non ufficiale: se non risponde, restano i dati ESPN e le
-                  stime dell&apos;hub.
-                </span>
-              </span>
-            </label>
-          </section>
-          {(leaguesShown.length > 0 || sport.f1) && (
-            <section className="card flex flex-col gap-2">
-              <h2 className="font-semibold">Dove vederle</h2>
-              <p className="text-[0.85em] text-muted">
-                Canali indicativi per l&apos;Italia (stagione 2026/27). Se li
-                vedi altrove, scrivilo qui.
-              </p>
-              {[
-                ...leaguesShown.filter((l) => l !== "f1"),
-                ...(sport.f1 ? ["f1"] : []),
-              ].map((l) => (
-                <label key={l} className="flex flex-col gap-0.5 text-[0.9em]">
-                  <span className="font-medium">
-                    {l === "f1" ? "Formula 1" : (leagueOf(l)?.name ?? l)}
-                  </span>
-                  <input
-                    className="input py-1"
-                    value={
-                      sport.tv[l] ??
-                      (l === "f1" ? F1_TV : (leagueOf(l)?.tv ?? ""))
-                    }
-                    onChange={(e) =>
-                      set({ tv: { ...sport.tv, [l]: e.target.value } })
-                    }
-                  />
-                </label>
-              ))}
-            </section>
-          )}
-        </aside>
+        <aside className="flex flex-col gap-4">{side} </aside>
       </div>
     </div>
   );

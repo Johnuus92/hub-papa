@@ -209,7 +209,7 @@ export default function SettingsPage() {
           </>
         );
       case "sport":
-        return <SportSettings />;
+        return <SportSettings compact />;
       case "meteo":
         return <Meteo />;
       case "media":
