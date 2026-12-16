@@ -197,11 +197,45 @@ export function NotifyStep() {
 
 type InstallEvt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 let deferred: InstallEvt | null = null;
-if (typeof window !== "undefined")
+const installSubs = new Set<() => void>();
+if (typeof window !== "undefined") {
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferred = e as InstallEvt;
+    installSubs.forEach((f) => f());
   });
+  window.addEventListener("appinstalled", () => {
+    deferred = null;
+    installSubs.forEach((f) => f());
+  });
+}
+
+/** Pulsante «Installa» nella barra in alto: compare solo quando il browser (Chrome, Edge) permette di installare l'hub. */
+export function InstallButton() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const check = () => setReady(!!deferred && !window.matchMedia("(display-mode: standalone)").matches);
+    check();
+    installSubs.add(check);
+    return () => {
+      installSubs.delete(check);
+    };
+  }, []);
+  if (!ready) return null;
+  return (
+    <button
+      className="hub-pop flex h-9 items-center gap-1.5 rounded-full bg-frame-hover px-3 text-[0.85em] font-semibold text-frame-fg hover:bg-[var(--accent)] hover:text-white"
+      onClick={async () => {
+        await deferred?.prompt();
+        const r = await deferred?.userChoice;
+        if (r?.outcome === "accepted") setReady(false);
+      }}
+      title="Installa l'hub come app sul computer: icona sul desktop e finestra tutta sua"
+    >
+      <MonitorDown size={16} /> Installa app
+    </button>
+  );
+}
 
 /** Installare l'hub come app (icona nel Dock o sul desktop): un pulsante dove il browser lo permette, altrimenti due passi. */
 export function InstallStep() {

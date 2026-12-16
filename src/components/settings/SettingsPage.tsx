@@ -10,6 +10,7 @@ import PresetToggles from "@/components/notifications/PresetToggles";
 import ConnectGoogle from "@/components/google/ConnectGoogle";
 import SportSettings from "@/components/sport/SportSettings";
 import AvatarPicker from "./AvatarPicker";
+import { InstallStep } from "@/components/onboarding/Popular";
 import GuideSettings from "./GuideSettings";
 import {
   Bell, BriefcaseBusiness, Lightbulb, ChartCandlestick, ChevronRight, CloudSun, HardDrive, LayoutGrid, Link2, Music, Newspaper, PanelLeft,
@@ -120,6 +121,11 @@ export default function SettingsPage() {
         return (
           <>
             <AvatarPicker />
+            <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+              <span className="font-medium">L&apos;hub come app sul computer</span>
+              <span className="text-[0.9em] text-muted">Icona sul desktop o nel Dock, finestra tutta sua, si apre da sola come le altre app.</span>
+              <InstallStep />
+            </div>
             <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[200px_1fr]">
               <label htmlFor="nome">Nome nel saluto</label>
               <input id="nome" className="input" value={state.settings.userName} onChange={(e) => setSetting("userName", e.target.value)} placeholder="Es. Papà" />
