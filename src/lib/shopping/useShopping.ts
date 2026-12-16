@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { apiFetch } from "@/lib/apiFetch";
 import { useHub } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { newId } from "@/lib/defaults";
@@ -25,9 +26,53 @@ export interface Shopping {
   editItem: (it: ShopItem, patch: Partial<Pick<ShopItem, "text" | "qty" | "category">>) => void;
   removeItem: (id: string) => void;
   clearDone: (listId: string) => void;
+  /** liste collegate a Bring (id lista → nome della lista Bring) */
+  bring: Record<string, string>;
+  reloadBring: () => void;
+  syncBring: (listId: string) => Promise<string>;
+}
+
+interface BringOp {
+  op: "remove" | "spec";
+  uuid: string;
+  text: string;
+  qty?: string;
 }
 
 const nowIso = () => new Date().toISOString();
+
+// ——— Bring: un giro di sincronizzazione alla volta per lista (altrimenti un articolo nuovo finirebbe su Bring due volte)
+const pendingOps = new Map<string, BringOp[]>();
+const running = new Map<string, boolean>(); // lista → «c'è da rifare un giro»
+
+async function bringSyncOnce(listId: string) {
+  const ops = pendingOps.get(listId) ?? [];
+  pendingOps.delete(listId);
+  try {
+    const r = await apiFetch("/api/bring/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ list: listId, ops }) });
+    const j = (await r.json()) as { error?: string };
+    if (!r.ok) throw new Error(j.error || `Errore ${r.status}`);
+    return "";
+  } catch (e) {
+    // le operazioni non riuscite si riprovano al giro dopo
+    pendingOps.set(listId, [...ops, ...(pendingOps.get(listId) ?? [])]);
+    return (e as Error).message;
+  }
+}
+
+async function bringSync(listId: string): Promise<string> {
+  if (running.has(listId)) {
+    running.set(listId, true);
+    return "";
+  }
+  let msg = "";
+  do {
+    running.set(listId, false);
+    msg = await bringSyncOnce(listId);
+  } while (running.get(listId));
+  running.delete(listId);
+  return msg;
+}
 
 /**
  * Liste della spesa. Con l'accesso Google attivo vivono su Supabase (condivisibili, in tempo reale);
@@ -81,6 +126,47 @@ export function useShopping(): Shopping {
     };
   }, [uid]);
 
+  // --- Bring: quali liste sono collegate, sincronizzazione periodica e dopo ogni modifica
+  const [bring, setBring] = useState<Record<string, string>>({});
+  const [bringTick, setBringTick] = useState(0);
+  useEffect(() => {
+    if (!supabase || !uid) return;
+    let alive = true;
+    void supabase
+      .from("bring_links")
+      .select("list_id,bring_name")
+      .then(({ data }) => alive && setBring(Object.fromEntries((data ?? []).map((r: { list_id: string; bring_name: string }) => [r.list_id, r.bring_name]))));
+    return () => {
+      alive = false;
+    };
+  }, [uid, bringTick]);
+  const bringRef = useRef(bring);
+  useEffect(() => {
+    bringRef.current = bring;
+  }, [bring]);
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const runSync = useCallback((listId: string) => bringSync(listId), []);
+  const queueBring = useCallback((listId: string, op?: BringOp) => {
+    if (!bringRef.current[listId]) return;
+    if (op) pendingOps.set(listId, [...(pendingOps.get(listId) ?? []), op]);
+    clearTimeout(timers.current.get(listId));
+    timers.current.set(listId, setTimeout(() => void runSync(listId), op?.op === "remove" ? 100 : 700));
+  }, [runSync]);
+  const linkedIds = Object.keys(bring).join(",");
+  useEffect(() => {
+    if (!linkedIds) return;
+    const tick = () => {
+      if (document.visibilityState === "visible") for (const id of linkedIds.split(",")) void runSync(id);
+    };
+    tick();
+    const t = setInterval(tick, 20_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [linkedIds, runSync]);
+
   // --- locale
   const local = state.shopping;
   const setLocal = useCallback((fn: (l: ShopList[], i: ShopItem[]) => { lists?: ShopList[]; items?: ShopItem[] }) =>
@@ -99,7 +185,7 @@ export function useShopping(): Shopping {
 
   const fail = (e: { message: string } | null) => e && setError(e.message);
 
-  const api: Omit<Shopping, "cloud" | "loading" | "error" | "uid" | "lists" | "items" | "frequent"> = {
+  const api: Omit<Shopping, "cloud" | "loading" | "error" | "uid" | "lists" | "items" | "frequent" | "bring" | "reloadBring" | "syncBring"> = {
     async createList(title) {
       const t = title.trim() || "Spesa";
       if (cloud) {
@@ -134,26 +220,30 @@ export function useShopping(): Shopping {
       remember(text);
       const row: ShopItem = { id: crypto.randomUUID(), list_id: listId, text, qty, category: guessCategory(text), done: false, added_by: me, created_at: nowIso() };
       setItems((i) => [...i, row]);
-      if (cloud) void supabase!.from("hub_list_items").insert(row).then(({ error }) => fail(error));
+      if (cloud) void supabase!.from("hub_list_items").insert(row).then(({ error }) => (fail(error), queueBring(listId)));
       else setLocal((_, i) => ({ items: [...i, row] }));
     },
     toggleItem(it) {
       const done = !it.done;
       setItems((i) => i.map((x) => (x.id === it.id ? { ...x, done } : x)));
-      if (cloud) void supabase!.from("hub_list_items").update({ done }).eq("id", it.id).then(({ error }) => fail(error));
+      if (cloud) void supabase!.from("hub_list_items").update({ done }).eq("id", it.id).then(({ error }) => (fail(error), queueBring(it.list_id)));
       else setLocal((_, i) => ({ items: i.map((x) => (x.id === it.id ? { ...x, done } : x)) }));
     },
     editItem(it, patch) {
       setItems((i) => i.map((x) => (x.id === it.id ? { ...x, ...patch } : x)));
       if (cloud) void supabase!.from("hub_list_items").update(patch).eq("id", it.id).then(({ error }) => fail(error));
+      if (cloud && it.bring_uuid && (patch.qty !== undefined || patch.text !== undefined)) queueBring(it.list_id, { op: "spec", uuid: it.bring_uuid, text: patch.text ?? it.text, qty: patch.qty ?? it.qty });
       else setLocal((_, i) => ({ items: i.map((x) => (x.id === it.id ? { ...x, ...patch } : x)) }));
     },
     removeItem(id) {
+      const it = items.find((x) => x.id === id);
+      if (cloud && it?.bring_uuid) queueBring(it.list_id, { op: "remove", uuid: it.bring_uuid, text: it.text });
       setItems((i) => i.filter((x) => x.id !== id));
       if (cloud) void supabase!.from("hub_list_items").delete().eq("id", id).then(({ error }) => fail(error));
       else setLocal((_, i) => ({ items: i.filter((x) => x.id !== id) }));
     },
     clearDone(listId) {
+      if (cloud) for (const it of items) if (it.list_id === listId && it.done && it.bring_uuid) queueBring(listId, { op: "remove", uuid: it.bring_uuid, text: it.text });
       setItems((i) => i.filter((x) => !(x.list_id === listId && x.done)));
       if (cloud) void supabase!.from("hub_list_items").delete().eq("list_id", listId).eq("done", true).then(({ error }) => fail(error));
       else setLocal((_, i) => ({ items: i.filter((x) => !(x.list_id === listId && x.done)) }));
@@ -170,6 +260,9 @@ export function useShopping(): Shopping {
     lists: cloud ? lists : local.lists,
     items: cloud ? items : local.items,
     frequent,
+    bring: cloud ? bring : {},
+    reloadBring: () => setBringTick((x) => x + 1),
+    syncBring: runSync,
     ...api,
   };
 }

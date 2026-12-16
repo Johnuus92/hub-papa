@@ -137,6 +137,7 @@ export const TIPS: Tip[] = [
 
   // ——— Spesa ———
   t("spesa", "articolo", '[aria-label="Nuovo articolo"]', "Aggiungi alla lista", "Scrivi cosa comprare e premi Invio. Puoi scrivere più cose separate da virgola."),
+  t("spesa", "bring", dt("spesa-bring"), "Lista su Bring", "Novità: collega la lista all'app Bring. Così la usi dal telefono e con Alexa, e tutto compare anche qui.", "2026-12-16"),
   t("spesa", "condivisa", '[aria-label="Condivisa"]', "Lista condivisa", "Una lista condivisa la vedono e modificano anche gli altri di casa, in tempo reale."),
 
   // ——— Spedizioni ———

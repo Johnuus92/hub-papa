@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { Check, Plus, Share2, ShoppingCart, Trash2, Users } from "lucide-react";
+import { Check, Link2, Plus, Share2, ShoppingCart, Trash2, Users } from "lucide-react";
+import BringLink from "./BringLink";
 import { useShopping } from "@/lib/shopping/useShopping";
 import { REPARTI } from "@/lib/shopping/categorie";
 import { personName, useProfiles } from "@/lib/people";
@@ -63,6 +64,8 @@ function ListView({ list, shop }: { list: ShopList; shop: ReturnType<typeof useS
   const { profiles } = useProfiles(true);
   const [text, setText] = useState("");
   const [sharing, setSharing] = useState(false);
+  const [bringOpen, setBringOpen] = useState(false);
+  const bringName = shop.bring[list.id];
   const input = useRef<HTMLInputElement>(null);
   const mine = !shop.cloud || list.owner === shop.uid;
   const items = shop.items.filter((i) => i.list_id === list.id);
@@ -96,6 +99,11 @@ function ListView({ list, shop }: { list: ShopList; shop: ReturnType<typeof useS
           disabled={!mine}
         />
         {shop.cloud && mine && <button className="btn" onClick={() => setSharing((s) => !s)}><Users size={16} /> Condividi</button>}
+        {shop.cloud && (
+          <button className={`btn ${bringName ? "bg-primary/15 text-primary" : ""}`} onClick={() => setBringOpen((o) => !o)} data-tour="spesa-bring" title={bringName ? `Collegata a Bring: ${bringName}` : "Collega a Bring"}>
+            <Link2 size={16} /> {bringName ? "Bring" : "Collega a Bring"}
+          </button>
+        )}
         <a className={`btn ${todo.length ? "" : "pointer-events-none opacity-50"}`} href={whatsappShare(shareText)} target="_blank" rel="noreferrer"><Share2 size={16} /> WhatsApp</a>
         {mine && <button className="btn-icon" onClick={() => confirm(`Eliminare la lista «${list.title}»?`) && shop.deleteList(list.id)} aria-label="Elimina lista"><Trash2 size={16} /></button>}
       </div>
@@ -111,6 +119,8 @@ function ListView({ list, shop }: { list: ShopList; shop: ReturnType<typeof useS
           <PeoplePicker value={list.members} onChange={(m) => shop.setMembers(list.id, m)} />
         </div>
       )}
+
+      {bringOpen && <BringLink listId={list.id} shop={shop} onClose={() => setBringOpen(false)} />}
 
       <form onSubmit={add} className="flex gap-2">
         <input ref={input} className="input flex-1" value={text} onChange={(e) => setText(e.target.value)} placeholder="Aggiungi… es. «latte, 6 uova, 2 kg patate»" aria-label="Nuovo articolo" />

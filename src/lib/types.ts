@@ -438,6 +438,9 @@ export interface ShopItem {
   done: boolean;
   added_by: string; // nome di chi l'ha aggiunto
   created_at: string;
+  /** collegamento a Bring: articolo corrispondente e ultimo stato visto là */
+  bring_uuid?: string | null;
+  bring_state?: "purchase" | "recently" | null;
 }
 export interface ShoppingData {
   lists: ShopList[];

@@ -303,3 +303,25 @@ create policy "scacchi: elimina" on public.chess_games for delete to authenticat
 do $$ begin
   alter publication supabase_realtime add table public.chess_games;
 exception when duplicate_object then null; end $$;
+
+-- ——— Lista della spesa collegata a Bring! (interfaccia non ufficiale, come Home Assistant) ———
+alter table public.hub_list_items add column if not exists bring_uuid text;
+alter table public.hub_list_items add column if not exists bring_state text;
+create unique index if not exists hub_list_items_bring on public.hub_list_items (list_id, bring_uuid);
+create table if not exists public.bring_links (
+  list_id uuid primary key references public.hub_lists (id) on delete cascade,
+  bring_list text not null,
+  bring_name text not null default '',
+  email text not null,
+  password_enc text not null,
+  session_enc text,
+  locale text,
+  linked_by uuid references auth.users (id) on delete set null default auth.uid(),
+  synced_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+alter table public.bring_links enable row level security;
+drop policy if exists "Bring: membri della lista" on public.bring_links;
+create policy "Bring: membri della lista" on public.bring_links for all to authenticated
+  using (public.hub_list_member(list_id)) with check (public.hub_list_member(list_id));
+notify pgrst, 'reload schema';
