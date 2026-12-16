@@ -66,6 +66,8 @@ export default function TaskComposer({ due, placeholder }: { due: string | null;
     setTag("");
     setX(blank());
     setRound((n) => n + 1);
+    setOpen(false); // creata: i dettagli si richiudono
+    (document.activeElement as HTMLElement | null)?.blur();
   };
 
   const filled = [x.time, x.remind, x.location, x.tags.length, x.people.length, x.due && x.due !== (due ?? "")].filter(Boolean).length;
