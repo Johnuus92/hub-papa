@@ -75,7 +75,7 @@ export const TIPS: Tip[] = [
   t("oggi", "giorni", dt("giorni"), "I tuoi giorni", "Clicca un giorno per vedere cosa c'è. Il puntino sotto la data vuol dire che quel giorno hai qualcosa in programma."),
   t("oggi", "riassunto", dt("riassunto"), "Il riassunto della giornata", "Ogni mattina ti racconto la giornata: appuntamenti, attività, partite e pacchi in arrivo. Con «Scrivi con l'IA» lo scrivo in modo più discorsivo."),
   t("oggi", "notizie", dt("notizie-giorno"), "Le notizie del giorno", "I fatti principali di oggi in poche righe. Clicca su «Mostra tutte» per l'elenco completo, su una notizia per leggerla."),
-  t("oggi", "carico", dt("carico"), "Quanto lavoro resta", "L'anello si riempie man mano che completi le attività di oggi. Ogni barretta è un'attività, lunga quanto l'impegno che richiede."),
+  t("oggi", "carico", dt("carico"), "Quanto tempo chiedono le attività", "L'anello si riempie man mano che completi le attività di oggi. Ogni barretta è un'attività, lunga quanto l'impegno che richiede."),
   t("oggi", "attivita", dt("attivita-oggi"), "Le cose da fare", "Scrivi qui e premi Invio per aggiungere un'attività. Clicca il cerchietto per segnarla come fatta."),
   t("oggi", "riquadri", dt("personalizza"), "I tuoi riquadri", "Più in basso ci sono i riquadri: mercati, meteo, squadre, radio… Con «Personalizza» scegli quali vedere e in che ordine."),
 

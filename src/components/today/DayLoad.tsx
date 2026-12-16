@@ -28,8 +28,8 @@ export default function DayLoad() {
         <text x="28" y="32" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">{Math.round(f * 100)}%</text>
       </svg>
       <div className="min-w-0 flex-1">
-        <div className="text-[0.92em] font-medium">{left ? <>Resta circa <b>{fmtMin(left)}</b> di lavoro</> : "Tutto fatto per oggi"}</div>
-        <div className="mb-1.5 text-[0.8em] text-muted">{done.length} fatte · {open.length} da fare · impegno stimato, modificabile in ogni attività</div>
+        <div className="text-[0.92em] font-medium">{left ? <>Attività di oggi: circa <b>{fmtMin(left)}</b> per finirle</> : "Tutto fatto per oggi"}</div>
+        <div className="mb-1.5 text-[0.8em] text-muted">{done.length} fatte · {open.length} da fare · tempo stimato per ogni attività, puoi cambiarlo aprendola</div>
         <div className="flex h-1.5 gap-[3px]" role="img" aria-label={`${done.length} attività fatte su ${segs.length}`}>
           {segs.map(({ t, done }) => (
             <span
