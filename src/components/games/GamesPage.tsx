@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Medal, Trophy } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, Medal, Trophy } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { addDaysIso, GAME_IDS, GAMES, gameDay, weekStart } from "@/lib/games/daily";
@@ -175,6 +175,16 @@ export default function GamesPage() {
           <input type="checkbox" className="h-4 w-4" checked={state.games.shareScores} onChange={(e) => toggleShare(e.target.checked)} />
           Partecipa alle classifiche con gli altri utenti (nome mostrato: <b>{displayName(state, session?.user.user_metadata)}</b>, si cambia in Impostazioni › Profilo)
         </label>
+      </section>
+
+      <section className="card flex flex-wrap items-center gap-3">
+        <div className="min-w-60 flex-1">
+          <h2 className="font-semibold">Altri giochi sul web</h2>
+          <p className="text-[0.9em] text-muted">Se ti piace «Dove e quando», c&apos;è anche TimeGuessr: si gioca sul loro sito.</p>
+        </div>
+        <a className="btn" href="https://timeguessr.com" target="_blank" rel="noreferrer">
+          Apri TimeGuessr <ExternalLink size={15} />
+        </a>
       </section>
     </div>
   );

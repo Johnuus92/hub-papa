@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { Maximize2, X } from "lucide-react";
 import { dayNumber } from "@/lib/games/daily";
+import { apiFetch } from "@/lib/apiFetch";
 import { commonsThumb, doveQueryUrl, parseDove, ROUNDS, verifiedRounds, YEAR_MIN, type DoveRound } from "@/lib/games/dove";
 import { useGame } from "@/lib/games/useGame";
 import GameShell from "./GameShell";
@@ -23,7 +24,7 @@ interface P {
   v?: number; // versione delle foto: le partite iniziate con la vecchia fonte ripartono da capo
   guesses: Guess[];
 }
-const V = 4;
+const V = 5; // 5: foto anche dalla Library of Congress, scelte con l'IA
 
 
 /** Distanza in km tra due punti (formula dell'emisenoverso). */
@@ -67,7 +68,7 @@ export default function DoveQuando() {
           return verifiedRounds(pool, day, (u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))));
         })
         .then(setRounds);
-    fetch(`/api/giochi/dove?day=${day}&v=${V}`, { signal: AbortSignal.timeout(45000) })
+    apiFetch(`/api/giochi/dove?day=${day}&v=${V}`, { signal: AbortSignal.timeout(110000) })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: { rounds?: Round[] }) => (d.rounds?.length ? setRounds(d.rounds) : Promise.reject(new Error("vuoto"))))
       .catch(() => direct())
@@ -104,8 +105,8 @@ export default function DoveQuando() {
 
   // foto direttamente da Wikimedia; se non si carica, tramite il nostro server
   const [viaServer, setViaServer] = useState<string | null>(null);
-  const photo = !round ? "" : viaServer === round.file ? `/api/giochi/dove/foto?file=${encodeURIComponent(round.file)}` : commonsThumb(round.file);
-  const onImgError = () => (round && viaServer !== round.file ? setViaServer(round.file) : setImgErr(true));
+  const photo = !round ? "" : round.img ? round.img : viaServer === round.file ? `/api/giochi/dove/foto?file=${encodeURIComponent(round.file)}` : commonsThumb(round.file);
+  const onImgError = () => (round && round.file && viaServer !== round.file ? setViaServer(round.file) : setImgErr(true));
 
   return (
     <GameShell
@@ -128,7 +129,7 @@ export default function DoveQuando() {
               ))}
             </ol>
           )}
-          <p className="text-[0.85em] text-muted">Foto da Wikimedia Commons (licenze libere), dati da Wikidata.</p>
+          <p className="text-[0.85em] text-muted">Foto d&apos;archivio libere: Library of Congress e Wikimedia Commons (dati da Wikidata).</p>
         </section>
       }
     >
@@ -182,6 +183,10 @@ export default function DoveQuando() {
                 <span className="text-[1.15em] font-semibold">{round.title}</span>
                 <span className="text-muted">{round.year}{round.country ? ` · ${round.country}` : ""}</span>
               </div>
+              {round.caption && round.caption !== round.title && <p className="text-[0.92em] text-muted">{round.caption}</p>}
+              <p className="text-[0.8em] text-muted">
+                Fonte: {round.link ? <a className="underline" href={round.link} target="_blank" rel="noreferrer">{round.source ?? "archivio"}</a> : round.source ?? "Wikimedia Commons"}
+              </p>
               <div className="grid gap-2 sm:grid-cols-3">
                 <div><span className="text-muted">Distanza:</span> <b>{fmtKm(done.km)}</b> ({placePts(done.km)} pt)</div>
                 <div><span className="text-muted">Anno:</span> <b>{done.year}</b>, {done.year === round.year ? "esatto!" : `${Math.abs(done.year - round.year)} anni di differenza`} ({yearPts(Math.abs(done.year - round.year))} pt)</div>

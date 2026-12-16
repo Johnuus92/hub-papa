@@ -255,3 +255,17 @@ as $$
 $$;
 revoke all on function public.hub_export(text) from public;
 grant execute on function public.hub_export(text) to anon, authenticated;
+
+-- Giochi: contenuto del giorno condiviso (es. le 5 foto di «Dove e quando», scelte una volta sola per tutti).
+create table if not exists public.game_days (
+  game text not null,
+  day date not null,
+  data jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (game, day)
+);
+alter table public.game_days enable row level security;
+drop policy if exists "Chi è dentro legge i giochi del giorno" on public.game_days;
+create policy "Chi è dentro legge i giochi del giorno" on public.game_days for select to authenticated using (true);
+drop policy if exists "Chi è dentro salva i giochi del giorno" on public.game_days;
+create policy "Chi è dentro salva i giochi del giorno" on public.game_days for insert to authenticated with check (true);
