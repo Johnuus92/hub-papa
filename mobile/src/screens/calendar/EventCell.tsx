@@ -9,7 +9,7 @@ export default function EventCell({ e, showDate }: { e: CalEvent; showDate?: boo
   const href = e.href ?? null;
   return (
     <button className={`row row-tap !items-stretch ${e.done ? "opacity-50" : ""}`} onClick={() => href && nav.push(href)} disabled={!href} style={{ ["--sep-inset" as string]: "1rem" }}>
-      <span className="w-12 shrink-0 pt-[2px] text-right t-sub tabular-nums text-ios-label2">
+      <span className={`w-14 shrink-0 pt-[2px] text-right tabular-nums text-ios-label2 ${e.time || showDate ? "t-sub" : "t-cap2 leading-tight"}`}>
         {showDate ? new Date(e.date + "T12:00").toLocaleDateString("it-IT", { day: "numeric", month: "short" }) : e.time || "tutto il giorno"}
         {e.end && !showDate && <span className="block text-ios-label3">{e.end}</span>}
       </span>

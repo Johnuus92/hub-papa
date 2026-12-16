@@ -368,3 +368,14 @@ export function useIsVisible() {
 export function only<T>(c: ReactNode): c is React.ReactElement<T> {
   return isValidElement(c);
 }
+
+/** Piccola rotellina di attesa in linea. */
+export function Spinnerless() {
+  return (
+    <span className="ios-spinner">
+      {Array.from({ length: 8 }, (_, i) => (
+        <i key={i} style={{ transform: `rotate(${i * 45}deg)`, opacity: 1 - i * 0.11 }} />
+      ))}
+    </span>
+  );
+}
