@@ -131,6 +131,12 @@ export default function TimerOverlay() {
   const now = useNow(open && running(s), 100);
   const r = remaining(s, now);
 
+  // il lettore musicale si sposta di lato quando il pannello è aperto, invece di finirci sotto
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-timer-open", open);
+    return () => document.documentElement.removeAttribute("data-timer-open");
+  }, [open]);
+
   const askNotifyRef = () => {
     if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission();
   };

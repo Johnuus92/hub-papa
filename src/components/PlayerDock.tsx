@@ -4,7 +4,7 @@ import LiveAudio from "./LiveAudio";
 import { bindVolume } from "@/lib/volume";
 
 import { useEffect, useRef, useState } from "react";
-import { bookItem, usePlayer, type BookPlay } from "@/lib/player";
+import { bindMedia, bookItem, usePlayer, type BookPlay } from "@/lib/player";
 import { useHub } from "@/lib/store";
 import { controls, useSpotify } from "@/lib/spotify";
 import SpotifyPlayer from "./spotify/SpotifyPlayer";
@@ -13,10 +13,9 @@ const SPEEDS = [1, 1.25, 1.5, 2];
 
 /** Lettore fisso in basso a destra, visibile in tutte le pagine. Ridotto a icona continua a suonare. */
 export default function PlayerDock() {
-  const { item, close, play } = usePlayer();
+  const { item, close, play, mini, setMini, flash } = usePlayer();
   const { update } = useHub();
   const lastSave = useRef(0);
-  const [mini, setMini] = useState(false);
   const [big, setBig] = useState(false);
   const [speed, setSpeed] = useState(1);
   const spotify = useSpotify();
@@ -58,9 +57,11 @@ export default function PlayerDock() {
   return (
     <aside
       aria-label="Lettore"
-      className="fixed bottom-4 right-4 z-40 overflow-hidden rounded-2xl border border-line bg-background shadow-2xl"
+      className="player-dock fixed bottom-4 right-4 z-40 overflow-hidden rounded-2xl border border-line bg-background shadow-2xl"
       style={{ width }}
     >
+      {/* lampo quando lo si apre dalla barra in alto (senza rimontare il lettore) */}
+      {flash > 0 && <span key={flash} className="player-dock-flash pointer-events-none absolute inset-0 z-10 rounded-2xl" aria-hidden />}
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
         <div className="min-w-0 flex-1">
           <div className="text-[0.75em] uppercase tracking-wide text-muted">{kindLabel}</div>
@@ -71,7 +72,7 @@ export default function PlayerDock() {
             {big ? "⤡" : "⤢"}
           </button>
         )}
-        <button className="btn-icon" onClick={() => setMini((m) => !m)} aria-label={mini ? "Mostra lettore" : "Riduci lettore"} title={mini ? "Mostra" : "Riduci"}>
+        <button className="btn-icon" onClick={() => setMini(!mini)} aria-label={mini ? "Mostra lettore" : "Riduci lettore"} title={mini ? "Mostra" : "Riduci"}>
           {mini ? "▴" : "▾"}
         </button>
         <button className="btn-icon" onClick={close} aria-label="Chiudi lettore" title="Chiudi">✕</button>
@@ -132,6 +133,7 @@ export default function PlayerDock() {
               className="w-full"
               ref={(el) => {
                 bindVolume(el);
+                bindMedia(el);
                 if (el && !item.live) el.playbackRate = speed;
               }}
               onLoadedMetadata={(e) => {

@@ -1,5 +1,7 @@
 "use client";
 
+import { bindMedia } from "@/lib/player";
+
 import { useEffect, useRef, useState } from "react";
 import { bindVolume } from "@/lib/volume";
 
@@ -9,6 +11,11 @@ import { bindVolume } from "@/lib/volume";
  */
 export default function LiveAudio({ url, alts }: { url: string; alts?: string[] }) {
   const ref = useRef<HTMLAudioElement>(null);
+  // pausa/play anche dalla barra in alto
+  useEffect(() => {
+    bindMedia(ref.current);
+    return () => bindMedia(null);
+  }, []);
   const viaHlsJs = useRef(false);
   const list = [url, ...(alts ?? [])];
   const key = list.join("|");
