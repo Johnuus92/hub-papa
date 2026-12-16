@@ -57,5 +57,14 @@ export function useShipments(auto = true) {
     if (auto && status?.connected && (!c || nowMs() - c.at > MAX_AGE)) void refresh();
   }, [auto, status?.connected, refresh]);
 
+  // con l'hub aperto si ricontrolla la posta ogni 30 minuti (pacchi pronti per il ritiro, in consegna)
+  useEffect(() => {
+    if (!auto || !status?.connected) return;
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, MAX_AGE);
+    return () => clearInterval(t);
+  }, [auto, status?.connected, refresh]);
+
   return { shipments: data?.shipments ?? [], checkedAt: data?.at ?? null, loading, error, refresh, connected: !!status?.connected, status };
 }

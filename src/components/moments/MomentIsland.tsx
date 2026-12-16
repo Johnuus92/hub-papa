@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CalendarClock, CheckCheck, MessageCircle, PlaySquare, Timer, Trophy, type LucideIcon } from "lucide-react";
+import { Bell, CalendarClock, CheckCheck, MessageCircle, PlaySquare, Timer, Trophy, type LucideIcon, Package } from "lucide-react";
 import { onMoment, type Moment, type MomentKind } from "@/lib/moments";
 
 const LOOK: Record<MomentKind, { Icon: LucideIcon; tone: string }> = {
@@ -13,6 +13,7 @@ const LOOK: Record<MomentKind, { Icon: LucideIcon; tone: string }> = {
   chat: { Icon: MessageCircle, tone: "#a78bfa" },
   fatto: { Icon: CheckCheck, tone: "#3fcf8e" },
   info: { Icon: Bell, tone: "#f5a524" },
+  pacco: { Icon: Package, tone: "#d4a373" },
 };
 // quanto resta aperta (richiesta: più a lungo); un po' meno se ce ne sono altre in coda
 const SHOW_MS = 12000;

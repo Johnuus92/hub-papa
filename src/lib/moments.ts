@@ -6,7 +6,7 @@
  * il momento compare se l'hub è in primo piano, la notifica del browser parte se è permessa.
  */
 
-export type MomentKind = "evento" | "sport" | "timer" | "media" | "chat" | "fatto" | "info";
+export type MomentKind = "evento" | "sport" | "timer" | "media" | "chat" | "fatto" | "info" | "pacco";
 export interface Moment {
   id: string;
   kind: MomentKind;

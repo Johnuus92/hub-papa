@@ -3,6 +3,7 @@
 import MomentIsland from "@/components/moments/MomentIsland";
 import TourHost from "@/components/tour/Tour";
 import NowPlaying from "@/components/NowPlaying";
+import ParcelWatcher from "@/components/parcels/ParcelWatcher";
 import GoogleTasksSync from "@/components/calendar/GoogleTasksSync";
 import { hasNews } from "@/lib/tour";
 import Celebration from "@/components/moments/Celebration";
@@ -145,6 +146,7 @@ function Shell({ children }: { children: ReactNode }) {
       {ready && <DeadlineWatcher />}
       {ready && <ChatWatcher />}
       {ready && <SportWatcher />}
+      {ready && authStatus === "connesso" && <ParcelWatcher />}
       {ready && <SharedWatcher />}
       {ready && authStatus === "connesso" && <GoogleCalendarSync />}
       {ready && authStatus === "connesso" && <GoogleTasksSync />}

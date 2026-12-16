@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlarmClock, CalendarClock, Headphones, Landmark, type LucideIcon, Repeat, SquarePlay, TriangleAlert, Wallet } from "lucide-react";
+import { AlarmClock, CalendarClock, Headphones, Landmark, type LucideIcon, Package, Repeat, SquarePlay, TriangleAlert, Wallet } from "lucide-react";
 import { useState } from "react";
 import { useHub } from "@/lib/store";
 import { formatEur } from "@/lib/budget";
@@ -23,7 +23,7 @@ function when(date: string, time: string) {
 
 export default function NotificationsPage() {
   const { state, update } = useHub();
-  const { groups, media } = useNotifications();
+  const { groups, media, parcels } = useNotifications();
   const [editing, setEditing] = useState<string | null>(null);
   const [tab, setTab] = useState<"avvisi" | "scadenze" | "casa">("avvisi");
 
@@ -58,7 +58,7 @@ export default function NotificationsPage() {
       };
     });
 
-  const empty = groups.every((g) => g.items.length === 0) && media.length === 0;
+  const empty = groups.every((g) => g.items.length === 0) && media.length === 0 && parcels.length === 0;
 
   return (
     <div className="page flex flex-col gap-5">
@@ -82,7 +82,29 @@ export default function NotificationsPage() {
 
       {tab === "avvisi" && (
         <>
-          {empty && <p className="text-muted">Nessun avviso. Le scadenze, le cedole dei tuoi titoli e i nuovi video e podcast compariranno qui.</p>}
+          {empty && <p className="text-muted">Nessun avviso. Le scadenze, le cedole dei tuoi titoli, i pacchi in arrivo e i nuovi video e podcast compariranno qui.</p>}
+          {parcels.length > 0 && (
+            <section className="card">
+              <h2 className="mb-2 font-semibold">Pacchi</h2>
+              <ul className="flex flex-col divide-y divide-line">
+                {parcels.map((p) => (
+                  <li key={p.nKey} className="flex items-center gap-3 py-2">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-hover text-muted"><Package size={17} aria-hidden /></span>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium">
+                        {p.merchant || p.title}
+                        <span className={`ml-2 rounded px-1.5 py-0.5 text-[0.7em] font-semibold text-white ${p.ritiro ? "bg-[#b07d48]" : "bg-primary"}`}>{p.ritiro ? "DA RITIRARE" : "IN CONSEGNA"}</span>
+                      </div>
+                      <div className="truncate text-[0.85em] text-muted">{[p.label, p.carrier, p.title !== p.merchant ? p.title : ""].filter(Boolean).join(" · ")}</div>
+                    </div>
+                    {p.trackUrl && <a className="btn py-1" href={p.trackUrl} target="_blank" rel="noreferrer">Traccia</a>}
+                    <Link href="/spedizioni" className="btn py-1">Apri</Link>
+                    <button className="btn py-1" onClick={() => dismiss(p.nKey)} title="Ritirato / nascondi">{p.ritiro ? "Ritirato" : "Ok"}</button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {groups.map((g) =>
             g.items.length === 0 ? null : (
               <section key={g.title} className="card">
