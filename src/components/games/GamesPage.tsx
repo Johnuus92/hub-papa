@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, ExternalLink, Medal, Trophy } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, ExternalLink, Medal, Trophy } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { addDaysIso, GAME_IDS, GAMES, gameDay, weekStart } from "@/lib/games/daily";
@@ -103,6 +103,15 @@ export default function GamesPage() {
           );
         })}
       </section>
+
+      <Link href="/giochi/scacchi" data-tour="scacchi" className="card flex flex-wrap items-center gap-4 transition hover:-translate-y-0.5 hover:shadow-md">
+        <Crown size={34} className="text-primary" aria-hidden />
+        <div className="min-w-60 flex-1">
+          <div className="text-[1.15em] font-semibold">Scacchi</div>
+          <p className="text-[0.9em] text-muted">Contro il computer (facile, medio, difficile) oppure sfida un familiare iscritto all&apos;hub: ognuno muove quando può.</p>
+        </div>
+        <span className="rounded-full bg-foreground px-4 py-1.5 font-semibold text-background">Gioca</span>
+      </Link>
 
       <section id="classifica" className="card flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

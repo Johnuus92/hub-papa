@@ -12,6 +12,7 @@
     "@mozilla/readability": "^0.6.0",
     "@supabase/supabase-js": "^2.120.0",
     "@types/three": "^0.187.0",
+    "chess.js": "^1.4.0",
     "fast-xml-parser": "^5.12.1",
     "hls.js": "^1.7.5",
     "linkedom": "^0.18.15",

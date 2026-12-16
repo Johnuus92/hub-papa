@@ -269,3 +269,37 @@ drop policy if exists "Chi è dentro legge i giochi del giorno" on public.game_d
 create policy "Chi è dentro legge i giochi del giorno" on public.game_days for select to authenticated using (true);
 drop policy if exists "Chi è dentro salva i giochi del giorno" on public.game_days;
 create policy "Chi è dentro salva i giochi del giorno" on public.game_days for insert to authenticated with check (true);
+
+-- ——— Scacchi tra utenti dell'hub ———
+create table if not exists public.chess_games (
+  id uuid primary key default gen_random_uuid(),
+  white uuid not null references auth.users on delete cascade,
+  black uuid not null references auth.users on delete cascade,
+  created_by uuid not null default auth.uid(),
+  status text not null default 'invito' check (status in ('invito','in-corso','finita','rifiutata')),
+  fen text not null default 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+  moves text[] not null default '{}',
+  result text,
+  reason text,
+  draw_offer uuid,
+  updated_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  check (white <> black)
+);
+create index if not exists chess_games_white on public.chess_games (white, updated_at desc);
+create index if not exists chess_games_black on public.chess_games (black, updated_at desc);
+alter table public.chess_games enable row level security;
+drop policy if exists "scacchi: lettura giocatori" on public.chess_games;
+create policy "scacchi: lettura giocatori" on public.chess_games for select to authenticated using ((select auth.uid()) in (white, black));
+drop policy if exists "scacchi: nuova sfida" on public.chess_games;
+create policy "scacchi: nuova sfida" on public.chess_games for insert to authenticated
+  with check (created_by = (select auth.uid()) and (select auth.uid()) in (white, black) and status = 'invito');
+drop policy if exists "scacchi: mosse giocatori" on public.chess_games;
+create policy "scacchi: mosse giocatori" on public.chess_games for update to authenticated
+  using ((select auth.uid()) in (white, black)) with check ((select auth.uid()) in (white, black));
+drop policy if exists "scacchi: elimina" on public.chess_games;
+create policy "scacchi: elimina" on public.chess_games for delete to authenticated
+  using ((select auth.uid()) in (white, black) and (status in ('finita','rifiutata') or (status = 'invito' and created_by = (select auth.uid()))));
+do $$ begin
+  alter publication supabase_realtime add table public.chess_games;
+exception when duplicate_object then null; end $$;

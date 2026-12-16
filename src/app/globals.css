@@ -589,3 +589,84 @@ html[data-timer-open] .player-dock { right: calc(min(24rem, 100vw - 2rem) + 2rem
   .now-playing-art, .now-playing[data-playing] .now-playing-eq i, .now-playing-title, .player-dock-flash { animation: none; }
   .player-dock { transition: none; }
 }
+
+/* ——— Scacchi ——— */
+.chess-board {
+  container-type: inline-size;
+  border-radius: 0.9rem;
+  box-shadow: 0 18px 50px -18px rgb(0 0 0 / 0.45), 0 0 0 1px color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+.chess-light { background: #ece3cf; }
+.chess-dark { background: #7d9a72; }
+[data-theme="scuro"] .chess-light { background: #c9c2ae; }
+[data-theme="scuro"] .chess-dark { background: #5e7a58; }
+.chess-sq { transition: background-color 0.15s ease; }
+.chess-sq.chess-last::before,
+.chess-sq.chess-sel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(245 200 66 / 0.42);
+}
+.chess-sq.chess-sel::before { background: rgb(245 200 66 / 0.7); }
+.chess-sq.chess-check::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgb(235 60 50 / 0.85) 0%, rgb(235 60 50 / 0.45) 40%, transparent 72%);
+}
+.chess-piece {
+  position: relative;
+  z-index: 1;
+  font-family: "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols 2", "Apple Symbols", serif;
+  line-height: 1;
+}
+.chess-board .chess-piece {
+  font-size: 9.6cqw;
+  transition: transform 0.12s ease;
+}
+.chess-sq:hover .chess-piece { transform: translateY(-1px) scale(1.04); }
+.chess-w {
+  color: #fbfaf6;
+  -webkit-text-stroke: 0.035em #2b2b2b;
+  text-shadow: 0 0.04em 0.06em rgb(0 0 0 / 0.35);
+}
+.chess-b {
+  color: #1d1d1f;
+  -webkit-text-stroke: 0.02em #000;
+  text-shadow: 0 0.04em 0.06em rgb(0 0 0 / 0.25);
+}
+.chess-mini { font-size: 1em; margin-right: -0.25em; }
+.chess-coord {
+  position: absolute;
+  font-size: 2.1cqw;
+  font-weight: 600;
+  opacity: 0.6;
+  color: #33402f;
+  pointer-events: none;
+}
+.chess-dot {
+  position: absolute;
+  width: 32%;
+  height: 32%;
+  border-radius: 9999px;
+  background: rgb(15 30 15 / 0.4);
+  z-index: 2;
+  animation: chess-pop 0.18s ease-out;
+}
+.chess-capture {
+  position: absolute;
+  inset: 4%;
+  border-radius: 9999px;
+  border: 0.9cqw solid rgb(15 30 15 / 0.42);
+  z-index: 2;
+}
+@keyframes chess-pop { from { transform: scale(0.3); opacity: 0; } }
+.chess-think { display: inline-flex; gap: 3px; vertical-align: middle; }
+.chess-think i {
+  width: 6px; height: 6px; border-radius: 9999px; background: currentColor; opacity: 0.4;
+  animation: chess-think 1s ease-in-out infinite;
+}
+.chess-think i:nth-child(2) { animation-delay: 0.15s; }
+.chess-think i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes chess-think { 50% { opacity: 1; transform: translateY(-3px); } }

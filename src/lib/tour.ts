@@ -52,6 +52,7 @@ export const TOURS: Tour[] = [
   { id: "spedizioni", label: "Spedizioni", path: "/spedizioni", nav: "/spedizioni" },
   { id: "notifiche", label: "Notifiche", path: "/notifiche", nav: "/notifiche" },
   { id: "giochi", label: "Giochi", path: "/giochi", nav: "/giochi" },
+  { id: "scacchi", label: "Scacchi", path: "/giochi/scacchi", nav: "/giochi" },
   { id: "chat", label: "Chat", path: "/chat", nav: "/chat" },
   { id: "posta", label: "Posta", path: "/posta", nav: "/posta" },
   { id: "lavoro", label: "Ferie e permessi", path: "/lavoro", nav: "/lavoro" },
@@ -146,6 +147,9 @@ export const TIPS: Tip[] = [
 
   // ——— Giochi ———
   t("giochi", "giochi", "main a.card", "Giochi del giorno", "Ogni giorno cinque giochi nuovi: parola, sudoku, cruciverba, foto storiche e canzoni."),
+  t("giochi", "scacchi", dt("scacchi"), "Scacchi", "Novità: gli scacchi. Giochi contro il computer o sfidi un familiare dell'hub.", "2026-12-16"),
+  t("scacchi", "schede", dt("scacchi-schede"), "Con chi giochi", "Scegli se giocare contro il computer o sfidare un familiare iscritto all'hub.", "2026-12-16"),
+  t("scacchi", "pannello", dt("scacchi-pannello"), "Muovere i pezzi", "Tocca un pezzo: i pallini mostrano dove può andare. Qui scegli il livello, annulli una mossa o chiedi un suggerimento.", "2026-12-16"),
   t("giochi", "classifica", '[aria-label="Settimana precedente"]', "La classifica", "Sfida la famiglia: i punti di tutti i giochi della settimana finiscono in classifica."),
 
   // ——— Chat ———
