@@ -14,7 +14,9 @@ const LOOK: Record<MomentKind, { Icon: LucideIcon; tone: string }> = {
   fatto: { Icon: CheckCheck, tone: "#3fcf8e" },
   info: { Icon: Bell, tone: "#f5a524" },
 };
-const SHOW_MS = 4800;
+// quanto resta aperta (richiesta: più a lungo); un po' meno se ce ne sono altre in coda
+const SHOW_MS = 12000;
+const SHOW_MS_QUEUED = 8000;
 
 type Phase = "chiuso" | "nasce" | "aperto" | "rientra";
 
@@ -41,7 +43,7 @@ export default function MomentIsland() {
     } else if (phase === "nasce") {
       later(40, () => setPhase("aperto"));
     } else if (phase === "aperto") {
-      later(SHOW_MS, () => setPhase("rientra"));
+      later(queue.length > 1 ? SHOW_MS_QUEUED : SHOW_MS, () => setPhase("rientra"));
     } else if (phase === "rientra") {
       later(420, () => {
         setQueue((q) => q.slice(1));
@@ -53,7 +55,7 @@ export default function MomentIsland() {
       ts.forEach(clearTimeout);
       timers.current = [];
     };
-  }, [cur, phase, hover]);
+  }, [cur, phase, hover, queue.length]);
 
   if (!cur) return null;
   const look = LOOK[cur.kind];
