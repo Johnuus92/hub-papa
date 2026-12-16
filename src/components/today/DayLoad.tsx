@@ -17,7 +17,7 @@ export default function DayLoad() {
   const C = 2 * Math.PI * R;
   const segs = [...done.map((t) => ({ t, done: true })), ...open.map((t) => ({ t, done: false }))];
   return (
-    <div className="mb-2 flex items-center gap-3 rounded-2xl bg-hover/60 p-3">
+    <div className="mb-2 flex items-center gap-3 rounded-2xl bg-hover/60 p-3" data-tour="carico">
       <svg viewBox="0 0 56 56" className="h-12 w-12 shrink-0" aria-hidden>
         {Array.from({ length: 24 }, (_, i) => {
           const a = (i / 24) * 2 * Math.PI - Math.PI / 2;

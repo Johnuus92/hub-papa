@@ -1,0 +1,188 @@
+import type { HubState } from "./types";
+
+/**
+ * GUIDA A FUMETTI — elenco unico dei suggerimenti.
+ *
+ * Ogni volta che si aggiunge una funzione all'hub, aggiungere qui il suo fumetto
+ * (con `since` = data di oggi): chi usa già l'hub lo vedrà come «Novità» la prossima
+ * volta che apre quella sezione, e comparirà il pallino accanto alla voce del menu.
+ *
+ * - target: selettore CSS dell'elemento da illuminare (meglio un data-tour="…" messo apposta).
+ *   Se l'elemento non c'è (sezione vuota, schermo piccolo) il fumetto si salta da solo.
+ * - text: parole semplici, seconda persona, una o due frasi. Niente termini tecnici.
+ */
+
+export interface Tour {
+  id: string;
+  label: string;
+  /** pagina in cui parte da solo (la prima volta che la si apre); senza path parte all'inizio */
+  path?: string;
+  /** voce del menu da cui dipende: se è nascosta il giro non parte */
+  nav?: string;
+}
+export interface Tip {
+  id: string;
+  tour: string;
+  target: string;
+  title: string;
+  text: string;
+  since: string; // YYYY-MM-DD in cui il fumetto è stato aggiunto
+}
+
+const dt = (x: string) => `[data-tour="${x}"]`;
+const BASE = "2026-12-16";
+
+export const TOURS: Tour[] = [
+  { id: "benvenuto", label: "Benvenuto" },
+  { id: "oggi", label: "Oggi", path: "/" },
+  { id: "attivita", label: "Attività", path: "/attivita", nav: "/attivita" },
+  { id: "calendario", label: "Calendario", path: "/calendario", nav: "/calendario" },
+  { id: "note", label: "Note", path: "/note", nav: "/note" },
+  { id: "andamento", label: "Andamento", path: "/andamento", nav: "/andamento" },
+  { id: "borsa", label: "Borsa", path: "/borsa", nav: "/borsa" },
+  { id: "portafogli", label: "Portafogli", path: "/portafogli", nav: "/portafogli" },
+  { id: "budget", label: "Budget", path: "/budget", nav: "/budget" },
+  { id: "notizie", label: "Notizie", path: "/notizie", nav: "/notizie" },
+  { id: "sport", label: "Sport", path: "/sport", nav: "/sport" },
+  { id: "partita", label: "Partita", path: "/sport/partita", nav: "/sport" },
+  { id: "video", label: "Video", path: "/video", nav: "/video" },
+  { id: "ascolta", label: "Podcast e audiolibri", path: "/ascolta", nav: "/ascolta" },
+  { id: "radio", label: "Radio", path: "/radio", nav: "/radio" },
+  { id: "spesa", label: "Lista della spesa", path: "/spesa", nav: "/spesa" },
+  { id: "spedizioni", label: "Spedizioni", path: "/spedizioni", nav: "/spedizioni" },
+  { id: "notifiche", label: "Notifiche", path: "/notifiche", nav: "/notifiche" },
+  { id: "giochi", label: "Giochi", path: "/giochi", nav: "/giochi" },
+  { id: "chat", label: "Chat", path: "/chat", nav: "/chat" },
+  { id: "posta", label: "Posta", path: "/posta", nav: "/posta" },
+  { id: "lavoro", label: "Ferie e permessi", path: "/lavoro", nav: "/lavoro" },
+  { id: "impostazioni", label: "Impostazioni", path: "/impostazioni" },
+];
+
+const t = (tour: string, id: string, target: string, title: string, text: string, since = BASE): Tip => ({ id: `${tour}.${id}`, tour, target, title, text, since });
+
+export const TIPS: Tip[] = [
+  // ——— Benvenuto: la cornice dell'hub ———
+  t("benvenuto", "menu", 'aside[aria-label="Sezioni"]', "Il menu", "Qui a sinistra trovi tutte le sezioni dell'hub. Clicca su una voce per aprirla."),
+  t("benvenuto", "cerca", '[aria-label="Cerca o crea qualsiasi cosa"]', "Cerca o crea qualsiasi cosa", "Clicca qui (o premi Ctrl e K insieme) e scrivi: «dentista domani alle 10» crea un appuntamento, «spesa 25 benzina» registra una spesa, «Juventus» la trova."),
+  t("benvenuto", "nascondi", '[aria-label="Mostra o nascondi il menu"]', "Più spazio", "Questo pulsante nasconde il menu per avere la pagina più larga. Ricliccalo per farlo tornare."),
+  t("benvenuto", "timer", '[title="Timer e pomodoro"]', "Timer e pomodoro", "Un timer per la pasta, un cronometro, o il «pomodoro» per concentrarti 25 minuti con una pausa dopo."),
+  t("benvenuto", "calc", 'header [aria-label="Calcolatrice"]', "Calcolatrice", "Una calcolatrice sempre a portata di mano, sopra qualsiasi pagina."),
+  t("benvenuto", "utente", '[aria-label^="Menu di "]', "Il tuo profilo", "Da qui cambi la foto, apri le impostazioni o esci."),
+  t("benvenuto", "notifiche", 'aside a[href="/notifiche"]', "Avvisi e scadenze", "Il numerino rosso ti dice quante cose richiedono attenzione: scadenze, cedole, nuove puntate."),
+  t("benvenuto", "impostazioni", 'aside a[href="/impostazioni"]', "Impostazioni", "Tutto si può cambiare da qui: testo più grande, colori, sezioni da mostrare. Qui c'è anche la «Guida» per rivedere questi fumetti."),
+
+  // ——— Oggi ———
+  t("oggi", "giorni", dt("giorni"), "I tuoi giorni", "Clicca un giorno per vedere cosa c'è. Il puntino sotto la data vuol dire che quel giorno hai qualcosa in programma."),
+  t("oggi", "riassunto", dt("riassunto"), "Il riassunto della giornata", "Ogni mattina ti racconto la giornata: appuntamenti, attività, partite e pacchi in arrivo. Con «Scrivi con l'IA» lo scrivo in modo più discorsivo."),
+  t("oggi", "notizie", dt("notizie-giorno"), "Le notizie del giorno", "I fatti principali di oggi in poche righe. Clicca su «Mostra tutte» per l'elenco completo, su una notizia per leggerla."),
+  t("oggi", "carico", dt("carico"), "Quanto lavoro resta", "L'anello si riempie man mano che completi le attività di oggi. Ogni barretta è un'attività, lunga quanto l'impegno che richiede."),
+  t("oggi", "attivita", dt("attivita-oggi"), "Le cose da fare", "Scrivi qui e premi Invio per aggiungere un'attività. Clicca il cerchietto per segnarla come fatta."),
+  t("oggi", "riquadri", dt("personalizza"), "I tuoi riquadri", "Più in basso ci sono i riquadri: mercati, meteo, squadre, radio… Con «Personalizza» scegli quali vedere e in che ordine."),
+
+  // ——— Attività ———
+  t("attivita", "nuova", '[aria-label="Nuova attività"]', "Scrivi come parli", "Prova «pagare il bollo venerdì» o «chiamare il medico domani alle 9»: data e ora le capisco da solo. Più cose insieme? Separale con una virgola."),
+  t("attivita", "vista", dt("vista-attivita"), "Lista o colonne", "Puoi vedere le attività in un elenco oppure in colonne: da fare, in corso, fatte."),
+  t("attivita", "pomodoro", 'button[aria-label^="Pomodoro su:"]', "Concentrati su un'attività", "Passando col mouse su un'attività compare il timer: avvia un pomodoro e il tempo resta segnato su quell'attività."),
+  t("attivita", "impegno", '[title^="Impegno:"]', "Quanto impegno richiede", "Le tacche indicano se è una cosa rapida o lunga. Le stimo io dal titolo; cliccando l'attività puoi cambiarle."),
+
+  // ——— Calendario ———
+  t("calendario", "vista", '[role="tablist"][aria-label="Vista"]', "Mese, settimana o 3 giorni", "Scegli quanto calendario vedere in una volta."),
+  t("calendario", "sposta", '[aria-label="Avanti"]', "Avanti e indietro", "Con le frecce ti sposti nel tempo; «Oggi» ti riporta a oggi."),
+  t("calendario", "crea", '[aria-label="Cerca o crea qualsiasi cosa"]', "Aggiungere un appuntamento", "Il modo più veloce: scrivi qui sopra, per esempio «cena da Luca venerdì alle 20». Lo trovi subito nel calendario."),
+
+  // ——— Note ———
+  t("note", "nuova", "main .btn-primary", "Nuova nota", "Crea una nota. Se scrivi «- » all'inizio di una riga diventa un elenco puntato, e va avanti da solo quando premi Invio."),
+
+  // ——— Andamento ———
+  t("andamento", "verdetto", ".insight-hero", "Com'è andata la settimana", "Una frase che riassume la tua settimana, confrontata con quella prima."),
+  t("andamento", "costanza", ".cell-pop", "La griglia della costanza", "Ogni quadratino è un giorno: più è colorato, più cose hai fatto. L'obiettivo è non lasciare buchi!"),
+
+  // ——— Borsa ———
+  t("borsa", "grafico", '[aria-label="Tipo di grafico"]', "Tipo di grafico", "Candele, linee, barre, Heikin Ashi… scegli come vedere l'andamento."),
+  t("borsa", "titoli", '[aria-label="Simbolo"]', "Aggiungi un titolo", "Scrivi il simbolo (per esempio MIL:ENI) per aggiungerlo ai tuoi titoli e vederlo con un clic."),
+
+  // ——— Portafogli ———
+  t("portafogli", "crea", '[aria-label="Nome nuovo portafoglio"]', "I tuoi portafogli", "Crea un portafoglio (per esempio «Fineco»), poi inserisci acquisti e vendite: calcolo io valore, guadagni e cedole."),
+
+  // ——— Budget ———
+  t("budget", "vista", '[role="tablist"][aria-label="Vista"]', "Mese o anno", "Guarda entrate e spese del mese o di tutto l'anno."),
+  t("budget", "veloce", '[aria-label="Cerca o crea qualsiasi cosa"]', "Una spesa al volo", "Da qui sopra scrivi «spesa 25 benzina» o «entrata 1500 stipendio»: la categoria la scelgo io."),
+
+  // ——— Notizie ———
+  t("notizie", "schede", 'main [role="tablist"]', "Notizie, salvate e fonti", "Nella scheda «Fonti» scegli i giornali da seguire; le notizie salvate le ritrovi in «Salvate»."),
+  t("notizie", "ordine", '[aria-label="Ordine"]', "Prima quelle per te", "Con «Per te» metto in cima le notizie simili a quelle che apri più spesso."),
+
+  // ——— Sport ———
+  t("sport", "sport", 'nav[aria-label="Sport"]', "Scegli lo sport", "Calcio, basket, football americano, F1… gli altri sono in «Altri sport»."),
+  t("sport", "stella", '[aria-label*="ai preferiti"], [aria-label*="dai preferiti"]', "La stella", "Metti la stella a squadre e campionati che segui: li trovi in cima e nella pagina iniziale, e ti avviso a ogni gol."),
+  t("sport", "campanella", '[aria-label*="le notifiche per"]', "La campanella", "Vuoi gli avvisi di una sola partita? Clicca la campanella: inizio, gol e risultato finale."),
+  t("sport", "allarga", '[title="Allarga il dettaglio a tutta la pagina"]', "Partita a tutto schermo", "«Allarga» mostra la partita a tutta pagina; «Riduci» torna alle due colonne."),
+
+  // ——— Partita ———
+  t("partita", "schede", 'nav[aria-label="Sezioni della partita"]', "Tutto sulla partita", "Formazioni, statistiche, precedenti e classifica: clicca le schede."),
+  t("partita", "replay", dt("replay"), "Replay 3D", "Rivedi l'andamento della partita in 3D, con le traiettorie dei gol."),
+
+  // ——— Video ———
+  t("video", "iscrizioni", dt("yt-import"), "Le tue iscrizioni YouTube", "Collega YouTube e importo da solo i canali a cui sei iscritto. Ogni giorno aggiungo quelli nuovi."),
+  t("video", "aggiungi", '[aria-label="Canale YouTube"]', "Aggiungi un canale", "Incolla l'indirizzo di un canale o scrivi @nome. I video si guardano nel lettore in basso, che resta aperto anche cambiando pagina."),
+
+  // ——— Podcast e audiolibri ———
+  t("ascolta", "schede", 'main [role="tablist"]', "Podcast, audiolibri, Spotify", "Scegli cosa ascoltare. Gli audiolibri sono gratuiti e ricordo io dove eri arrivato."),
+
+  // ——— Radio ———
+  t("radio", "cerca", '[aria-label="Cerca una radio"]', "Trova una radio", "Cerca per nome, o scegli un genere qui sotto."),
+  t("radio", "stella", '[aria-label="Aggiungi alle preferite"], [aria-label="Togli dalle preferite"]', "Le preferite", "Con la stella la radio finisce nella pagina iniziale, con il programma in onda."),
+
+  // ——— Spesa ———
+  t("spesa", "articolo", '[aria-label="Nuovo articolo"]', "Aggiungi alla lista", "Scrivi cosa comprare e premi Invio. Puoi scrivere più cose separate da virgola."),
+  t("spesa", "condivisa", '[aria-label="Condivisa"]', "Lista condivisa", "Una lista condivisa la vedono e modificano anche gli altri di casa, in tempo reale."),
+
+  // ——— Spedizioni ———
+  t("spedizioni", "modifica", '[aria-label="Modifica"]', "Correggere un pacco", "Leggo i pacchi dalle mail di Gmail. Se qualcosa non torna, con la matita correggi negozio, corriere o stato."),
+
+  // ——— Notifiche ———
+  t("notifiche", "schede", 'main [role="tablist"]', "Avvisi, scadenze, casa e fisco", "In «Le mie scadenze» aggiungi bollette e pagamenti; in «Casa e fisco» confronti le offerte di luce e gas."),
+
+  // ——— Giochi ———
+  t("giochi", "giochi", "main a.card", "Giochi del giorno", "Ogni giorno cinque giochi nuovi: parola, sudoku, cruciverba, foto storiche e canzoni."),
+  t("giochi", "classifica", '[aria-label="Settimana precedente"]', "La classifica", "Sfida la famiglia: i punti di tutti i giochi della settimana finiscono in classifica."),
+
+  // ——— Chat ———
+  t("chat", "messaggio", '[aria-label="Messaggio"]', "Scrivi alla famiglia", "La chat dell'hub arriva subito a chi è collegato. Per WhatsApp aggiungi i contatti a sinistra."),
+
+  // ——— Posta ———
+  t("posta", "cerca", '[aria-label="Cerca nella posta"]', "La tua posta", "Leggi e cerca le mail di Gmail. Per rispondere si apre Gmail."),
+
+  // ——— Lavoro ———
+  t("lavoro", "giorni", '[aria-label="Cosa segni cliccando sui giorni"]', "Segna ferie e permessi", "Scegli cosa segnare e clicca i giorni nel calendario. Tieni premuto Maiusc per segnare un periodo."),
+
+  // ——— Impostazioni ———
+  t("impostazioni", "cerca", '[aria-label="Cerca nelle impostazioni"]', "Trova un'impostazione", "Scrivi cosa vuoi cambiare, per esempio «testo» o «radio»."),
+  t("impostazioni", "guida", dt("guida"), "La guida", "Da qui rivedi questi fumetti quando vuoi, sezione per sezione."),
+];
+
+const seen = (s: HubState) => new Set(s.settings.tourSeen ?? []);
+const hiddenNav = (s: HubState) => new Set(s.settings.hiddenNav ?? []);
+
+/** Fumetti di un giro: tutti (a richiesta) o solo quelli non ancora visti. */
+export function tipsFor(tour: string, s: HubState, all = false): Tip[] {
+  const tr = TOURS.find((x) => x.id === tour);
+  if (!tr || (tr.nav && hiddenNav(s).has(tr.nav))) return [];
+  const done = seen(s);
+  return TIPS.filter((x) => x.tour === tour && (all || !done.has(x.id)));
+}
+
+/** Giro da far partire in questa pagina: prima il benvenuto, poi quello della sezione. */
+export function tourForPath(path: string, s: HubState): Tour | null {
+  if (tipsFor("benvenuto", s).length) return TOURS[0];
+  const tr = TOURS.find((x) => x.path === path);
+  return tr && tipsFor(tr.id, s).length ? tr : null;
+}
+
+/** Ci sono «Novità» (fumetti aggiunti dopo la prima configurazione, non visti) per questa voce del menu? */
+export function hasNews(href: string, s: HubState): boolean {
+  const since = s.settings.tourSince;
+  if (!since) return false;
+  const done = seen(s);
+  return TIPS.some((x) => x.since > since && !done.has(x.id) && TOURS.find((t) => t.id === x.tour)?.path === href);
+}

@@ -106,7 +106,7 @@ export default function TodayHero() {
         {/* striscia dei giorni */}
         <div className="flex items-center gap-1">
           <button className="btn-icon h-9 w-9 shrink-0" onClick={() => setOffset((o) => o - 1)} aria-label="Settimana precedente"><ChevronLeft size={18} /></button>
-          <div className="grid flex-1 grid-cols-7 gap-1 lg:grid-cols-14">
+          <div className="grid flex-1 grid-cols-7 gap-1 lg:grid-cols-14" data-tour="giorni">
             {strip.map((d, i) => {
               const k = iso(d);
               const n = (byDay.get(k) ?? []).filter((e) => !e.done).length;
@@ -156,7 +156,7 @@ export default function TodayHero() {
       <section className="flex min-w-0 flex-col gap-4">
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="card flex flex-col gap-1 self-start">
+          <div className="card flex flex-col gap-1 self-start" data-tour="attivita-oggi">
             <h2 className="mb-1 flex items-center justify-between font-semibold">
               Attività <Link href="/attivita" className="text-[0.85em] font-normal text-muted hover:underline">Tutte</Link>
             </h2>
@@ -334,7 +334,7 @@ function AiSummary({ day, isToday, events, tasks, overdue, parcels }: { day: str
   const text = aiText || writeDay({ isToday, events, tasks, overdue, spedizioni: extra.spedizioni, sport: extra.sport, giochi: extra.giochi, perTe: perTe.map((p) => p.testo), hour });
 
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-line px-5 py-3">
+    <div className="flex items-start gap-3 rounded-2xl border border-line px-5 py-3" data-tour="riassunto">
       <Sparkles size={18} className="mt-1 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
         <p className="leading-relaxed">{busy && !aiText ? "Preparo il riassunto…" : text}</p>

@@ -10,8 +10,9 @@ import PresetToggles from "@/components/notifications/PresetToggles";
 import ConnectGoogle from "@/components/google/ConnectGoogle";
 import SportSettings from "@/components/sport/SportSettings";
 import AvatarPicker from "./AvatarPicker";
+import GuideSettings from "./GuideSettings";
 import {
-  Bell, BriefcaseBusiness, ChartCandlestick, ChevronRight, CloudSun, HardDrive, LayoutGrid, Link2, Music, Newspaper, PanelLeft,
+  Bell, BriefcaseBusiness, Lightbulb, ChartCandlestick, ChevronRight, CloudSun, HardDrive, LayoutGrid, Link2, Music, Newspaper, PanelLeft,
   RefreshCw, Search, SquarePlay, Trophy, UserRound, Wand2, type LucideIcon,
 } from "lucide-react";
 import DriveSync from "./DriveSync";
@@ -22,7 +23,7 @@ import { ChannelAdder, MarketPicker, PodcastAdder } from "@/components/Onboardin
 import type { FontScale, HubState, SearchEngine, Theme } from "@/lib/types";
 
 type SectionId =
-  | "profilo" | "configurazione" | "menu" | "riquadri" | "notizie" | "sport" | "meteo" | "media" | "spotify"
+  | "profilo" | "configurazione" | "guida" | "menu" | "riquadri" | "notizie" | "sport" | "meteo" | "media" | "spotify"
   | "mercati" | "lavoro" | "scadenze" | "collegamenti" | "sincronizzazione" | "dati";
 
 interface SectionDef {
@@ -39,6 +40,7 @@ const GROUPS: { title: string; items: SectionDef[] }[] = [
     items: [
       { id: "profilo", title: "Profilo e aspetto", sub: "Foto, nome, testo, tema", Icon: UserRound, color: "#6366f1" },
       { id: "configurazione", title: "Configurazione guidata", sub: "Riprendi o ricomincia i primi passi", Icon: Wand2, color: "#8b5cf6" },
+      { id: "guida", title: "Guida e suggerimenti", sub: "Rivedi i fumetti che spiegano l'hub", Icon: Lightbulb, color: "#eab308" },
       { id: "menu", title: "Menu e sezioni", sub: "Quali sezioni vedere nel menu", Icon: PanelLeft, color: "#64748b" },
       { id: "riquadri", title: "Pagina iniziale", sub: "Riquadri, ordine e larghezza", Icon: LayoutGrid, color: "#0ea5e9" },
     ],
@@ -158,6 +160,8 @@ export default function SettingsPage() {
             </div>
           </>
         );
+      case "guida":
+        return <GuideSettings />;
       case "menu":
         return (
           <>
@@ -291,7 +295,7 @@ export default function SettingsPage() {
                 {g.items.map((it) => {
                   const isOpen = open === it.id;
                   return (
-                    <li key={it.id} id={it.id} className="scroll-mt-24">
+                    <li key={it.id} id={it.id} data-tour={it.id === "guida" ? "guida" : undefined} className="scroll-mt-24">
                       <button
                         className={`flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-hover ${isOpen ? "bg-hover" : ""}`}
                         onClick={() => {

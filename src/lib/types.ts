@@ -368,6 +368,9 @@ export interface HubState {
     holidays?: boolean; // festività italiane nel calendario e negli avvisi (predefinito: sì)
     holidayRemind?: number; // giorni di anticipo dell'avviso (predefinito 1)
     ytImportedAt?: number; // ultima importazione automatica delle iscrizioni YouTube
+    tourSince?: string; // giorno della prima configurazione: i fumetti aggiunti dopo sono «Novità»
+    tourSeen?: string[]; // fumetti già visti
+    tourOff?: boolean; // niente fumetti automatici aprendo le sezioni
   };
   updatedAt: number;
 }

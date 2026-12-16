@@ -1,6 +1,8 @@
 "use client";
 
 import MomentIsland from "@/components/moments/MomentIsland";
+import TourHost from "@/components/tour/Tour";
+import { hasNews } from "@/lib/tour";
 import Celebration from "@/components/moments/Celebration";
 import UpcomingMoments from "@/components/moments/UpcomingMoments";
 import Link from "next/link";
@@ -152,6 +154,7 @@ function Shell({ children }: { children: ReactNode }) {
       {ready && <TimerOverlay />}
       {ready && <TimerEngine />}
       {ready && <SpotifyEngine />}
+      {ready && <TourHost />}
       {ready && !state.settings.onboarded && !path.startsWith("/google") && <Onboarding onClose={() => {}} />}
       <PlayerDock />
     </div>
@@ -179,6 +182,7 @@ function SideNav({ path }: { path: string }) {
                   >
                     {emoji ? <span className="w-[18px] text-center leading-none">{emoji}</span> : <Icon size={18} className={active && href === "/" ? "text-accent" : ""} />}
                     <span className="flex-1 truncate">{label}</span>
+                    {!active && hasNews(href, state) && <span className="nav-news" title="Novità in questa sezione" aria-label="Novità" />}
                     {badge && (badge === "chat" ? chat : notif) > 0 && (
                       <span className="min-w-5 rounded-full bg-accent px-1.5 text-center text-[0.72em] font-bold text-white">{(badge === "chat" ? chat : notif) > 99 ? "99+" : badge === "chat" ? chat : notif}</span>
                     )}

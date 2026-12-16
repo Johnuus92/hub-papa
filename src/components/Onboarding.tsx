@@ -2,12 +2,15 @@
 
 import YouTubeImport from "@/components/media/YouTubeImport";
 
-import { Moon, Star, Sun } from "lucide-react";
+import { BellRing, BriefcaseBusiness, CalendarClock, ChartCandlestick, ChevronDown, CloudSun, Hand, LayoutGrid, Mail, MonitorDown, Moon, Newspaper, PartyPopper, Radio as RadioIcon, SquarePlay, Star, Sun, Trophy, type LucideIcon } from "lucide-react";
+import { InstallStep, NotifyStep, PopularNews, PopularRadios, PopularTeams } from "@/components/onboarding/Popular";
+import ConnectGoogle from "@/components/google/ConnectGoogle";
+import { startTour } from "@/components/tour/Tour";
+import { tipsFor } from "@/lib/tour";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { getJson } from "@/lib/fetcher";
-import { MODULES } from "@/modules/registry";
 import Meteo from "@/modules/Meteo";
 import SourceManager from "@/components/news/SourceManager";
 import PresetToggles from "@/components/notifications/PresetToggles";
@@ -27,6 +30,7 @@ const MARKETS: [string, string][] = [
 
 interface Step {
   id: string;
+  Icon: LucideIcon;
   title: string;
   href?: string; // se la sezione è nascosta dal menu, il passo si salta
   intro: string;
@@ -43,21 +47,22 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
   const all: Step[] = [
     {
       id: "benvenuto",
-      title: "Benvenuto",
-      intro: "Ciao! In pochi passi prepariamo l'hub come piace a te. Ogni passo è facoltativo: puoi andare avanti senza compilare nulla e cambiare tutto dopo da «Impostazioni».",
+      Icon: Hand,
+      title: "Benvenuto nel tuo hub",
+      intro: "Questo è il tuo spazio personale: notizie, mercati, calendario, sport, radio e molto altro, tutto in un posto solo. Ti accompagno io: bastano pochi minuti e ogni passo si può saltare.",
       body: (
         <div className="grid grid-cols-[auto_1fr] items-center gap-3">
           <label htmlFor="ob-nome">Come ti chiami?</label>
           <input id="ob-nome" className="input" value={state.settings.userName} onChange={(e) => setSetting("userName", e.target.value)} placeholder="Es. Mario" />
-          <label htmlFor="ob-testo">Dimensione testo</label>
+          <label htmlFor="ob-testo">Grandezza del testo</label>
           <div id="ob-testo" className="flex flex-wrap gap-2">
             {(["normale", "grande", "molto-grande"] as FontScale[]).map((f) => (
               <button key={f} className={`chip ${state.settings.fontScale === f ? "chip-active" : ""}`} onClick={() => setSetting("fontScale", f)}>
-                {f === "normale" ? "Normale" : f === "grande" ? "Grande" : "Molto grande"}
+                {f === "normale" ? "Normale" : f === "grande" ? "Grande (consigliato)" : "Molto grande"}
               </button>
             ))}
           </div>
-          <span>Tema</span>
+          <span>Colori</span>
           <div className="flex gap-2">
             {(["chiaro", "scuro"] as Theme[]).map((t) => (
               <button key={t} className={`chip ${state.settings.theme === t ? "chip-active" : ""}`} onClick={() => setSetting("theme", t)}>
@@ -68,70 +73,124 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
         </div>
       ),
     },
-    { id: "sezioni", title: "Le tue sezioni", intro: "Tieni solo le sezioni che ti interessano: le altre spariscono dal menu (e i passi successivi che le riguardano vengono saltati). Puoi riaccenderle quando vuoi.", body: <MenuSettings /> },
-    { id: "meteo", title: "Meteo", intro: "Scegli la tua città per vedere il meteo nella pagina iniziale.", body: <Meteo /> },
-    { id: "notizie", title: "Notizie", href: "/notizie", intro: "Spunta i siti di notizie che ti interessano: li aggiungo io. Se ne manca uno puoi scriverne l'indirizzo sotto. Le notizie in inglese vengono tradotte in italiano e si leggono direttamente qui.", body: <SourceManager catalogOpen /> },
-    { id: "siti", title: "Siti preferiti", intro: "Tocca i siti che apri più spesso: avrai i collegamenti in pagina iniziale. Se non ne scegli nessuno, il riquadro resta nascosto.", body: <LinkRapidi /> },
     {
-      id: "video",
-      title: "Video e podcast",
-      href: "/video",
-      intro: "Aggiungi i canali YouTube e i podcast che segui: ti avviserò quando escono nuove puntate. Spotify e gli audiolibri si aggiungono dalla sezione «Podcast e audiolibri».",
+      id: "installa",
+      Icon: MonitorDown,
+      title: "Tienilo a portata di mano",
+      intro: "Puoi installare l'hub come un'app: avrà la sua icona e si aprirà nella sua finestra, senza cercarlo ogni volta nel browser.",
+      body: <InstallStep />,
+    },
+    {
+      id: "notifiche",
+      Icon: BellRing,
+      title: "Avvisi",
+      intro: "Con le notifiche ti avviso delle scadenze, dei gol delle tue squadre e delle nuove puntate anche quando stai guardando un'altra pagina.",
+      body: <NotifyStep />,
+    },
+    {
+      id: "google",
+      Icon: Mail,
+      title: "Posta e calendario",
+      intro: "Collegando il tuo account Google vedi qui la posta di Gmail e gli appuntamenti di Google Calendar. Google ti mostrerà alcune schermate: le spiego qui sotto.",
+      body: (
+        <div className="flex flex-col gap-3">
+          <ConnectGoogle what="posta e calendario" />
+          <details className="rounded-xl bg-surface p-3 text-[0.92em]">
+            <summary className="cursor-pointer font-medium">Cosa compare dopo aver premuto il pulsante</summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-6">
+              <li>Scegli il tuo account Google.</li>
+              <li>Se vedi «Google non ha verificato questa app»: è normale, l&apos;hub è fatto in famiglia. Clicca <b>Avanzate</b> e poi <b>Vai a Hub</b>.</li>
+              <li>Spunta tutte le caselle e premi <b>Continua</b>: tornerai qui da solo.</li>
+            </ol>
+          </details>
+        </div>
+      ),
+    },
+    { id: "meteo", Icon: CloudSun, title: "Meteo", intro: "Scrivi la tua città per vedere il meteo nella pagina iniziale.", body: <Meteo /> },
+    {
+      id: "notizie",
+      Icon: Newspaper,
+      title: "Notizie",
+      href: "/notizie",
+      intro: "Tocca i giornali che leggi: le loro notizie arrivano qui da sole e si leggono senza uscire dall'hub. Quelle in inglese le traduco io.",
       body: (
         <>
-          <ChannelAdder />
-          <PodcastAdder />
+          <PopularNews />
+          <More label="Altri siti di notizie (oltre 140)"><SourceManager catalogOpen /></More>
         </>
       ),
     },
-    { id: "radio", title: "Radio", href: "/radio", intro: "Metti la stella alle radio che ascolti: le trovi in pagina iniziale con il programma in onda.", body: <RadioPicker /> },
-    { id: "sport", title: "Sport", href: "/sport", intro: "Scegli le tue squadre: vedrai risultati e prossime partite in pagina iniziale e nel riassunto del giorno.", body: <SportSettings /> },
-    { id: "mercati", title: "Mercati", href: "/borsa", intro: "Quali mercati vuoi tenere d'occhio? Li vedi scorrere in pagina iniziale e li trovi nella sezione Borsa.", body: <MarketPicker /> },
-    { id: "lavoro", title: "Lavoro", intro: "Se vuoi, imposta il tuo orario di lavoro: turni, ferie e permessi finiscono in calendario e nel riassunto del giorno. Se non ti serve, vai avanti.", body: <JobSettings /> },
-    { id: "scadenze", title: "Scadenze", href: "/notifiche", intro: "Ti avviso io delle scadenze di fisco più comuni. Togli la spunta a quelle che non ti riguardano (per esempio l'IMU, se hai solo la prima casa).", body: <PresetToggles /> },
     {
-      id: "home",
-      title: "Pagina iniziale",
-      intro: "Scegli i riquadri da mostrare nella pagina iniziale. Quelli ancora vuoti restano piccoli in fondo finché non aggiungi qualcosa.",
+      id: "radio",
+      Icon: RadioIcon,
+      title: "Radio",
+      href: "/radio",
+      intro: "Tocca le radio che ascolti: le trovi nella pagina iniziale con il programma in onda, e si sentono mentre navighi.",
       body: (
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {state.layout.map((slot) => {
-            const mod = MODULES[slot.id];
-            if (!mod) return null;
-            return (
-              <li key={slot.id}>
-                <label className="flex h-full items-start gap-2 rounded-lg border border-line p-2">
-                  <input
-                    type="checkbox"
-                    className="mt-1 h-5 w-5"
-                    checked={slot.visible}
-                    onChange={(e) => update((s) => ({ ...s, layout: s.layout.map((l) => (l.id === slot.id ? { ...l, visible: e.target.checked } : l)) }))}
-                  />
-                  <span>
-                    <span className="flex items-center gap-1.5 font-medium"><mod.icon size={16} className="text-primary" aria-hidden /> {mod.title}</span>
-                    <span className="block text-[0.85em] text-muted">{mod.description}</span>
-                  </span>
-                </label>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <PopularRadios />
+          <More label="Cerca un'altra radio"><RadioPicker /></More>
+        </>
       ),
+    },
+    {
+      id: "sport",
+      Icon: Trophy,
+      title: "Sport",
+      href: "/sport",
+      intro: "Tocca le tue squadre: vedrai risultati e prossime partite in pagina iniziale e riceverai un avviso a ogni gol.",
+      body: (
+        <>
+          <PopularTeams />
+          <More label="Altre squadre e campionati (anche basket e NFL)"><SportSettings /></More>
+        </>
+      ),
+    },
+    {
+      id: "video",
+      Icon: SquarePlay,
+      title: "Video",
+      href: "/video",
+      intro: "Se usi YouTube, con un clic importo i canali a cui sei iscritto: vedrai qui i loro nuovi video.",
+      body: (
+        <>
+          <YouTubeImport />
+          <More label="Aggiungi canali o podcast a mano">
+            <ChannelAdder />
+            <PodcastAdder />
+          </More>
+        </>
+      ),
+    },
+    { id: "mercati", Icon: ChartCandlestick, title: "Mercati", href: "/borsa", intro: "Quali mercati vuoi tenere d'occhio? I più seguiti sono già in cima: tocca per aggiungerli o toglierli.", body: <MarketPicker /> },
+    { id: "siti", Icon: Star, title: "Siti preferiti", intro: "Tocca i siti che apri più spesso (per esempio la tua banca): avrai i collegamenti nella pagina iniziale.", body: <LinkRapidi /> },
+    { id: "scadenze", Icon: CalendarClock, title: "Scadenze", href: "/notifiche", intro: "Ti ricordo io le scadenze più comuni (tasse, bollo…). Togli la spunta a quelle che non ti riguardano, oppure vai avanti: si cambiano quando vuoi.", body: <PresetToggles /> },
+    {
+      id: "lavoro",
+      Icon: BriefcaseBusiness,
+      title: "Lavoro",
+      intro: "Se lavori puoi segnare orari, turni, ferie e permessi: finiscono nel calendario. Se non ti serve, vai pure avanti.",
+      body: <More label="Sì, voglio impostare il lavoro"><JobSettings /></More>,
+    },
+    {
+      id: "sezioni",
+      Icon: LayoutGrid,
+      title: "Le tue sezioni",
+      intro: "Il menu a sinistra va già bene così. Se qualche sezione non ti interessa puoi nasconderla: si riaccende quando vuoi da Impostazioni.",
+      body: <More label="Scegli le sezioni da mostrare"><MenuSettings /></More>,
     },
     {
       id: "fatto",
-      title: "Fatto",
-      intro: `Tutto pronto${state.settings.userName ? `, ${state.settings.userName}` : ""}! Ecco cosa puoi fare adesso:`,
+      Icon: PartyPopper,
+      title: "Tutto pronto!",
+      intro: `Ottimo lavoro${state.settings.userName ? `, ${state.settings.userName}` : ""}! L'hub è pronto. Ti va un giro veloce? Ti mostro con dei fumetti dove sono le cose principali (dura un minuto).`,
       body: (
-        <>
-          <ul className="list-disc space-y-1 pl-6">
-            <li><strong>Portafogli</strong> e <strong>Budget</strong>: inserisci titoli, spese ed entrate.</li>
-            <li><strong>Notifiche</strong> (la campanella): scadenze, cedole e nuove puntate.</li>
-            <li><strong>Calendario</strong> e <strong>Posta</strong>: collega Google o iCloud da «Impostazioni».</li>
-            <li><strong>Ctrl+K</strong>: cerca o crea qualsiasi cosa scrivendo, per esempio «dentista domani alle 10».</li>
-          </ul>
-          <p className="text-muted">Puoi riprendere questa configurazione quando vuoi da «Impostazioni › Configurazione guidata».</p>
-        </>
+        <ul className="grid gap-2 text-[0.95em] sm:grid-cols-2">
+          <li className="rounded-xl bg-surface p-3"><b>Ctrl+K</b>: scrivi per cercare o creare, es. «dentista domani alle 10».</li>
+          <li className="rounded-xl bg-surface p-3">Ogni sezione, la prima volta che la apri, ti spiega cosa puoi fare.</li>
+          <li className="rounded-xl bg-surface p-3">Tutto si cambia da <b>Impostazioni</b>, in basso a sinistra.</li>
+          <li className="rounded-xl bg-surface p-3">Il giro guidato si rifà da <b>Impostazioni › Guida</b>.</li>
+        </ul>
       ),
     },
   ];
@@ -149,9 +208,21 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
     ref.current?.focus();
   }, [step]);
 
-  const finish = () => {
-    update((s) => ({ ...s, settings: { ...s.settings, onboarded: true, onboardStep: cur.id === "fatto" ? undefined : cur.id } }));
+  const finish = (tour = false) => {
+    // «No grazie» all'ultimo passo: niente giro di benvenuto (i fumetti delle singole sezioni restano)
+    const skipWelcome = !tour && cur.id === "fatto" ? tipsFor("benvenuto", state, true).map((t) => t.id) : [];
+    update((s) => ({
+      ...s,
+      settings: {
+        ...s.settings,
+        onboarded: true,
+        onboardStep: cur.id === "fatto" ? undefined : cur.id,
+        tourSince: s.settings.tourSince ?? new Date().toISOString().slice(0, 10),
+        tourSeen: skipWelcome.length ? [...new Set([...(s.settings.tourSeen ?? []), ...skipWelcome])] : s.settings.tourSeen,
+      },
+    }));
     onClose();
+    if (tour) setTimeout(() => startTour("benvenuto"), 400);
   };
   const idx = steps.indexOf(cur);
   const last = idx === steps.length - 1;
@@ -164,21 +235,24 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-labelledby="ob-title"
         tabIndex={-1}
-        className="flex max-h-[92vh] w-full max-w-2xl flex-col rounded-2xl bg-background shadow-2xl outline-none"
+        className="hub-pop flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-background shadow-2xl outline-none"
         onKeyDown={(e) => e.key === "Escape" && finish()}
       >
-        <header className="flex items-center gap-3 border-b border-line px-6 py-4">
-          <div className="flex-1">
-            <p className="text-[0.85em] text-muted">Configurazione guidata · passo {idx + 1} di {steps.length}</p>
-            <h2 id="ob-title" className="text-[1.4em] font-semibold">{cur.title}</h2>
+        <header className="ob-head relative flex items-center gap-4 overflow-hidden px-6 py-5">
+          <span key={cur.id} className="ob-icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary"><cur.Icon size={24} /></span>
+          <div className="relative flex-1">
+            <p className="text-[0.85em] text-muted">Passo {idx + 1} di {steps.length}</p>
+            <h2 id="ob-title" className="text-[1.45em] font-semibold leading-tight">{cur.title}</h2>
           </div>
-          {!last && <button className="btn" onClick={finish}>Continua dopo</button>}
+          {!last && <button className="btn relative" onClick={() => finish()}>Continua dopo</button>}
         </header>
-        <div className="h-1 bg-line" aria-hidden>
-          <div className="h-1 bg-primary transition-all" style={{ width: `${((idx + 1) / steps.length) * 100}%` }} />
+        <div className="flex gap-1 px-6" aria-hidden>
+          {steps.map((x, i) => (
+            <span key={x.id} className="h-1 flex-1 rounded-full transition-colors duration-500" style={{ background: i <= idx ? "var(--primary)" : "var(--line)" }} />
+          ))}
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div key={cur.id} className="ob-body flex-1 overflow-y-auto px-6 py-5">
           <Section intro={cur.intro}>{cur.body}</Section>
         </div>
 
@@ -186,9 +260,15 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
           {idx > 0 && <button className="btn" onClick={() => setStep(idx - 1)}>← Indietro</button>}
           <div className="flex-1" />
           {last ? (
-            <button className="btn btn-primary" onClick={finish}>Inizia a usare l&apos;hub</button>
+            <>
+              <button className="btn" onClick={() => finish()}>No grazie, inizio subito</button>
+              <button className="btn btn-primary" onClick={() => finish(true)}>Fammi fare il giro</button>
+            </>
           ) : (
-            <button className="btn btn-primary" onClick={() => setStep(idx + 1)}>{idx === 0 ? "Cominciamo →" : "Avanti →"}</button>
+            <>
+              {idx > 0 && <button className="btn" onClick={() => setStep(idx + 1)}>Salta</button>}
+              <button className="btn btn-primary" onClick={() => setStep(idx + 1)}>{idx === 0 ? "Cominciamo →" : "Avanti →"}</button>
+            </>
           )}
         </footer>
       </div>
@@ -239,6 +319,18 @@ function RadioPicker() {
         ))}
       </div>
     </div>
+  );
+}
+
+/** Scelte in più, chiuse: chi va di fretta le salta. */
+function More({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="ob-more group mt-4 rounded-2xl border border-line">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-medium">
+        <ChevronDown size={18} className="transition-transform duration-300 group-open:rotate-180" /> {label}
+      </summary>
+      <div className="flex flex-col gap-4 px-4 pb-4">{children}</div>
+    </details>
   );
 }
 

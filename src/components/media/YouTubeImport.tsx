@@ -77,7 +77,7 @@ export default function YouTubeImport({ compact = false }: { compact?: boolean }
   const hint = status.youtube ? null : "Collega il tuo account YouTube: i canali a cui sei iscritto arriveranno qui da soli.";
 
   return (
-    <div className={`flex flex-wrap items-center gap-3 ${compact ? "" : "rounded-xl border border-line p-3"}`}>
+    <div data-tour="yt-import" className={`flex flex-wrap items-center gap-3 ${compact ? "" : "rounded-xl border border-line p-3"}`}>
       <TvMinimalPlay size={20} className="shrink-0 text-[#ff0033]" aria-hidden />
       <div className="min-w-48 flex-1">
         <div className="font-medium">Iscrizioni del tuo account YouTube</div>

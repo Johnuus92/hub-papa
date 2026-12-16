@@ -57,7 +57,7 @@ export default function TasksPage() {
               <h1 className="page-title">Attività</h1>
               <p className="text-muted">{open.length} da fare</p>
             </div>
-            <div className="flex gap-1 rounded-full bg-hover p-1">
+            <div className="flex gap-1 rounded-full bg-hover p-1" data-tour="vista-attivita">
               <button className={`flex items-center gap-1.5 rounded-full px-3 py-1 ${view === "lista" ? "bg-background font-semibold shadow-sm" : ""}`} onClick={() => setView("lista")}><ListTodo size={16} /> Lista</button>
               <button className={`flex items-center gap-1.5 rounded-full px-3 py-1 ${view === "colonne" ? "bg-background font-semibold shadow-sm" : ""}`} onClick={() => setView("colonne")}><Columns3 size={16} /> Colonne</button>
             </div>

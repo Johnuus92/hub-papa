@@ -153,7 +153,7 @@ export default function TopNews() {
   const shown = open ? stories : stories.slice(0, 3);
 
   return (
-    <section className="card">
+    <section className="card" data-tour="notizie-giorno">
       <div className="mb-3 flex items-center gap-2">
         <Newspaper size={18} className="text-primary" />
         <h2 className="flex-1 font-semibold">

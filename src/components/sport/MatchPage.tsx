@@ -227,7 +227,7 @@ export function MatchView({ id, compact }: { id: string; compact?: boolean }) {
                 {m.state === "pre" ? `Inizio ${m.status}` : m.status}
               </span>
               {(m.momentum.length > 1 || (us && !!sceneFor(m, us))) && (
-                <button className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[0.8em] font-semibold hover:bg-white/20" onClick={() => (setTab("partita"), setShow3d(true))}>
+                <button className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[0.8em] font-semibold hover:bg-white/20" onClick={() => (setTab("partita"), setShow3d(true))} data-tour="replay">
                   ↻ Replay 3D
                 </button>
               )}

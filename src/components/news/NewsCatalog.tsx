@@ -10,13 +10,11 @@ import { CATALOG_SIZE, NEWS_CATALOG, type CatalogFeed } from "@/lib/news-catalog
 type Found = { feedUrl: string; title: string; siteUrl: string };
 
 /** Elenco di siti con feed RSS da spuntare: l'hub aggiunge (o toglie) la fonte da solo. */
-export default function NewsCatalog() {
+/** Aggiunge o toglie un sito del catalogo (usato anche dalla configurazione guidata). */
+export function useCatalog() {
   const { state, update } = useHub();
-  const [q, setQ] = useState("");
-  const [group, setGroup] = useState<string>("tutti");
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [failed, setFailed] = useState<Record<string, boolean>>({});
-
   const chosen = useMemo(() => {
     const set = new Set<string>();
     for (const s of state.news.sources) {
@@ -59,10 +57,19 @@ export default function NewsCatalog() {
     );
   }
 
+  return { isOn, toggle, busy, failed };
+}
+
+export default function NewsCatalog() {
+  const [q, setQ] = useState("");
+  const [group, setGroup] = useState<string>("tutti");
+
+  const { isOn, toggle, busy, failed } = useCatalog();
   const needle = q.trim().toLowerCase();
   const groups = NEWS_CATALOG.filter((g) => group === "tutti" || g.id === group)
     .map((g) => ({ ...g, feeds: g.feeds.filter((c) => !needle || c.name.toLowerCase().includes(needle) || c.site.includes(needle)) }))
     .filter((g) => g.feeds.length);
+
   const count = NEWS_CATALOG.reduce((n, g) => n + g.feeds.filter(isOn).length, 0);
 
   return (

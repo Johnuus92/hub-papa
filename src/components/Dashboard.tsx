@@ -22,7 +22,7 @@ export default function Dashboard() {
       <TodayHero />
       <header className="mt-10 mb-4 flex items-center justify-between gap-4">
         <h2 className="text-[1.4em] font-bold tracking-tight">I tuoi riquadri</h2>
-        <Link href="/impostazioni#riquadri" className="btn">Personalizza</Link>
+        <Link href="/impostazioni#riquadri" className="btn" data-tour="personalizza">Personalizza</Link>
       </header>
 
       {shown.length === 0 ? (
