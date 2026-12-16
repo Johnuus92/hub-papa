@@ -1,0 +1,16 @@
+{
+  "name": "hub-papa-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "App per iPhone dell'hub personale: codice separato dall'app web, stessi dati e stessa logica (cartella ../src/lib).",
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

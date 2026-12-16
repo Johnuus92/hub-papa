@@ -1,0 +1,42 @@
+"use client";
+
+import { useHub } from "@/lib/store";
+import MediaWatcher from "@/components/MediaWatcher";
+import DeadlineWatcher from "@/components/notifications/DeadlineWatcher";
+import ChatWatcher from "@/components/chat/ChatWatcher";
+import SportWatcher from "@/components/sport/SportWatcher";
+import ParcelWatcher from "@/components/parcels/ParcelWatcher";
+import SharedWatcher from "@/components/people/SharedWatcher";
+import ChessWatcher from "@/components/chess/ChessWatcher";
+import GoogleCalendarSync from "@/components/calendar/GoogleCalendarSync";
+import GoogleTasksSync from "@/components/calendar/GoogleTasksSync";
+import ICloudCalendarSync from "@/components/calendar/ICloudCalendarSync";
+import UpcomingMoments from "@/components/moments/UpcomingMoments";
+import { DriveWatcher } from "@/components/settings/DriveSync";
+import { TimerEngine } from "@/components/timer/TimerOverlay";
+
+/**
+ * Lavori in sottofondo: sono gli stessi dell'app web (nessuna interfaccia), così avvisi,
+ * sincronizzazioni con Google e iCloud, partite, pacchi e chat funzionano uguali anche sul telefono.
+ */
+export default function Watchers() {
+  const { state, authStatus } = useHub();
+  const on = authStatus === "connesso";
+  return (
+    <>
+      <MediaWatcher />
+      <DeadlineWatcher />
+      <ChatWatcher />
+      <SportWatcher />
+      {on && <ParcelWatcher />}
+      <SharedWatcher />
+      <ChessWatcher />
+      {on && <GoogleCalendarSync />}
+      {on && <GoogleTasksSync />}
+      {on && <ICloudCalendarSync />}
+      {on && state.settings.driveSync && <DriveWatcher />}
+      <UpcomingMoments />
+      <TimerEngine />
+    </>
+  );
+}

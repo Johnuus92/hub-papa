@@ -1,0 +1,595 @@
+/* Stili dell'app iPhone.
+   Si parte dagli stili dell'app web (classi condivise da grafici, scacchiera, giochi…)
+   e si sovrascrivono colori, caratteri e componenti secondo le Human Interface Guidelines di Apple. */
+@import "../../src/app/globals.css";
+
+@source "../src";
+@source "../../src";
+
+/* ——— Colori di sistema iOS ——— */
+:root {
+  color-scheme: light;
+  --ios-bg: #f2f2f7; /* systemGroupedBackground */
+  --ios-cell: #ffffff; /* secondarySystemGroupedBackground */
+  --ios-cell2: #f2f2f7; /* tertiary */
+  --ios-fill: rgb(120 120 128 / 0.12); /* tertiarySystemFill */
+  --ios-fill2: rgb(118 118 128 / 0.2);
+  --ios-label: #000000;
+  --ios-label2: rgb(60 60 67 / 0.6);
+  --ios-label3: rgb(60 60 67 / 0.3);
+  --ios-sep: rgb(60 60 67 / 0.29);
+  --ios-bar: rgb(249 249 249 / 0.78);
+  --ios-tint: #16a34a; /* verde dell'hub */
+  --ios-red: #ff3b30;
+  --ios-orange: #ff9500;
+  --ios-yellow: #ffcc00;
+  --ios-blue: #007aff;
+  --ios-indigo: #5856d6;
+  --ios-purple: #af52de;
+  --ios-pink: #ff2d55;
+  --ios-teal: #30b0c7;
+  --ios-gray: #8e8e93;
+
+  /* variabili dell'app web, mappate sui colori iOS (per i pezzi riusati) */
+  --background: var(--ios-bg);
+  --surface: var(--ios-cell);
+  --field: var(--ios-cell);
+  --foreground: var(--ios-label);
+  --muted: rgb(60 60 67 / 0.6);
+  --line: rgb(60 60 67 / 0.18);
+  --hover: var(--ios-fill);
+  --primary: var(--ios-tint);
+  --frame: #f2f2f7;
+  --frame-fg: #000;
+  --frame-muted: rgb(60 60 67 / 0.6);
+  --frame-hover: var(--ios-fill);
+  --frame-line: var(--ios-sep);
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --tabbar-h: calc(50px + var(--safe-bottom));
+  --ios-ease: cubic-bezier(0.32, 0.72, 0, 1); /* curva delle transizioni di sistema */
+}
+
+[data-theme="scuro"] {
+  color-scheme: dark;
+  --ios-bg: #000000;
+  --ios-cell: #1c1c1e;
+  --ios-cell2: #2c2c2e;
+  --ios-fill: rgb(118 118 128 / 0.24);
+  --ios-fill2: rgb(120 120 128 / 0.36);
+  --ios-label: #ffffff;
+  --ios-label2: rgb(235 235 245 / 0.6);
+  --ios-label3: rgb(235 235 245 / 0.3);
+  --ios-sep: rgb(84 84 88 / 0.65);
+  --ios-bar: rgb(22 22 23 / 0.8);
+  --ios-tint: #30d158;
+  --ios-red: #ff453a;
+  --ios-orange: #ff9f0a;
+  --ios-yellow: #ffd60a;
+  --ios-blue: #0a84ff;
+  --ios-indigo: #5e5ce6;
+  --ios-purple: #bf5af2;
+  --ios-pink: #ff375f;
+  --ios-teal: #40c8e0;
+  --ios-gray: #8e8e93;
+
+  --background: var(--ios-bg);
+  --surface: var(--ios-cell);
+  --field: var(--ios-cell);
+  --foreground: #fff;
+  --muted: rgb(235 235 245 / 0.6);
+  --line: rgb(84 84 88 / 0.5);
+  --hover: var(--ios-fill);
+  --primary: var(--ios-tint);
+  --frame: #000;
+  --frame-fg: #fff;
+  --frame-muted: rgb(235 235 245 / 0.6);
+  --frame-hover: var(--ios-fill);
+  --frame-line: var(--ios-sep);
+}
+
+@theme inline {
+  --color-ios-bg: var(--ios-bg);
+  --color-ios-cell: var(--ios-cell);
+  --color-ios-cell2: var(--ios-cell2);
+  --color-ios-fill: var(--ios-fill);
+  --color-ios-fill2: var(--ios-fill2);
+  --color-ios-label: var(--ios-label);
+  --color-ios-label2: var(--ios-label2);
+  --color-ios-label3: var(--ios-label3);
+  --color-ios-sep: var(--ios-sep);
+  --color-tint: var(--ios-tint);
+  --color-ios-red: var(--ios-red);
+  --color-ios-orange: var(--ios-orange);
+  --color-ios-yellow: var(--ios-yellow);
+  --color-ios-blue: var(--ios-blue);
+  --color-ios-indigo: var(--ios-indigo);
+  --color-ios-purple: var(--ios-purple);
+  --color-ios-pink: var(--ios-pink);
+  --color-ios-teal: var(--ios-teal);
+  --color-ios-gray: var(--ios-gray);
+}
+
+/* ——— Base ——— */
+html,
+body {
+  height: 100%;
+  overflow: hidden; /* scorrono solo le schermate, mai la pagina intera */
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  background: var(--ios-bg);
+  color: var(--ios-label);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+  font-size: 1rem; /* 17 pt = corpo del testo iOS (radice impostata a 17px) */
+  line-height: 1.3;
+  letter-spacing: -0.024em;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+input,
+textarea,
+[contenteditable="true"],
+.selectable {
+  user-select: text;
+  -webkit-user-select: text;
+}
+/* iOS ingrandisce la pagina se un campo ha il carattere sotto i 16px: mai sotto i 17 */
+input,
+textarea,
+select {
+  font-size: max(1rem, 16px);
+}
+button {
+  cursor: default;
+}
+
+/* ——— Tipografia (scala Dynamic Type, in rem: segue la dimensione del testo scelta) ——— */
+.t-large { font-size: 2rem; line-height: 1.2; font-weight: 700; letter-spacing: 0.011em; }
+.t-title1 { font-size: 1.647rem; line-height: 1.21; font-weight: 700; letter-spacing: 0.012em; }
+.t-title2 { font-size: 1.294rem; line-height: 1.27; font-weight: 700; letter-spacing: -0.012em; }
+.t-title3 { font-size: 1.176rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.017em; }
+.t-headline { font-size: 1rem; line-height: 1.29; font-weight: 600; letter-spacing: -0.024em; }
+.t-body { font-size: 1rem; line-height: 1.29; }
+.t-callout { font-size: 0.941rem; line-height: 1.31; letter-spacing: -0.019em; }
+.t-sub { font-size: 0.882rem; line-height: 1.33; letter-spacing: -0.014em; }
+.t-foot { font-size: 0.765rem; line-height: 1.38; letter-spacing: -0.005em; }
+.t-cap { font-size: 0.706rem; line-height: 1.33; }
+.t-cap2 { font-size: 0.647rem; line-height: 1.18; letter-spacing: 0.006em; }
+
+/* ——— Navigazione: pile di schermate ——— */
+.nav-stack {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.nav-screen {
+  position: absolute;
+  inset: 0;
+  background: var(--ios-bg);
+  will-change: transform;
+  contain: layout paint;
+}
+.nav-screen[data-under="true"] {
+  pointer-events: none;
+}
+.nav-screen-shade {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 50;
+}
+.nav-anim {
+  transition: transform 0.5s var(--ios-ease), opacity 0.5s var(--ios-ease);
+}
+.nav-edge-shadow {
+  box-shadow: -8px 0 24px -6px rgb(0 0 0 / 0.18);
+}
+
+/* contenuto scorrevole di una schermata */
+.scroller {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+.scroller::-webkit-scrollbar { display: none; }
+
+/* barra di navigazione: trasparente sopra il titolo grande, sfocata quando si scorre */
+.navbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  padding-top: var(--safe-top);
+  transition: background-color 0.2s linear, box-shadow 0.2s linear;
+}
+.navbar[data-solid="true"] {
+  background: var(--ios-bar);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 0.5px 0 var(--ios-sep);
+}
+.navbar-title {
+  transition: opacity 0.18s linear;
+}
+
+/* barra delle schede */
+.tabbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--tabbar-h);
+  padding-bottom: var(--safe-bottom);
+  background: var(--ios-bar);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 -0.5px 0 var(--ios-sep);
+  z-index: 60;
+  transition: transform 0.35s var(--ios-ease);
+}
+
+/* ——— Liste raggruppate (inset grouped) ——— */
+.list {
+  margin: 0 1rem;
+  border-radius: 10px;
+  background: var(--ios-cell);
+  overflow: hidden;
+}
+.list-header {
+  padding: 0 2rem 0.4rem;
+  font-size: 0.765rem;
+  text-transform: uppercase;
+  color: var(--ios-label2);
+  letter-spacing: -0.005em;
+}
+.list-header-big {
+  padding: 0 1.25rem 0.5rem;
+  font-size: 1.294rem;
+  font-weight: 700;
+  color: var(--ios-label);
+  text-transform: none;
+}
+.list-footer {
+  padding: 0.4rem 2rem 0;
+  font-size: 0.765rem;
+  color: var(--ios-label2);
+}
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  background: var(--ios-cell);
+  width: 100%;
+  text-align: left;
+}
+.row + .row::before,
+.row-wrap + .row-wrap::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--sep-inset, 1rem);
+  height: 0.5px;
+  background: var(--ios-sep);
+  z-index: 2;
+}
+.row-wrap {
+  position: relative;
+}
+.row-tap {
+  transition: background-color 0.25s linear;
+}
+.row-tap:active,
+.row-tap[data-pressed="true"] {
+  background: var(--ios-cell2);
+  transition: none;
+}
+[data-theme="scuro"] .row-tap:active { background: #2c2c2e; }
+
+/* icona colorata a sinistra delle righe (stile Impostazioni) */
+.row-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 7px;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+/* ——— Controlli ——— */
+.ios-switch {
+  position: relative;
+  width: 51px;
+  height: 31px;
+  border-radius: 999px;
+  background: var(--ios-fill2);
+  transition: background-color 0.25s ease;
+  flex-shrink: 0;
+}
+.ios-switch[aria-checked="true"] { background: #34c759; }
+.ios-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.15), 0 3px 1px rgb(0 0 0 / 0.06);
+  transition: transform 0.3s var(--ios-ease);
+}
+.ios-switch[aria-checked="true"]::after { transform: translateX(20px); }
+
+.segmented {
+  position: relative;
+  display: flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--ios-fill);
+}
+.segmented button {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 28px;
+  padding: 0 0.5rem;
+  font-size: 0.765rem;
+  font-weight: 500;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.segmented-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04);
+  transition: left 0.3s var(--ios-ease), width 0.3s var(--ios-ease);
+}
+[data-theme="scuro"] .segmented-thumb { background: #636366; }
+
+.ios-field {
+  width: 100%;
+  background: transparent;
+  outline: none;
+  color: var(--ios-label);
+}
+.ios-field::placeholder { color: var(--ios-label3); }
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 36px;
+  padding: 0 0.5rem;
+  border-radius: 10px;
+  background: var(--ios-fill);
+  color: var(--ios-label2);
+}
+
+.btn-filled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 50px;
+  padding: 0 1.25rem;
+  border-radius: 14px;
+  background: var(--ios-tint);
+  color: #fff;
+  font-weight: 600;
+  transition: opacity 0.2s, transform 0.2s var(--ios-ease);
+}
+.btn-filled:active { opacity: 0.75; }
+.btn-filled:disabled { opacity: 0.4; }
+.btn-tinted {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 34px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ios-tint) 15%, transparent);
+  color: var(--ios-tint);
+  font-weight: 600;
+  font-size: 0.882rem;
+}
+.btn-tinted:active { opacity: 0.6; }
+.btn-plain { color: var(--ios-tint); }
+.btn-plain:active { opacity: 0.35; }
+.tap:active { opacity: 0.55; }
+.press { transition: transform 0.2s var(--ios-ease); }
+.press:active { transform: scale(0.97); }
+
+/* ——— Fogli (sheet), menu azioni e avvisi ——— */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.4);
+  z-index: 200;
+  transition: opacity 0.45s var(--ios-ease);
+}
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 201;
+  display: flex;
+  flex-direction: column;
+  background: var(--ios-bg);
+  border-radius: 12px 12px 0 0;
+  transition: transform 0.5s var(--ios-ease), height 0.4s var(--ios-ease);
+  will-change: transform;
+  box-shadow: 0 -4px 30px rgb(0 0 0 / 0.15);
+}
+[data-theme="scuro"] .sheet { background: #1c1c1e; }
+[data-theme="scuro"] .sheet .list,
+[data-theme="scuro"] .sheet .row { background: #2c2c2e; }
+.grabber {
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ios-label3);
+}
+
+.action-sheet-group {
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgb(245 245 245 / 0.85);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
+}
+[data-theme="scuro"] .action-sheet-group { background: rgb(40 40 42 / 0.85); }
+.action-sheet-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 57px;
+  font-size: 1.176rem;
+  color: var(--ios-blue);
+}
+.action-sheet-btn + .action-sheet-btn { box-shadow: 0 -0.5px 0 var(--ios-sep); }
+.action-sheet-btn:active { background: rgb(0 0 0 / 0.06); }
+
+.alert {
+  width: 270px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgb(242 242 242 / 0.9);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
+  text-align: center;
+}
+[data-theme="scuro"] .alert { background: rgb(37 37 37 / 0.9); }
+
+.ctx-menu {
+  min-width: 250px;
+  border-radius: 13px;
+  overflow: hidden;
+  background: rgb(237 237 237 / 0.8);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.25);
+}
+[data-theme="scuro"] .ctx-menu { background: rgb(40 40 40 / 0.78); }
+
+/* righe con azioni a scorrimento */
+.swipe-actions {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  display: flex;
+}
+.swipe-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 74px;
+  padding: 0 0.75rem;
+  color: #fff;
+  font-size: 0.882rem;
+  font-weight: 500;
+}
+
+/* trascina per aggiornare */
+.ptr-spinner {
+  animation: ptr-spin 0.8s steps(8) infinite;
+}
+@keyframes ptr-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* indicatore di caricamento iOS a stecche */
+.ios-spinner {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  animation: ptr-spin 0.9s steps(8) infinite;
+}
+.ios-spinner i {
+  position: absolute;
+  left: 9px;
+  top: 0;
+  width: 2px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--ios-label2);
+  transform-origin: 1px 10px;
+}
+
+/* scheda: card arrotondata su sfondo raggruppato */
+.m-card {
+  margin: 0 1rem;
+  border-radius: 14px;
+  background: var(--ios-cell);
+  overflow: hidden;
+}
+
+/* scorrimento orizzontale a calamita (caroselli) */
+.snap-x {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 1rem;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.snap-x::-webkit-scrollbar { display: none; }
+.snap-x > * { scroll-snap-align: start; flex-shrink: 0; }
+
+/* pezzi dell'app web riusati: niente animazioni di ingresso da pagina */
+.page > * { animation: none; }
+
+/* tastiera aperta: la barra delle schede si nasconde */
+html[data-keyboard="true"] .tabbar { transform: translateY(110%); }
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: none; } }
+@keyframes ctx-in { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+.anim-fade { animation: fade-in 0.25s ease both; }
+.anim-pop { animation: pop-in 0.3s var(--ios-ease) both; }
+.anim-ctx { animation: ctx-in 0.35s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-anim, .sheet, .sheet-backdrop { transition-duration: 0.01s !important; }
+}
+
+/* foglio grande aperto: l'app dietro si rimpicciolisce come una scheda */
+#app {
+  transition: transform 0.5s var(--ios-ease), border-radius 0.5s var(--ios-ease), filter 0.5s;
+  transform-origin: 50% 100%;
+}
+html[data-sheets] #app {
+  transform: scale(0.92) translateY(calc(var(--safe-top) * 0.2));
+  border-radius: 12px;
+  filter: brightness(0.9);
+}
+html[data-sheets] body { background: #000; }
+
+/* pezzi dell'app web dentro schede iOS */
+.reused .card { background: var(--ios-cell2); border: none; box-shadow: none; }
