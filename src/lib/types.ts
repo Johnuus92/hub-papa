@@ -327,6 +327,7 @@ export interface RadioData {
 
 export interface HubState {
   version: 1;
+  gtasks?: Record<string, string>; // attività dell'hub → id in Google Tasks ("" = cancellata su Google)
   aiUsage?: { day: string; n: number }; // aggiornamenti manuali del riassunto IA nel giorno (max 10)
   usage?: { day: string; s: Record<string, number> }; // sezioni più usate (src/lib/usage.ts)
   layout: ModuleSlot[];

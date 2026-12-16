@@ -2,6 +2,7 @@
 
 import MomentIsland from "@/components/moments/MomentIsland";
 import TourHost from "@/components/tour/Tour";
+import GoogleTasksSync from "@/components/calendar/GoogleTasksSync";
 import { hasNews } from "@/lib/tour";
 import Celebration from "@/components/moments/Celebration";
 import UpcomingMoments from "@/components/moments/UpcomingMoments";
@@ -144,6 +145,7 @@ function Shell({ children }: { children: ReactNode }) {
       {ready && <SportWatcher />}
       {ready && <SharedWatcher />}
       {ready && authStatus === "connesso" && <GoogleCalendarSync />}
+      {ready && authStatus === "connesso" && <GoogleTasksSync />}
       {ready && authStatus === "connesso" && <ICloudCalendarSync />}
       {ready && authStatus === "connesso" && state.settings.driveSync && <DriveWatcher />}
       {ready && <QuickLauncher />}

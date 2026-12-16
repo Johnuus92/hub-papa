@@ -83,6 +83,7 @@ export const TIPS: Tip[] = [
   t("attivita", "nuova", '[aria-label="Nuova attività"]', "Scrivi come parli", "Prova «pagare il bollo venerdì» o «chiamare il medico domani alle 9»: data e ora le capisco da solo. Più cose insieme? Separale con una virgola."),
   t("attivita", "vista", dt("vista-attivita"), "Lista o colonne", "Puoi vedere le attività in un elenco oppure in colonne: da fare, in corso, fatte."),
   t("attivita", "pomodoro", 'button[aria-label^="Pomodoro su:"]', "Concentrati su un'attività", "Passando col mouse su un'attività compare il timer: avvia un pomodoro e il tempo resta segnato su quell'attività."),
+  t("attivita", "telefono", dt("vista-attivita"), "Anche sul telefono", "Le attività arrivano in Google Tasks e, se usi iPhone, in Promemoria. Gli appuntamenti invece vanno nel calendario.", "2026-12-16"),
   t("attivita", "impegno", '[title^="Impegno:"]', "Quanto impegno richiede", "Le tacche indicano se è una cosa rapida o lunga. Le stimo io dal titolo; cliccando l'attività puoi cambiarle."),
 
   // ——— Calendario ———

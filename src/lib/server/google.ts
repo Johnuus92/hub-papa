@@ -10,11 +10,14 @@ export const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/calendar",
   // solo i file creati dall'hub (cartella «Hub personale» su Drive): non vede il resto del Drive
   "https://www.googleapis.com/auth/drive.file",
+  // Google Tasks: le attività dell'hub nella lista «Hub personale»
+  "https://www.googleapis.com/auth/tasks",
 ];
 /** YouTube va chiesto a parte: Google rifiuta drive.file e youtube.readonly nella stessa richiesta. */
 export const YOUTUBE_SCOPES = ["openid", "email", "https://www.googleapis.com/auth/youtube.readonly"];
 export type LinkKind = "main" | "youtube";
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+export const TASKS_SCOPE = "https://www.googleapis.com/auth/tasks";
 export const YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube.readonly";
 
 const CLIENT_ID = process.env.GOOGLE_CLIENT_ID;

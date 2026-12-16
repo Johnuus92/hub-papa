@@ -16,6 +16,13 @@ export default function ConnectGoogle({ what }: { what: string }) {
       <div className="flex flex-wrap items-center gap-3">
         <span className="inline-flex items-center gap-1.5"><CircleCheck size={16} className="text-green-600" /> Collegato a <strong>{status.email}</strong></span>
         <button className="btn py-1" onClick={() => disconnect()}>Scollega</button>
+        {!status.tasks && (
+          <p className="w-full rounded-xl bg-hover p-3 text-[0.92em]">
+            Novità: le attività ora vanno in <b>Google Tasks</b> (e non più nel calendario). Serve un permesso in più:{" "}
+            <button className="underline" onClick={() => connectGoogle(window.location.pathname).catch((e: Error) => setErr(e.message))}>ricollega Google</button>.
+            {err && <span className="block text-critical">{err}</span>}
+          </p>
+        )}
       </div>
     );
   return (

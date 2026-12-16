@@ -8,6 +8,7 @@ export interface GoogleStatus {
   connected: boolean;
   email: string | null;
   drive?: boolean; // permesso per la cartella «Hub personale» su Google Drive
+  tasks?: boolean; // permesso per Google Tasks (attività dell'hub)
   youtube?: boolean; // YouTube collegato a parte (iscrizioni ai canali)
   youtubeEmail?: string | null;
 }

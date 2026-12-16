@@ -6,10 +6,11 @@ Serve una volta sola, circa 10 minuti, **dopo** aver attivato l'accesso con Goog
 
 Nello stesso progetto Google Cloud usato per l'accesso:
 
-1. **API e servizi › Libreria**: cerca e **Abilita** **Gmail API**, **Google Calendar API** e **YouTube Data API v3** (quest'ultima per importare le iscrizioni YouTube; quota gratuita, l'hub usa 1 unità ogni 50 canali).
+1. **API e servizi › Libreria**: cerca e **Abilita** **Gmail API**, **Google Calendar API**, **Google Tasks API** e **YouTube Data API v3** (quest'ultima per importare le iscrizioni YouTube; quota gratuita, l'hub usa 1 unità ogni 50 canali).
 2. **API e servizi › Schermata consenso OAuth › Accesso ai dati** (o "Ambiti"): **Aggiungi ambiti** e scegli
    - `.../auth/gmail.readonly` (leggere la posta)
    - `.../auth/calendar` (leggere e scrivere il calendario)
+   - `.../auth/tasks` (le attività dell'hub nella lista «Hub personale» di Google Tasks)
    - `.../auth/youtube.readonly` (leggere le iscrizioni YouTube)
 3. Lascia l'app **In produzione** (non "Test"): in modalità Test Google scollega tutto dopo 7 giorni.
 
@@ -49,3 +50,9 @@ Poi **Deployments › Redeploy**.
 - **Video**: con Google collegato, i canali a cui sei iscritto su YouTube vengono aggiunti da soli (la prima volta e poi una volta al giorno, solo i nuovi). Un canale tolto a mano non torna più. YouTube si collega a parte con **Collega YouTube** nella pagina Video, perché Google non accetta il permesso di Drive e quello di YouTube nella stessa richiesta.
 
 Ogni utente collega il proprio account Google: i dati non si mescolano.
+
+## Attività → Google Tasks (dal 16 dic 2026)
+
+Le attività dell'hub non vanno più nel calendario (lì restano solo gli eventi): finiscono nella lista **Hub personale** di Google Tasks, nei due sensi (spunte e attività nuove scritte nel telefono tornano nell'hub ogni 5 minuti). Google Tasks tiene solo il giorno: ora, luogo e note sono nelle note. Le abitudini restano nell'hub.
+Chi aveva già collegato Google deve **ricollegarlo** una volta (avviso in Impostazioni › Account Google). Finché non lo fa, le attività restano nel calendario Google come prima.
+Per Apple: Promemoria via Comando, istruzioni in Impostazioni › Sincronizzazione (link `/api/promemoria?t=…`).

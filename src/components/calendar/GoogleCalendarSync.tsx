@@ -10,12 +10,14 @@ import { formatEur } from "@/lib/budget";
 import type { HubState } from "@/lib/types";
 
 /** Eventi dell'hub da copiare sui calendari esterni (Google, iCloud). */
-export function buildSyncItems(state: HubState, day: string) {
+export function buildSyncItems(state: HubState, day: string, opts: { tasks?: boolean } = {}) {
     const now = new Date(day + "T12:00:00").getTime();
     // le partite restano solo nell'agenda dell'hub: sul calendario personale ci sono già (richiesta di Pierluigi);
     // quelle copiate in passato spariscono alla prossima sincronizzazione, perché non sono più nell'elenco
     // i giorni successivi di un evento lungo non si copiano: l'evento su Google ha già la sua data di fine
-    return agenda(state, new Date(now - 30 * 86400000), new Date(now + 365 * 86400000)).filter((i) => !i.key.startsWith("m:") && !i.holiday && !i.sport).map((i) => ({
+    // le attività (t:) non vanno nel calendario: su Google finiscono in Google Tasks, su Apple in Promemoria (Comando);
+    // solo se Google non ha ancora il permesso per Tasks restano nel calendario Google, per non perderle
+    return agenda(state, new Date(now - 30 * 86400000), new Date(now + 365 * 86400000)).filter((i) => !i.key.startsWith("m:") && !i.holiday && !i.sport && (opts.tasks || !i.key.startsWith("t:"))).map((i) => ({
       key: i.key,
       title: `${i.title}${i.amount != null ? ` (${i.sign < 0 ? "−" : i.sign > 0 ? "+" : ""}${formatEur(i.amount)})` : ""}`,
       date: i.date,
@@ -72,7 +74,9 @@ export default function GoogleCalendarSync() {
   }, []);
 
   const day = new Date().toISOString().slice(0, 10);
-  const items = useMemo(() => buildSyncItems(state, day), [state, day]);
+  // finché Google non ha il permesso per Tasks, le attività restano nel calendario
+  const keepTasks = !!status && !status.tasks;
+  const items = useMemo(() => buildSyncItems(state, day, { tasks: keepTasks }), [state, day, keepTasks]);
   const sig = useMemo(() => JSON.stringify(items), [items]);
 
   useEffect(() => {

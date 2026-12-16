@@ -41,6 +41,8 @@ export default function ICloudSettings() {
   const token = state.settings.exportToken;
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const link = token ? `${origin}/api/export?t=${token}` : "";
+  const remLink = token ? `${origin}/api/promemoria?t=${token}` : "";
+  const noteLink = token ? `${origin}/api/note?t=${token}` : "";
   const setToken = (t: string | undefined) => update((s) => ({ ...s, settings: { ...s.settings, exportToken: t } }));
 
   if (!cloudEnabled || !session)
@@ -154,6 +156,67 @@ export default function ICloudSettings() {
               </ol>
               <p className="mt-1 text-[0.85em] text-muted">Sul Mac (macOS 26 o successivo) si fa allo stesso modo nell&apos;app Comandi, sezione Automazioni.</p>
             </div>
+          </div>
+        )}
+      </div>
+
+      <div data-tour="promemoria-apple">
+        <h3 className="mb-1 font-semibold">Attività in Promemoria (Comandi)</h3>
+        <p className="text-[0.92em] text-muted">
+          Gli eventi vanno nel calendario; le attività invece le copia l&apos;iPhone nell&apos;app <b>Promemoria</b>, in una lista «Hub personale», con data, ora e note. Apple non permette di farlo direttamente, quindi lo fa un Comando, quante volte vuoi al giorno. Non crea doppioni.
+        </p>
+        {!token ? (
+          <button className="btn btn-primary mt-2" onClick={() => setToken(newToken())}>Crea il link personale</button>
+        ) : (
+          <div className="mt-2 flex flex-col gap-3 rounded-xl border border-line p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <input className="input min-w-0 flex-1 font-mono text-[0.8em]" readOnly value={remLink} onFocus={(e) => e.target.select()} aria-label="Link personale per i Promemoria" />
+              <button className="btn" onClick={() => void navigator.clipboard.writeText(remLink)}>
+                <Copy size={15} /> Copia
+              </button>
+            </div>
+            <div>
+              <p className="font-medium">Come impostarlo su iPhone (una volta sola)</p>
+              <ol className="mt-1 list-decimal pl-5 text-[0.92em] leading-relaxed">
+                <li>In <b>Promemoria</b> crea una lista chiamata <b>Hub personale</b>.</li>
+                <li>In <b>Comandi</b> › <b>Automazione</b> › «+» › <b>Ora del giorno</b>: scegli l&apos;ora, <b>Ogni giorno</b>, <b>Esegui immediatamente</b> › Avanti › <b>Nuovo comando vuoto</b>.</li>
+                <li>Aggiungi <b>Ottieni contenuti dell&apos;URL</b> e incolla il link qui sopra.</li>
+                <li>Aggiungi <b>Ripeti con ogni elemento</b> (in Contenuti dell&apos;URL).</li>
+                <li>Dentro la ripetizione aggiungi <b>Trova promemoria</b> › «Aggiungi filtro» › <b>Note</b> <b>contiene</b> › tocca il campo › <b>Elemento della ripetizione</b> › scrivi la chiave <b>chiave</b>.</li>
+                <li>Sotto aggiungi <b>Se</b> › Promemoria › <b>non ha alcun valore</b>. Dentro il «Se»: <b>Aggiungi nuovo promemoria</b> con titolo = Elemento della ripetizione › chiave <b>titolo</b>, lista <b>Hub personale</b>; tocca «Mostra altro» e metti Note = chiave <b>note</b> e Data = chiave <b>scadenza</b>.</li>
+                <li>Tocca Fine e premi ▶︎ per provarlo.</li>
+              </ol>
+              <p className="mt-2 text-[0.92em]">
+                <b>Più volte al giorno:</b> ripeti il passo 2 con altri orari (es. 8, 12, 16, 20), oppure scegli <b>App</b> › Promemoria › <b>È aperta</b>, così si aggiorna proprio quando apri Promemoria. Costa pochissimo: una piccola richiesta al sito.
+              </p>
+              <p className="mt-1 text-[0.85em] text-muted">
+                Copia in un senso solo: quello che spunti in Promemoria non torna nell&apos;hub (Apple non lo permette). Per avere anche le spunte nei due sensi usa Google Tasks dal collegamento Google.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div>
+        <h3 className="mb-1 font-semibold">Note dell&apos;hub in Note di Apple (Comandi)</h3>
+        <p className="text-[0.92em] text-muted">
+          Copia le note dell&apos;hub nell&apos;app <b>Note</b>, cartella «Hub personale». Quando una nota cambia, la copia vecchia va nella cartella «Hub personale (vecchie)» e arriva quella aggiornata. Copia in un senso solo: quello che scrivi in Note non torna nell&apos;hub (Apple non lo permette).
+        </p>
+        {token && (
+          <div className="mt-2 flex flex-col gap-3 rounded-xl border border-line p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <input className="input min-w-0 flex-1 font-mono text-[0.8em]" readOnly value={noteLink} onFocus={(e) => e.target.select()} aria-label="Link personale per Note" />
+              <button className="btn" onClick={() => void navigator.clipboard.writeText(noteLink)}>
+                <Copy size={15} /> Copia
+              </button>
+            </div>
+            <ol className="list-decimal pl-5 text-[0.92em] leading-relaxed">
+              <li>In <b>Note</b> crea due cartelle: <b>Hub personale</b> e <b>Hub personale (vecchie)</b>.</li>
+              <li>Puoi usare la stessa automazione dei Promemoria: in fondo, fuori dalla prima ripetizione, aggiungi <b>Ottieni contenuti dell&apos;URL</b> con questo link e <b>Ripeti con ogni elemento</b>.</li>
+              <li>Dentro: <b>Trova note</b> › filtro <b>Corpo</b> <b>contiene</b> › Elemento della ripetizione › chiave <b>versione</b>.</li>
+              <li>Poi <b>Se</b> › Note › <b>non ha alcun valore</b>. Dentro il «Se»: <b>Trova note</b> con Corpo contiene chiave <b>chiave</b> e Cartella è <b>Hub personale</b> › <b>Sposta note</b> nella cartella <b>Hub personale (vecchie)</b> › <b>Crea nota</b> con il testo = chiave <b>testo</b>, cartella <b>Hub personale</b>.</li>
+              <li>Tocca Fine e premi ▶︎ per provarlo.</li>
+            </ol>
           </div>
         )}
       </div>
