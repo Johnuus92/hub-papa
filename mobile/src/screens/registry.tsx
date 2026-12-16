@@ -54,6 +54,7 @@ const SCREENS: Record<string, S> = {
   "/chat": lazy(() => import("./chat/Chat")),
   "/chat/stanza": lazy(() => import("./chat/Room")),
   "/pagine": lazy(() => import("./pages/Pages")),
+  "/pagine/pagina": lazy(() => import("./pages/PageDoc")),
   "/strumenti/calcolatrice": lazy(() => import("./tools/Calculator")),
   "/strumenti/timer": lazy(() => import("./tools/Timer")),
   "/impostazioni": lazy(() => import("./settings/Settings")),

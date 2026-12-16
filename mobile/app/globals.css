@@ -592,3 +592,11 @@ html[data-sheets] body { background: #000; }
 
 /* pezzi dell'app web dentro schede iOS */
 .reused .card { background: var(--ios-cell2); border: none; box-shadow: none; }
+
+/* pagine del computer riusate dentro una schermata iOS (stesse funzioni, cornice del telefono) */
+.web-page .page { padding: 0 0.75rem 1.5rem !important; max-width: none !important; margin: 0 !important; }
+.web-page .page-title, .web-page .page > header > h1 { display: none; }
+.web-page .card { background: var(--ios-cell); border: none; box-shadow: none; border-radius: 12px; }
+.web-page .card:hover { transform: none; }
+.timer-m .timer-panel { position: relative !important; inset: auto !important; width: auto !important; max-height: none !important; background: #1c1c1e; }
+.timer-m .timer-panel [aria-label="Chiudi il timer"] { display: none; }

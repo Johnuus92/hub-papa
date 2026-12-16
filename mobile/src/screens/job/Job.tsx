@@ -1,12 +1,17 @@
 "use client";
 
+import { Settings } from "lucide-react";
+import LeavePage from "@/components/job/LeavePage";
 import Screen from "@m/ui/Screen";
-import type { Route } from "@m/nav/routes";
+import { BarButton } from "@m/ui/kit";
+import { useNav } from "@m/nav/Navigator";
 
-export default function Job({ route }: { route: Route }) {
+/** Ferie e permessi: saldo dell'anno, calendario del mese da toccare, inserimento rapido (stesse funzioni del computer). */
+export default function Job() {
+  const nav = useNav();
   return (
-    <Screen title="Job" large>
-      <div className="px-4 text-ios-label2">In arrivo ({route.path})</div>
+    <Screen title="Ferie e permessi" large right={<BarButton icon={Settings} label="Orario di lavoro" onPress={() => nav.push("/impostazioni/sezione?s=lavoro")} />}>
+      <div className="web-page reused"><LeavePage /></div>
     </Screen>
   );
 }

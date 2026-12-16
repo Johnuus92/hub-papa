@@ -1,12 +1,13 @@
 "use client";
 
+import InsightsPage from "@/components/insights/InsightsPage";
 import Screen from "@m/ui/Screen";
-import type { Route } from "@m/nav/routes";
 
-export default function Insights({ route }: { route: Route }) {
+/** Andamento: com'è andata la settimana, le ore migliori e la costanza. */
+export default function Insights() {
   return (
-    <Screen title="Insights" large>
-      <div className="px-4 text-ios-label2">In arrivo ({route.path})</div>
+    <Screen title="Andamento" large>
+      <div className="web-page reused"><InsightsPage /></div>
     </Screen>
   );
 }

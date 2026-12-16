@@ -1,12 +1,13 @@
 "use client";
 
+import GamesPage from "@/components/games/GamesPage";
 import Screen from "@m/ui/Screen";
-import type { Route } from "@m/nav/routes";
 
-export default function Games({ route }: { route: Route }) {
+/** Giochi del giorno e classifica della settimana (stessi giochi del computer). */
+export default function Games() {
   return (
-    <Screen title="Games" large>
-      <div className="px-4 text-ios-label2">In arrivo ({route.path})</div>
+    <Screen title="Giochi" large>
+      <div className="web-page reused"><GamesPage /></div>
     </Screen>
   );
 }
