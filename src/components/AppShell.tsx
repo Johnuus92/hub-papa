@@ -3,7 +3,6 @@
 import MomentIsland from "@/components/moments/MomentIsland";
 import TourHost from "@/components/tour/Tour";
 import NowPlaying from "@/components/NowPlaying";
-import { InstallButton } from "@/components/onboarding/Popular";
 import GoogleTasksSync from "@/components/calendar/GoogleTasksSync";
 import { hasNews } from "@/lib/tour";
 import Celebration from "@/components/moments/Celebration";
@@ -113,7 +112,6 @@ function Shell({ children }: { children: ReactNode }) {
           </button>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <InstallButton />
           <NowPlaying />
           <TimerButton />
           <button

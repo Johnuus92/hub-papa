@@ -243,8 +243,13 @@ export function InstallStep() {
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone;
     const safari = /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- dipende dal browser
-    setEnv(standalone ? "installata" : deferred ? "pronta" : safari ? "safari" : "altro");
+    const check = () => setEnv(standalone ? "installata" : deferred ? "pronta" : safari ? "safari" : "altro");
+    check();
+    // il browser può offrire l'installazione qualche secondo dopo
+    installSubs.add(check);
+    return () => {
+      installSubs.delete(check);
+    };
   }, []);
   if (env === "installata") return <p className="flex items-center gap-2 font-medium text-primary"><Check size={18} /> L&apos;hub è già installato come app.</p>;
   if (env === "pronta")
