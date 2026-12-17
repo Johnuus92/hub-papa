@@ -1,16 +1,18 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useSyncExternalStore, useState, type ReactNode } from "react";
 import { Check, Copy, Download, ExternalLink, KeyRound, Link2, Smartphone, Unlink } from "lucide-react";
 import { timeAgo } from "@/lib/fetcher";
 import { SOURCES, APPLE_SHORTCUT_TYPES } from "@/lib/health";
 import * as G from "@/lib/health-guide";
+import { isIPhone, runAppleShortcut } from "./appleRun";
 import { ANDROID_APK_URL, connectGarmin, connectWhoop, disconnect, ingestUrl, SHORTCUT_URL, type useHealth } from "./useHealth";
 
 type H = ReturnType<typeof useHealth>;
 
 /** Le quattro fonti, ognuna con i passi per collegarla. */
 export default function HealthSources({ h }: { h: H }) {
+  const iphone = useSyncExternalStore(noop, isIPhone, () => false);
   const whoop = h.links.find((l) => l.provider === "whoop");
   const garmin = h.links.find((l) => l.provider === "garmin");
   const phoneSrc = h.phone?.last_report?.source;
@@ -23,7 +25,10 @@ export default function HealthSources({ h }: { h: H }) {
           {SHORTCUT_URL ? (
             <>
               <Steps items={G.APPLE_STEPS_READY} />
-              <a className="btn btn-primary self-start" href={SHORTCUT_URL} target="_blank" rel="noreferrer"><Link2 size={16} /> Aggiungi il comando</a>
+              <div className="flex flex-wrap gap-2">
+                <a className="btn btn-primary" href={SHORTCUT_URL} target="_blank" rel="noreferrer"><Link2 size={16} /> Aggiungi il comando</a>
+                {iphone && <button className="btn" onClick={runAppleShortcut}><Smartphone size={16} /> Invia adesso i dati</button>}
+              </div>
             </>
           ) : (
             <details className="rounded-xl border border-line p-3">
@@ -212,4 +217,8 @@ function Disconnect({ h, provider }: { h: H; provider: "whoop" | "garmin" }) {
       <Unlink size={16} /> Scollega {name}
     </button>
   );
+}
+
+function noop() {
+  return () => {};
 }

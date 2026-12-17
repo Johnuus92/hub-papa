@@ -6,6 +6,7 @@ import { timeAgo } from "@/lib/fetcher";
 import { addDays, APPLE_SHORTCUT_TYPES, dayOf, fmt, GROUPS, HEADLINE, METRIC, METRICS, SOURCES, usual, type HealthSource } from "@/lib/health";
 import * as G from "@/lib/health-guide";
 import { HealthChart, Sparkline } from "@/components/health/HealthChart";
+import { runAppleShortcut, useAppleAutoRun } from "@/components/health/appleRun";
 import { ANDROID_APK_URL, connectGarmin, connectWhoop, disconnect, ingestUrl, SHORTCUT_URL, useHealth } from "@/components/health/useHealth";
 import Screen from "@m/ui/Screen";
 import Sheet from "@m/ui/Sheet";
@@ -23,6 +24,7 @@ const SPANS = [
 /** Salute sull'iPhone: le misure di oggi, l'andamento e i dispositivi collegati. */
 export default function Health() {
   const h = useHealth();
+  useAppleAutoRun(h);
   const [today, setToday] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [span, setSpan] = useState("30");
@@ -169,7 +171,7 @@ function Sources({ h }: { h: H }) {
         ) : (
           steps(G.APPLE_BUILD_STEPS.map((s) => s.replace("{TIPI}", APPLE_SHORTCUT_TYPES.slice(1).map((t) => t.it + (t.group === "Ora" ? " (per ora)" : t.group === "Giorno" ? " (per giorno)" : "")).join(", ")).replace("{URL}", ingestUrl())))
         )}
-        <Row icon={Activity} iconBg="#5856d6" title="Esegui ora il comando" chevron onPress={() => { location.href = "shortcuts://run-shortcut?name=Hub%20Salute"; }} />
+        <Row icon={Activity} iconBg="#5856d6" title="Esegui ora il comando" chevron onPress={runAppleShortcut} />
       </Section>
 
       <Section header="Android · Health Connect" footer={`L'app è nostra, gratuita e senza pubblicità: non è sul Play Store, per questo Android chiede il permesso di installarla.${r?.source === "android" && h.phone?.last_used ? ` Ultimo invio ${timeAgo(h.phone.last_used)}: ${r.saved ?? 0} valori.` : ""}`}>
