@@ -176,6 +176,17 @@ export function NavigatorProvider({ tabs, children }: { tabs: string[]; children
     return () => document.removeEventListener("click", onClick, true);
   }, [push]);
 
+  // tocco su una notifica con l'app già aperta: il service worker chiede di andare alla pagina
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMsg = (e: MessageEvent) => {
+      const d = e.data as { type?: string; url?: string } | null;
+      if (d?.type === "hub-open" && d.url?.startsWith("/")) push(d.url);
+    };
+    navigator.serviceWorker.addEventListener("message", onMsg);
+    return () => navigator.serviceWorker.removeEventListener("message", onMsg);
+  }, [push]);
+
   // pezzi riusati dall'app web che navigano col router di Next (router.push): diventano schermate nuove
   const pathname = usePathname();
   const search = useSearchParams();

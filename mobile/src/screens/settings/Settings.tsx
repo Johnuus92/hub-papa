@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, BriefcaseBusiness, ChartCandlestick, CloudSun, HardDrive, LayoutGrid, Lightbulb, Link2, Music, Newspaper, PanelBottom, PanelLeft, RefreshCw, SquarePlay, Trophy, UserRound, Wand2, type LucideIcon } from "lucide-react";
+import { Bell, BellRing, BriefcaseBusiness, ChartCandlestick, CloudSun, HardDrive, LayoutGrid, Lightbulb, Link2, Music, Newspaper, PanelBottom, PanelLeft, RefreshCw, SquarePlay, Trophy, UserRound, Wand2, type LucideIcon } from "lucide-react";
 import { useHub } from "@/lib/store";
 import Screen from "@m/ui/Screen";
 import { Row, SearchField, Section } from "@m/ui/kit";
@@ -11,6 +11,7 @@ import { Avatar } from "@m/screens/chat/Chat";
 export interface SectionDef { id: string; title: string; sub: string; Icon: LucideIcon; color: string }
 export const GROUPS: { title: string; items: SectionDef[] }[] = [
   { title: "Generale", items: [
+    { id: "notifiche", title: "Notifiche", sub: "Avvisi anche ad app chiusa e cosa ricevere", Icon: BellRing, color: "#ff3b30" },
     { id: "profilo", title: "Aspetto", sub: "Nome, testo, tema", Icon: UserRound, color: "#5856d6" },
     { id: "schede", title: "Barra in basso", sub: "Le 4 sezioni sempre a portata di pollice", Icon: PanelBottom, color: "#007aff" },
     { id: "menu", title: "Sezioni", sub: "Quali sezioni vedere in «Altro»", Icon: PanelLeft, color: "#8e8e93" },
