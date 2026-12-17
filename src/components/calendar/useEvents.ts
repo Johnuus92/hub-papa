@@ -90,7 +90,7 @@ export function useCalendarEvents(from: Date, to: Date, refresh = 0) {
     if (icloud?.connected) e.push({ key: "icloud", url: `/api/icloud/calendar?${range}` });
     return e;
   }, [state.calendar.feeds, status?.connected, icloud?.connected, range]);
-  const ext = useMultiJson<(IcsEvent & { calendar?: string; color?: string | null })[]>(entries, refresh);
+  const ext = useMultiJson<(IcsEvent & { calendar?: string; color?: string | null; hubKey?: string })[]>(entries, refresh);
 
   const events = useMemo(() => {
     const tasks = new Map(state.work.tasks.map((t) => [t.id, t]));
@@ -134,9 +134,13 @@ export function useCalendarEvents(from: Date, to: Date, refresh = 0) {
     for (const e of ext.results.icloud ?? []) out.push({ key: `i:${e.uid}`, title: e.title, ...toLocal(e), source: e.calendar ?? "iCloud", kind: "esterno", color: e.color ?? "#8e8e93", detail: e.location });
     for (const e of ext.results.google ?? []) {
       // gli eventi che l'hub stesso copia su Google non vanno mostrati due volte
-      if (e.calendar === "Hub personale") continue;
+      if (e.hubKey || e.calendar === "Hub personale") continue;
       out.push({ key: `g:${e.uid}`, title: e.title, ...toLocal(e), source: e.calendar ?? "Google", kind: "esterno", color: e.color ?? "#257de0", detail: e.location, googleUid: e.uid });
     }
+    // colori scelti su Google per gli eventi che l'hub ci ha copiato: si vedono anche qui
+    const hubColors = new Map<string, string>();
+    for (const e of ext.results.google ?? []) if (e.hubKey && e.color) hubColors.set(e.hubKey, e.color);
+    if (hubColors.size) for (const e of out) if (e.kind !== "esterno" && hubColors.has(e.key)) e.color = hubColors.get(e.key)!;
     return dedupeEvents(out).sort((a, b) => (a.date + (a.time || "00:00")).localeCompare(b.date + (b.time || "00:00")));
   }, [state, ext.results, fromIso, toIso]);
 
