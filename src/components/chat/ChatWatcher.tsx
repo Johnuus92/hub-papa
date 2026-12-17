@@ -1,16 +1,24 @@
 "use client";
 
-import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { alertUser } from "@/lib/moments";
+import { chime } from "@/lib/sound";
 import { useHub } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
-import { unreadStore, type ChatMessage } from "@/lib/chat";
+import { GROUP_ROOM, unreadStore, type ChatMessage } from "@/lib/chat";
 import { displayName } from "@/lib/games/useGame";
 
 /** Tiene aggiornato il profilo pubblico e conta i messaggi non letti della chat interna, in tempo reale. */
 export default function ChatWatcher() {
   const { state, ready, session } = useHub();
   const pathname = usePathname();
+  const router = useRouter();
+  const mute = state.settings.chatSound === false;
+  const ctx = useRef({ pathname, mute });
+  useEffect(() => {
+    ctx.current = { pathname, mute };
+  }, [pathname, mute]);
   const uid = session?.user.id;
   const name = displayName(state, session?.user.user_metadata);
   const avatar = state.settings.avatar || ((session?.user.user_metadata?.avatar_url as string | undefined) ?? null);
@@ -55,14 +63,28 @@ export default function ChatWatcher() {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, (p) => {
         const m = p.new as ChatMessage;
         if (m.user_id === uid) return;
-        if (pathname === "/chat") return; // la pagina Chat gestisce da sé i non letti
-        unreadStore.add(m.room);
+        if (m.room !== GROUP_ROOM && !m.room.split(":").includes(uid)) return; // conversazione privata di altri
+        const onChat = ctx.current.pathname === "/chat";
+        if (!onChat) unreadStore.add(m.room); // la pagina Chat gestisce da sé i non letti
+        // con la chat aperta e in primo piano il messaggio si vede già: niente avviso
+        if (onChat && document.visibilityState === "visible" && document.hasFocus()) return;
+        const href = `/chat?stanza=${encodeURIComponent(m.room)}`;
+        const text = m.body.length > 120 ? `${m.body.slice(0, 117)}…` : m.body;
+        alertUser({
+          kind: "chat",
+          title: m.room === GROUP_ROOM ? `${m.name || "Qualcuno"} nella chat di gruppo` : `${m.name || "Qualcuno"} ti ha scritto`,
+          body: text,
+          href,
+          tag: `chat:${m.id}`,
+          onClick: () => router.push(href),
+        });
+        if (!ctx.current.mute) chime();
       })
       .subscribe();
     return () => {
       void client.removeChannel(ch);
     };
-  }, [uid, pathname]);
+  }, [uid, router]);
 
   return null;
 }

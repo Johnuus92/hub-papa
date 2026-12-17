@@ -372,6 +372,7 @@ export interface HubState {
     tourSince?: string; // giorno della prima configurazione: i fumetti aggiunti dopo sono «Novità»
     tourSeen?: string[]; // fumetti già visti
     tourOff?: boolean; // niente fumetti automatici aprendo le sezioni
+    chatSound?: boolean; // false = messaggi in chat senza suono
     healthCode?: string; // codice personale per mandare all'hub i dati di Salute (Comando Rapido, app Android)
     healthPrefs?: Record<string, "apple" | "android" | "whoop" | "garmin" | "manuale">; // fonte preferita per misura
   };

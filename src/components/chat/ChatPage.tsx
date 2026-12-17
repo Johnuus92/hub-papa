@@ -17,7 +17,14 @@ export default function ChatPage() {
   const params = useSearchParams();
   const uid = session?.user.id ?? "";
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [sel, setSel] = useState<Sel>(() => (params.get("wa") ? { kind: "wa", id: params.get("wa")! } : { kind: "room", room: GROUP_ROOM }));
+  const [sel, setSel] = useState<Sel>(() => (params.get("wa") ? { kind: "wa", id: params.get("wa")! } : { kind: "room", room: params.get("stanza") || GROUP_ROOM }));
+  // clic su un avviso di messaggio con la Chat già aperta: si passa a quella conversazione
+  const wanted = params.get("stanza");
+  const [seenWanted, setSeenWanted] = useState(wanted);
+  if (wanted !== seenWanted) {
+    setSeenWanted(wanted);
+    if (wanted) setSel({ kind: "room", room: wanted });
+  }
   const unread = useUnread();
   const online = !!supabase && !!uid;
 

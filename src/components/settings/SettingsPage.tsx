@@ -14,7 +14,7 @@ import { InstallStep } from "@/components/onboarding/Popular";
 import GuideSettings from "./GuideSettings";
 import {
   Bell, BriefcaseBusiness, Lightbulb, ChartCandlestick, ChevronRight, CloudSun, HardDrive, LayoutGrid, Link2, Music, Newspaper, PanelLeft,
-  RefreshCw, Search, SquarePlay, Trophy, UserRound, Wand2, type LucideIcon,
+  MessageCircle, RefreshCw, Search, SquarePlay, Trophy, UserRound, Wand2, type LucideIcon,
 } from "lucide-react";
 import DriveSync from "./DriveSync";
 import MenuSettings from "./MenuSettings";
@@ -24,7 +24,7 @@ import { ChannelAdder, MarketPicker, PodcastAdder } from "@/components/Onboardin
 import type { FontScale, HubState, SearchEngine, Theme } from "@/lib/types";
 
 type SectionId =
-  | "profilo" | "configurazione" | "guida" | "menu" | "riquadri" | "notizie" | "sport" | "meteo" | "media" | "spotify"
+  | "profilo" | "configurazione" | "guida" | "menu" | "riquadri" | "notizie" | "sport" | "meteo" | "media" | "spotify" | "chat"
   | "mercati" | "lavoro" | "scadenze" | "collegamenti" | "sincronizzazione" | "dati";
 
 interface SectionDef {
@@ -44,6 +44,7 @@ const GROUPS: { title: string; items: SectionDef[] }[] = [
       { id: "guida", title: "Guida e suggerimenti", sub: "Rivedi i fumetti che spiegano l'hub", Icon: Lightbulb, color: "#eab308" },
       { id: "menu", title: "Menu e sezioni", sub: "Quali sezioni vedere nel menu", Icon: PanelLeft, color: "#64748b" },
       { id: "riquadri", title: "Pagina iniziale", sub: "Riquadri, ordine e larghezza", Icon: LayoutGrid, color: "#0ea5e9" },
+      { id: "chat", title: "Chat", sub: "Avviso e suono dei messaggi", Icon: MessageCircle, color: "#a78bfa" },
     ],
   },
   {
@@ -212,6 +213,17 @@ export default function SettingsPage() {
               </select>
             </label>
             <SourceManager />
+          </>
+        );
+      case "chat":
+        return (
+          <>
+            <p className="text-muted">Quando qualcuno ti scrive compare un avviso in alto: toccandolo si apre la conversazione. Con l&apos;hub in un&apos;altra scheda arriva la notifica del computer.</p>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" className="h-4 w-4" checked={state.settings.chatSound !== false} onChange={(e) => setSetting("chatSound", e.target.checked)} />
+              Suono quando arriva un messaggio
+            </label>
+            <button className="btn self-start" onClick={() => void import("@/lib/sound").then((m) => m.chime())}>Prova il suono</button>
           </>
         );
       case "sport":
