@@ -27,7 +27,7 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.11.1"
+          gradle-version: "8.14.3"
       # Facoltativo ma consigliato: chiave di firma fissa (Settings › Secrets › Actions).
       # Senza, l'APK è firmato con una chiave di prova che cambia: per aggiornare l'app andrebbe disinstallata prima.
       - name: Chiave di firma

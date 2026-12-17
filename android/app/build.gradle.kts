@@ -11,12 +11,12 @@ val runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 android {
     namespace = "it.hubpapa.salute"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "it.hubpapa.salute"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = runNumber
         versionName = "1.0.$runNumber"
         buildConfigField("String", "HUB_URL", "\"$hubUrl\"")
