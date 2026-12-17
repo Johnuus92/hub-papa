@@ -21,7 +21,7 @@ import { openExternal } from "@m/system/device";
 const PAGES: [string, string][] = [
   ["/", "Oggi"], ["/calendario", "Calendario"], ["/attivita", "Attività"], ["/andamento", "Andamento: com'è andata la settimana"], ["/note", "Note"], ["/notifiche", "Notifiche"],
   ["/borsa", "Borsa e analisi tecnica"], ["/portafogli", "Portafogli"], ["/budget", "Budget familiare"], ["/notizie", "Notizie"],
-  ["/video", "Video"], ["/ascolta", "Podcast, audiolibri e Spotify"], ["/radio", "Radio"], ["/posta", "Posta"], ["/spesa", "Lista della spesa"], ["/spedizioni", "Spedizioni"], ["/sport", "Sport: partite e dove vederle"], ["/giochi", "Giochi del giorno"], ["/giochi/scacchi", "Scacchi"], ["/chat", "Chat e WhatsApp"], ["/impostazioni", "Impostazioni"],
+  ["/video", "Video"], ["/ascolta", "Podcast, audiolibri e Spotify"], ["/radio", "Radio"], ["/posta", "Posta"], ["/spesa", "Lista della spesa"], ["/spedizioni", "Spedizioni"], ["/salute", "Salute: passi, sonno, cuore"], ["/sport", "Sport: partite e dove vederle"], ["/giochi", "Giochi del giorno"], ["/giochi/scacchi", "Scacchi"], ["/chat", "Chat e WhatsApp"], ["/impostazioni", "Impostazioni"],
   ["/impostazioni/sezione?s=scadenze", "Impostazioni › Scadenze automatiche"], ["/impostazioni/sezione?s=riquadri", "Impostazioni › Pagina Oggi"], ["/impostazioni/sezione?s=schede", "Impostazioni › Barra in basso"],
   ["/notifiche", "Casa e fisco (scadenze, bollette)"], ["/lavoro", "Ferie e permessi"], ["/pagine", "Pagine personali"],
   ["/impostazioni/sezione?s=lavoro", "Impostazioni › Lavoro e orario"], ["/impostazioni/sezione?s=menu", "Impostazioni › Sezioni"], ["/impostazioni/sezione?s=spotify", "Impostazioni › Spotify"],

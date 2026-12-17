@@ -1,0 +1,59 @@
+# Costruisce l'app Android «Hub Salute» e la pubblica nelle Release del repository:
+# il link https://github.com/Johnuus92/hub-papa/releases/latest/download/hub-salute.apk porta sempre all'ultima versione.
+name: App Android Hub Salute
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android-salute.yml"]
+  pull_request:
+    paths: ["android/**", ".github/workflows/android-salute.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      # Facoltativo ma consigliato: chiave di firma fissa (Settings › Secrets › Actions).
+      # Senza, l'APK è firmato con una chiave di prova che cambia: per aggiornare l'app andrebbe disinstallata prima.
+      - name: Chiave di firma
+        env:
+          KEYSTORE_B64: ${{ secrets.HUB_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/hub.jks"
+            echo "HUB_KEYSTORE_FILE=$RUNNER_TEMP/hub.jks" >> "$GITHUB_ENV"
+          fi
+      - name: Compila
+        env:
+          HUB_KEYSTORE_PASSWORD: ${{ secrets.HUB_KEYSTORE_PASSWORD }}
+          HUB_WEB_URL: ${{ vars.HUB_WEB_URL }}
+        run: gradle --no-daemon assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk hub-salute.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hub-salute
+          path: android/hub-salute.apk
+      - name: Pubblica la versione
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: salute-v${{ github.run_number }}
+          name: Hub Salute (Android) ${{ github.run_number }}
+          body: App Android che manda all'hub i dati di Health Connect. Si installa dal link nella sezione Salute dell'hub.
+          files: android/hub-salute.apk
+          make_latest: true

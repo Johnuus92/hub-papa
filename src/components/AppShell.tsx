@@ -78,7 +78,7 @@ function Shell({ children }: { children: ReactNode }) {
 
   if (authStatus === "verifica") return null;
   // pagine pubbliche (richieste da Google per la schermata di consenso)
-  if (path === "/privacy" || path === "/termini")
+  if (path === "/privacy" || path === "/termini" || path === "/salute/collegato")
     return <main className="mx-auto min-h-screen max-w-3xl bg-background px-4 py-8 text-foreground">{children}</main>;
   if (authStatus === "ospite") return <LoginScreen />;
 
