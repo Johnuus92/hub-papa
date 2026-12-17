@@ -9,6 +9,7 @@ import { NOT_MEDICAL } from "@/lib/health-guide";
 import { HealthChart, Sparkline } from "./HealthChart";
 import HealthSources from "./HealthSources";
 import { useHealth } from "./useHealth";
+import { useAppleAutoRun } from "./appleRun";
 
 const SPANS = [
   { n: 7, label: "7 giorni" },
@@ -19,6 +20,7 @@ const SPANS = [
 /** Sezione Salute: i numeri di oggi da tutti i dispositivi, l'andamento e i collegamenti. */
 export default function HealthPage() {
   const h = useHealth();
+  useAppleAutoRun(h);
   const { update, state } = useHub();
   const [today, setToday] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);

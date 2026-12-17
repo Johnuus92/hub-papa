@@ -4,18 +4,18 @@
  */
 
 export const APPLE_INTRO =
-  "Apple non lascia leggere Salute ai siti. Lo fa un Comando Rapido sull'iPhone: legge gli ultimi 7 giorni e li manda all'hub, da solo, ogni giorno.";
+  "Apple non lascia leggere Salute ai siti. Lo fa un Comando Rapido sull'iPhone: legge gli ultimi 7 giorni e li manda all'hub. Parte da solo ogni volta che apri la Salute dell'hub sull'iPhone.";
 
 /** Con il comando già pronto (link iCloud): 4 passi. */
 export const APPLE_STEPS_READY = [
   "Sull'iPhone tocca «Aggiungi il comando» qui sotto e poi «Aggiungi comando».",
   "Quando chiede il codice, incolla il tuo codice personale (tocca «Copia codice» qui sotto).",
   "Apri l'app Comandi e tocca una volta «Hub Salute»: alla domanda «Consentire l'accesso a Salute?» scegli «Attiva tutto» e poi «Consenti».",
-  "Perché vada da solo: Comandi › Automazione › «+» › App › scegli un'app che apri ogni giorno (es. WhatsApp) › «Viene aperta» › «Esegui subito» › Avanti › «Hub Salute». Fatto.",
+  "Fatto. Da qui in poi, quando apri la Salute dell'hub sull'iPhone, il comando parte da solo (al massimo ogni 2 ore): si apre un attimo l'app Comandi, poi torna all'hub toccando «◀» in alto a sinistra.",
 ];
 
 export const APPLE_NOTE =
-  "L'iPhone protegge Salute quando è bloccato, per questo il comando parte quando apri un'app e non a un orario fisso. Puoi anche toccarlo a mano quando vuoi.";
+  "Facoltativo, per avere i dati aggiornati anche senza aprire l'hub: Comandi › Automazione › «+» › App › scegli un'app che apri ogni giorno (es. WhatsApp) › «Viene aperta» › «Esegui subito» › «Hub Salute».";
 
 export const ANDROID_INTRO =
   "Su Android i dati di Google Fit, Samsung Health, Fitbit e degli orologi finiscono in Health Connect. La piccola app «Hub Salute» li legge e li manda all'hub ogni poche ore.";
@@ -48,7 +48,7 @@ export const NOT_MEDICAL = "Sono numeri dei tuoi dispositivi, utili per vedere c
  * L'ordine dei campi nella riga deve restare: Tipo|Data di inizio|Data di fine|Valore|Unità.
  */
 export const APPLE_BUILD_STEPS = [
-  "Apri Comandi › «+» (nuovo comando) e chiamalo «Hub Salute».",
+  "Apri Comandi › «+» (nuovo comando) e chiamalo esattamente «Hub Salute» (l'hub lo lancia con questo nome).",
   "Aggiungi l'azione «Testo» e scrivici CODICE. Sotto aggiungi «Imposta variabile» con nome Codice.",
   "Aggiungi «Trova campioni di Salute»: Tipo = Passi, «Data di inizio» è negli ultimi 7 giorni, Raggruppa per = Giorno. Sotto aggiungi «Aggiungi a variabile» con nome Campioni.",
   "Ripeti il passo 3 per ognuno di questi tipi (tieni premuta la coppia di azioni › Duplica, poi cambia il Tipo): {TIPI}. Per «Frequenza cardiaca» scegli Raggruppa per = Ora; per gli altri senza indicazione lascia «Nessuno».",
