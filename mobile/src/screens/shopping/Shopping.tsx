@@ -8,6 +8,7 @@ import { personName, useProfiles } from "@/lib/people";
 import PeoplePicker from "@/components/people/PeoplePicker";
 import BringLink from "@/components/shopping/BringLink";
 import { whatsappShare } from "@/components/games/GameShell";
+import { shoppingText } from "@/lib/shopping/share";
 import type { ShopItem, ShopList } from "@/lib/types";
 import type { Route } from "@m/nav/routes";
 import Screen from "@m/ui/Screen";
@@ -61,7 +62,7 @@ export default function Shopping({ route }: { route: Route }) {
 }
 
 function shareText(list: ShopList, todo: ShopItem[]) {
-  return `🛒 ${list.title}\n` + byCategory(todo).map(([cat, its]) => `\n${cat}:\n` + its.map((i) => `• ${i.text}${i.qty ? ` (${i.qty})` : ""}`).join("\n")).join("\n");
+  return shoppingText(list.title, todo, `${location.origin}/spesa`);
 }
 
 function ListMenu({ list, shop, onNew }: { list: ShopList; shop: Shop; onNew: () => void }) {

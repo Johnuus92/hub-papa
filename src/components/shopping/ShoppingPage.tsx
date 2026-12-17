@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { Check, Link2, Plus, Share2, ShoppingCart, Trash2, Users } from "lucide-react";
 import BringLink from "./BringLink";
+import { byCategory, shoppingText } from "@/lib/shopping/share";
 import { useShopping } from "@/lib/shopping/useShopping";
 import { REPARTI } from "@/lib/shopping/categorie";
 import { personName, useProfiles } from "@/lib/people";
@@ -86,7 +87,8 @@ function ListView({ list, shop }: { list: ShopList; shop: ReturnType<typeof useS
     input.current?.focus();
   };
 
-  const shareText = `🛒 ${list.title}\n` + groups.map(([cat, its]) => `\n${cat}:\n` + its.map((i) => `• ${i.text}${i.qty ? ` (${i.qty})` : ""}`).join("\n")).join("\n");
+  // il link alla lista serve a chi ha l'hub: lì si spunta davvero
+  const sendWhatsApp = () => window.open(whatsappShare(shoppingText(list.title, todo, shop.cloud ? `${location.origin}/spesa?lista=${list.id}` : undefined)), "_blank", "noopener");
 
   return (
     <section className="card flex flex-col gap-4">
@@ -104,7 +106,7 @@ function ListView({ list, shop }: { list: ShopList; shop: ReturnType<typeof useS
             <Link2 size={16} /> {bringName ? "Bring" : "Collega a Bring"}
           </button>
         )}
-        <a className={`btn ${todo.length ? "" : "pointer-events-none opacity-50"}`} href={whatsappShare(shareText)} target="_blank" rel="noreferrer"><Share2 size={16} /> WhatsApp</a>
+        <button className="btn" onClick={sendWhatsApp} disabled={!todo.length}><Share2 size={16} /> WhatsApp</button>
         {mine && <button className="btn-icon" onClick={() => confirm(`Eliminare la lista «${list.title}»?`) && shop.deleteList(list.id)} aria-label="Elimina lista"><Trash2 size={16} /></button>}
       </div>
 
@@ -161,12 +163,6 @@ function ListView({ list, shop }: { list: ShopList; shop: ReturnType<typeof useS
       )}
     </section>
   );
-}
-
-function byCategory(todo: ShopItem[]) {
-  const m = new Map<string, ShopItem[]>();
-  for (const it of todo) m.set(it.category, [...(m.get(it.category) ?? []), it]);
-  return [...m.entries()].sort((a, b) => REPARTI.indexOf(a[0] as never) - REPARTI.indexOf(b[0] as never));
 }
 
 function Item({ it, shop, showWho }: { it: ShopItem; shop: ReturnType<typeof useShopping>; showWho: boolean }) {
