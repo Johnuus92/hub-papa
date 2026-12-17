@@ -17,6 +17,7 @@ const SCREENS: Record<string, S> = {
   "/attivita": lazy(() => import("./tasks/Tasks")),
   "/attivita/dettaglio": lazy(() => import("./tasks/TaskDetail")),
   "/andamento": lazy(() => import("./insights/Insights")),
+  "/salute": lazy(() => import("./health/Health")),
   "/note": lazy(() => import("./notes/Notes")),
   "/note/nota": lazy(() => import("./notes/NoteEditor")),
   "/spesa": lazy(() => import("./shopping/Shopping")),

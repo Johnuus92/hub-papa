@@ -23,7 +23,7 @@ export function routeHref(r: Pick<Route, "path" | "query">): string {
 export type TabId = string;
 
 /** Sezioni che possono stare nella barra in basso (il resto è in «Altro»). */
-export const TAB_CANDIDATES = ["/", "/calendario", "/attivita", "/notizie", "/borsa", "/portafogli", "/budget", "/sport", "/note", "/spesa", "/posta", "/radio", "/video", "/ascolta", "/giochi", "/chat"];
+export const TAB_CANDIDATES = ["/", "/calendario", "/attivita", "/notizie", "/borsa", "/portafogli", "/budget", "/sport", "/note", "/spesa", "/salute", "/posta", "/radio", "/video", "/ascolta", "/giochi", "/chat"];
 export const DEFAULT_TABS = ["/", "/calendario", "/attivita", "/notizie"];
 const TABS_KEY = "hub-m:schede";
 

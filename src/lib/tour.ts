@@ -50,6 +50,7 @@ export const TOURS: Tour[] = [
   { id: "radio", label: "Radio", path: "/radio", nav: "/radio" },
   { id: "spesa", label: "Lista della spesa", path: "/spesa", nav: "/spesa" },
   { id: "spedizioni", label: "Spedizioni", path: "/spedizioni", nav: "/spedizioni" },
+  { id: "salute", label: "Salute", path: "/salute", nav: "/salute" },
   { id: "notifiche", label: "Notifiche", path: "/notifiche", nav: "/notifiche" },
   { id: "giochi", label: "Giochi", path: "/giochi", nav: "/giochi" },
   { id: "scacchi", label: "Scacchi", path: "/giochi/scacchi", nav: "/giochi" },
@@ -142,6 +143,10 @@ export const TIPS: Tip[] = [
 
   // ——— Spedizioni ———
   t("spedizioni", "modifica", '[aria-label="Modifica"]', "Correggere un pacco", "Leggo i pacchi dalle mail di Gmail. Se qualcosa non torna, con la matita correggi negozio, corriere o stato."),
+
+  // ——— Salute ———
+  t("salute", "dispositivi", dt("salute-dispositivi"), "Collega i tuoi dispositivi", "Novità: iPhone, Android, Whoop e Garmin in un posto solo. Scegli quello che usi e segui i passi: si fa una volta.", "2026-12-17"),
+  t("salute", "schede", dt("salute-schede"), "I numeri di oggi", "Ogni riquadro dice se sei sopra o sotto il solito. Toccalo per vedere l'andamento di settimane e mesi.", "2026-12-17"),
 
   // ——— Notifiche ———
   t("notifiche", "schede", 'main [role="tablist"]', "Avvisi, scadenze, casa e fisco", "In «Le mie scadenze» aggiungi bollette e pagamenti; in «Casa e fisco» confronti le offerte di luce e gas."),

@@ -1,0 +1,61 @@
+/**
+ * Testi delle istruzioni della sezione Salute, uguali su sito e app iPhone.
+ * Scritti per chi non ha mai usato Comandi o installato un'app fuori dal Play Store.
+ */
+
+export const APPLE_INTRO =
+  "Apple non lascia leggere Salute ai siti. Lo fa un Comando Rapido sull'iPhone: legge gli ultimi 7 giorni e li manda all'hub, da solo, ogni giorno.";
+
+/** Con il comando già pronto (link iCloud): 4 passi. */
+export const APPLE_STEPS_READY = [
+  "Sull'iPhone tocca «Aggiungi il comando» qui sotto e poi «Aggiungi comando».",
+  "Quando chiede il codice, incolla il tuo codice personale (tocca «Copia codice» qui sotto).",
+  "Apri l'app Comandi e tocca una volta «Hub Salute»: alla domanda «Consentire l'accesso a Salute?» scegli «Attiva tutto» e poi «Consenti».",
+  "Perché vada da solo: Comandi › Automazione › «+» › App › scegli un'app che apri ogni giorno (es. WhatsApp) › «Viene aperta» › «Esegui subito» › Avanti › «Hub Salute». Fatto.",
+];
+
+export const APPLE_NOTE =
+  "L'iPhone protegge Salute quando è bloccato, per questo il comando parte quando apri un'app e non a un orario fisso. Puoi anche toccarlo a mano quando vuoi.";
+
+export const ANDROID_INTRO =
+  "Su Android i dati di Google Fit, Samsung Health, Fitbit e degli orologi finiscono in Health Connect. La piccola app «Hub Salute» li legge e li manda all'hub ogni poche ore.";
+
+export const ANDROID_STEPS = [
+  "Sul telefono Android tocca «Scarica l'app» qui sotto. Se chiede, consenti a Chrome di installare app («Origini sconosciute») e tocca «Installa».",
+  "Apri «Hub Salute», incolla il tuo codice personale (tocca «Copia codice» qui sotto) e premi «Collega».",
+  "Premi «Consenti accesso a Health Connect», tocca «Consenti tutto» e poi «Consenti».",
+  "Fatto: l'app manda i dati da sola ogni 3 ore, anche chiusa. Il bottone «Invia adesso» serve solo se vuoi vederli subito.",
+];
+
+export const WHOOP_INTRO = "Recupero, sforzo, sonno e allenamenti dal tuo Whoop, aggiornati da soli.";
+export const WHOOP_STEPS = ["Premi «Collega Whoop».", "Accedi con l'email e la password di Whoop e premi «Allow» (consenti).", "Torni qui da solo: i dati dell'ultimo mese compaiono in pochi secondi."];
+
+export const GARMIN_INTRO = "Passi, sonno, Body Battery, stress, HRV, peso e allenamenti dal tuo Garmin, con la chiave personale gratuita di Garmin Connect.";
+export const GARMIN_KEY_URL = "https://connect.garmin.com/app/settings/personalApiToken";
+export const GARMIN_STEPS = [
+  "Premi «Apri Garmin Connect» e accedi con il tuo account Garmin.",
+  "Nella pagina «Personal API» premi il pulsante per creare una nuova chiave (Create / Crea) e copiala.",
+  "Torna qui, incolla la chiave nella casella e premi «Collega Garmin».",
+];
+
+export const PRIVACY_NOTE =
+  "I dati di salute sono solo tuoi: ogni persona della famiglia vede soltanto i propri. Le chiavi di Whoop e Garmin sono salvate cifrate e puoi scollegare tutto quando vuoi.";
+
+export const NOT_MEDICAL = "Sono numeri dei tuoi dispositivi, utili per vedere come vai nel tempo: non sostituiscono il parere del medico.";
+
+/**
+ * Come si prepara il Comando Rapido (una volta sola, poi si condivide il link iCloud a tutta la famiglia).
+ * L'ordine dei campi nella riga deve restare: Tipo|Data di inizio|Data di fine|Valore|Unità.
+ */
+export const APPLE_BUILD_STEPS = [
+  "Apri Comandi › «+» (nuovo comando) e chiamalo «Hub Salute».",
+  "Aggiungi l'azione «Testo» e scrivici CODICE. Sotto aggiungi «Imposta variabile» con nome Codice.",
+  "Aggiungi «Trova campioni di Salute»: Tipo = Passi, «Data di inizio» è negli ultimi 7 giorni, Raggruppa per = Giorno. Sotto aggiungi «Aggiungi a variabile» con nome Campioni.",
+  "Ripeti il passo 3 per ognuno di questi tipi (tieni premuta la coppia di azioni › Duplica, poi cambia il Tipo): {TIPI}. Per «Frequenza cardiaca» scegli Raggruppa per = Ora; per gli altri senza indicazione lascia «Nessuno».",
+  "Aggiungi «Ripeti con ogni elemento» in Campioni. Dentro, aggiungi «Testo» e componi: Elemento della ripetizione › Tipo, poi |, Data di inizio, |, Data di fine, |, Valore, |, Unità. Per le due date tocca la variabile › Formato data › ISO 8601 e attiva «Includi ora».",
+  "Dopo «Fine ripetizione» aggiungi «Combina testo» (Risultati della ripetizione) con «A capo».",
+  "Aggiungi «Ottieni contenuti dell'URL»: URL {URL}, Metodo POST, Intestazioni › aggiungi X-Hub-Codice = variabile Codice, Corpo della richiesta = File › Testo combinato.",
+  "Aggiungi «Mostra notifica» con Contenuti dell'URL, così vedi l'esito.",
+  "Nelle impostazioni del comando (i) › «Configura domande di importazione» › aggiungi la domanda sul testo CODICE: «Incolla il codice personale dalla pagina Salute dell'hub».",
+  "Prova il comando con il tuo codice: nella pagina Salute compare «Ultimo invio». Poi Condividi › «Copia link iCloud» e metti il link nella variabile NEXT_PUBLIC_SALUTE_COMANDO_URL su Vercel (sito e app iPhone).",
+];
