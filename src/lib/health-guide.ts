@@ -10,7 +10,8 @@ export const APPLE_INTRO =
 export const APPLE_STEPS_READY = [
   "Sull'iPhone tocca «Aggiungi il comando» qui sotto e poi «Aggiungi comando».",
   "Quando chiede il codice, incolla il tuo codice personale (tocca «Copia codice» qui sotto).",
-  "Apri l'app Comandi e tocca una volta «Hub Salute»: alla domanda «Consentire l'accesso a Salute?» scegli «Attiva tutto» e poi «Consenti».",
+  "Impostazioni › App › Comandi › Avanzate: attiva «Consenti condivisione di grandi quantità di dati» (in inglese «Allow Sharing Large Amounts of Data»).",
+  "Apri l'app Comandi e tocca una volta «Hub Salute»: alla domanda «Consentire l'accesso a Salute?» scegli «Attiva tutto» e poi «Consenti». Se chiede di inviare i dati all'hub, scegli «Consenti sempre».",
   "Fatto. Da qui in poi, quando apri la Salute dell'hub sull'iPhone, il comando parte da solo (al massimo ogni 2 ore): si apre un attimo l'app Comandi, poi torna all'hub toccando «◀» in alto a sinistra.",
 ];
 
