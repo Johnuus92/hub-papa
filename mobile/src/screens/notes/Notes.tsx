@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Folder, FolderPlus, NotebookPen, Pin, PinOff, SquarePen, Trash2 } from "lucide-react";
+import { Folder, FolderPlus, NotebookPen, Pin, PinOff, SquarePen, Trash2, Users } from "lucide-react";
+import { deleteNote } from "@/lib/notes/shared";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { tagStyle } from "@/lib/work";
@@ -22,7 +23,7 @@ const when = (ms: number) => {
 
 /** Note come l'app Note: cartelle in alto, note fissate e recenti, nuova nota dalla barra in basso. */
 export default function Notes() {
-  const { state, update } = useHub();
+  const { state, update, session } = useHub();
   const nav = useNav();
   const [q, setQ] = useState("");
   const [folder, setFolder] = useState<string | null>(null);
@@ -64,16 +65,21 @@ export default function Notes() {
     ] });
   }
   const patch = (id: string, p: Partial<NoteDoc>) => update((s) => ({ ...s, work: { ...s.work, notes: s.work.notes.map((n) => (n.id === id ? { ...n, ...p } : n)) } }));
-  const remove = (n: NoteDoc) => {
-    update((s) => ({ ...s, work: { ...s.work, notes: s.work.notes.filter((x) => x.id !== n.id) } }));
-    toast("Nota eliminata", Trash2);
+  const remove = async (n: NoteDoc) => {
+    if (n.shared && !(await confirm({ title: n.sharedOwner === session?.user.id ? "Eliminare per tutti?" : "Uscire dalla nota?", message: n.sharedOwner === session?.user.id ? "È condivisa: sparisce anche agli altri." : "Non la vedrai più.", ok: "Sì", destructive: true }))) return;
+    try {
+      await deleteNote(n, session?.user.id, update);
+      toast(n.shared && n.sharedOwner !== session?.user.id ? "Sei uscito dalla nota" : "Nota eliminata", Trash2);
+    } catch (e) {
+      toast(`Non riuscito: ${(e as Error).message}`);
+    }
   };
   const cell = (n: NoteDoc) => (
     <SwipeRow key={n.id}
       left={[{ label: n.pinned ? "Sblocca" : "Fissa", color: "var(--ios-orange)", icon: n.pinned ? PinOff : Pin, onPress: () => patch(n.id, { pinned: !n.pinned }) }]}
-      right={[{ label: "Elimina", color: "var(--ios-red)", icon: Trash2, onPress: () => remove(n) }]}>
+      right={[{ label: "Elimina", color: "var(--ios-red)", icon: Trash2, onPress: () => void remove(n) }]}>
       <button className="row row-tap flex-col !items-stretch !gap-0.5 text-left" onClick={() => nav.push(`/note?id=${n.id}`)}>
-        <span className="truncate t-headline">{n.icon} {n.title || "Nuova nota"}</span>
+        <span className="flex items-center gap-1.5 truncate t-headline">{n.icon} {n.title || "Nuova nota"}{n.shared && <Users size={14} className="shrink-0 text-ios-label2" aria-label="Condivisa" />}</span>
         <span className="flex gap-2 t-sub text-ios-label2"><span className="shrink-0">{when(n.updatedAt)}</span><span className="truncate">{preview(n)}</span></span>
         {(n.folder && folder === null) || n.tags.length ? (
           <span className="flex flex-wrap items-center gap-1 t-cap text-ios-label2">

@@ -95,6 +95,7 @@ export const TIPS: Tip[] = [
 
   // ——— Note ———
   t("note", "nuova", "main .btn-primary", "Nuova nota", "Crea una nota. Se scrivi «- » all'inizio di una riga diventa un elenco puntato, e va avanti da solo quando premi Invio."),
+  t("note", "condividi", dt("nota-condividi"), "Scrivere insieme", "Novità: con questo pulsante condividi la nota con altri di casa. Potete modificarla insieme e vedi chi la sta guardando.", "2026-12-17"),
 
   // ——— Andamento ———
   t("andamento", "verdetto", ".insight-hero", "Com'è andata la settimana", "Una frase che riassume la tua settimana, confrontata con quella prima."),

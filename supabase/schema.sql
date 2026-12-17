@@ -325,3 +325,61 @@ drop policy if exists "Bring: membri della lista" on public.bring_links;
 create policy "Bring: membri della lista" on public.bring_links for all to authenticated
   using (public.hub_list_member(list_id)) with check (public.hub_list_member(list_id));
 notify pgrst, 'reload schema';
+
+-- ——— Note condivise tra utenti (modifica a più mani, in tempo reale) ———
+create table if not exists public.hub_notes (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  members uuid[] not null default '{}',
+  title text not null default '',
+  icon text not null default '📝',
+  tags text[] not null default '{}',
+  body text not null default '' check (char_length(body) <= 200000),
+  rev integer not null default 0,
+  updated_by uuid default auth.uid(),
+  updated_name text not null default '',
+  updated_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+create index if not exists hub_notes_members on public.hub_notes using gin (members);
+alter table public.hub_notes enable row level security;
+drop policy if exists "Note: le vedo se mie o condivise" on public.hub_notes;
+create policy "Note: le vedo se mie o condivise" on public.hub_notes for select to authenticated using ((select auth.uid()) = owner or (select auth.uid()) = any (members));
+drop policy if exists "Note: le creo mie" on public.hub_notes;
+create policy "Note: le creo mie" on public.hub_notes for insert to authenticated with check ((select auth.uid()) = owner);
+drop policy if exists "Note: le modifica chi le condivide" on public.hub_notes;
+create policy "Note: le modifica chi le condivide" on public.hub_notes for update to authenticated
+  using ((select auth.uid()) = owner or (select auth.uid()) = any (members))
+  with check (true);
+drop policy if exists "Note: le elimina chi le ha create" on public.hub_notes;
+create policy "Note: le elimina chi le ha create" on public.hub_notes for delete to authenticated using ((select auth.uid()) = owner);
+
+-- chi non è il proprietario non cambia proprietario né partecipanti; può solo togliersi
+create or replace function public.hub_notes_guard() returns trigger language plpgsql set search_path = public as $$
+begin
+  if auth.uid() is distinct from old.owner then
+    new.owner := old.owner;
+    if new.members is distinct from old.members then
+      if new.members is distinct from array_remove(old.members, auth.uid()) then
+        new.members := old.members;
+      end if;
+    end if;
+  end if;
+  new.updated_by := auth.uid();
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists hub_notes_guard on public.hub_notes;
+create trigger hub_notes_guard before update on public.hub_notes for each row execute function public.hub_notes_guard();
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'hub_notes') then
+    alter publication supabase_realtime add table public.hub_notes;
+  end if;
+end $$;
+notify pgrst, 'reload schema';
+-- chi partecipa a una nota condivisa può uscirne (dopo non la vede più, per questo serve una funzione)
+create or replace function public.hub_note_leave(p_note uuid) returns void language sql security definer set search_path = public as $$
+  update public.hub_notes set members = array_remove(members, auth.uid()) where id = p_note and auth.uid() = any (members);
+$$;
+revoke all on function public.hub_note_leave(uuid) from public;
+grant execute on function public.hub_note_leave(uuid) to authenticated;

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CheckSquare, Heading, Info, List, ListOrdered, Pin, Quote, Share, Trash2 } from "lucide-react";
+import { CheckSquare, Heading, Info, List, ListOrdered, Pin, Quote, Share, Trash2, Users } from "lucide-react";
+import { deleteNote } from "@/lib/notes/shared";
+import { NotePresence, NoteSharePanel } from "@/components/notes/NoteShare";
 import { useHub } from "@/lib/store";
 import { tagStyle } from "@/lib/work";
 import type { NoteDoc } from "@/lib/types";
@@ -17,10 +19,11 @@ import { share } from "@m/system/device";
 const ICONS = ["📝", "💡", "📌", "💶", "🏠", "📈", "🧾", "✈️", "🩺", "🚗", "🎁", "📚", "🍝", "⭐"];
 
 export default function NoteEditor({ route }: { route: Route }) {
-  const { state, update } = useHub();
+  const { state, update, session } = useHub();
   const nav = useNav();
   const note = state.work.notes.find((n) => n.id === route.query.id);
   const [info, setInfo] = useState(false);
+  const [people, setPeople] = useState(false);
   const setLine = useRef<((t: BlockType) => void) | null>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -28,10 +31,12 @@ export default function NoteEditor({ route }: { route: Route }) {
   }, [route.query.nuova]);
   if (!note) return <Screen title="Nota"><Empty title="Nota eliminata" /></Screen>;
   const patch = (p: Partial<NoteDoc>) => update((s) => ({ ...s, work: { ...s.work, notes: s.work.notes.map((n) => (n.id === note.id ? { ...n, ...p, updatedAt: Date.now() } : n)) } }));
+  const owner = !note.shared || note.sharedOwner === session?.user.id;
   const remove = async () => {
-    if (!(await confirm({ title: "Eliminare la nota?", message: note.title || undefined, ok: "Elimina", destructive: true }))) return;
+    const title = !note.shared ? "Eliminare la nota?" : owner ? "Eliminare la nota per tutti?" : "Uscire dalla nota?";
+    if (!(await confirm({ title, message: note.title || undefined, ok: owner ? "Elimina" : "Esci", destructive: true }))) return;
     nav.pop();
-    setTimeout(() => update((s) => ({ ...s, work: { ...s.work, notes: s.work.notes.filter((n) => n.id !== note.id) } })), 400);
+    setTimeout(() => void deleteNote(note, session?.user.id, update).catch(() => {}), 400);
   };
   const tool = (t: BlockType, label: string, Icon: typeof List) => (
     <button className="tap p-1.5 text-tint" onMouseDown={(e) => e.preventDefault()} onTouchStart={(e) => e.preventDefault()} onClick={() => setLine.current?.(t)} aria-label={label}><Icon size={22} /></button>
@@ -43,6 +48,7 @@ export default function NoteEditor({ route }: { route: Route }) {
     <Screen title=""
       right={
         <div className="flex items-center">
+          <button className={`tap p-2 ${note.shared ? "text-ios-teal" : "text-tint"}`} aria-label="Modifica insieme ad altri" onClick={() => setPeople(true)}><Users size={21} /></button>
           <button className="tap p-2 text-tint" aria-label="Condividi" onClick={() => share({ title: note.title, text: `${note.title}\n\n${note.body}` })}><Share size={21} /></button>
           <button className="tap p-2 text-tint" aria-label="Dettagli" onClick={() => setInfo(true)}><Info size={22} /></button>
         </div>
@@ -59,7 +65,8 @@ export default function NoteEditor({ route }: { route: Route }) {
       }
     >
       <div className="px-5 pb-10">
-        <p className="pb-2 text-center t-cap text-ios-label2">{fmt(note.updatedAt)}</p>
+        <p className="pb-2 text-center t-cap text-ios-label2">{fmt(note.updatedAt)}{note.sharedBy && ` · ${note.sharedBy}`}</p>
+        {note.shared && <div className="flex justify-center pb-2 t-cap"><NotePresence rowId={note.shared} /></div>}
         <div className="flex items-start gap-2">
           <button className="text-[1.9rem] leading-tight" aria-label="Cambia icona" onClick={() => actionSheet({ title: "Icona della nota", actions: ICONS.map((i) => ({ label: i, onPress: () => patch({ icon: i }) })) })}>{note.icon}</button>
           <textarea ref={titleRef} rows={1} className="min-w-0 flex-1 resize-none bg-transparent t-title1 font-bold outline-none [field-sizing:content]" placeholder="Titolo" value={note.title} onChange={(e) => patch({ title: e.target.value.replace(/\n/g, " ") })} aria-label="Titolo" />
@@ -73,10 +80,14 @@ export default function NoteEditor({ route }: { route: Route }) {
             {note.tags.map((t) => <span key={t} className="tag !py-0" style={tagStyle(t)}>{t}</span>)}
           </div>
         )}
-        <div className="reused note-m min-h-[55vh] t-body">
+        <div className="reused note-m min-h-[55vh] t-body" data-note-editor>
           <BlockEditor key={note.id} value={note.body} onChange={(body) => patch({ body })} focusRef={setLine} />
         </div>
       </div>
+
+      <Sheet open={people} onClose={() => setPeople(false)} title="Modifica insieme" detent="medium" right={<button className="font-semibold" onClick={() => setPeople(false)}>Fine</button>}>
+        <div className="reused px-4 py-4"><NoteSharePanel note={note} onLeft={() => { setPeople(false); nav.pop(); }} /></div>
+      </Sheet>
 
       <Sheet open={info} onClose={() => setInfo(false)} title="Dettagli nota" detent="medium" right={<button className="font-semibold" onClick={() => setInfo(false)}>Fine</button>}>
         <div className="pt-4">

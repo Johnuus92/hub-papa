@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import { CalendarDays, CheckSquare, ChevronDown, Folder, Heading, List, ListOrdered, Pin, Plus, Quote, Search, Trash2 } from "lucide-react";
+import { CalendarDays, CheckSquare, ChevronDown, Folder, Heading, List, ListOrdered, Pin, Plus, Quote, Search, Trash2, Users } from "lucide-react";
+import { deleteNote } from "@/lib/notes/shared";
+import { NotePresence, NoteSharePanel } from "./NoteShare";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { tagStyle } from "@/lib/work";
@@ -85,7 +87,7 @@ export default function NotesPage() {
                 <Link href={`/note?id=${n.id}`} className={`flex items-start gap-2 rounded-xl px-3 py-2 ${n.id === id ? "bg-surface" : "hover:bg-hover"}`}>
                   <span aria-hidden>{n.icon}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1 truncate font-medium">{n.pinned && <Pin size={12} className="text-accent" />}{n.title}</span>
+                    <span className="flex items-center gap-1 truncate font-medium">{n.pinned && <Pin size={12} className="text-accent" />}{n.title}{n.shared && <Users size={12} className="shrink-0 text-muted" aria-label="Condivisa" />}</span>
                     <span className="line-clamp-1 text-[0.82em] text-muted">{n.body.replace(/\[[ xX]\]/g, "").replace(/[#*>\-[\]]/g, "").replace(/\s+/g, " ").trim().slice(0, 80) || "Vuota"}</span>
                   </span>
                 </Link>
@@ -107,7 +109,8 @@ export default function NotesPage() {
 }
 
 function Editor({ note }: { note: NoteDoc }) {
-  const { state, update } = useHub();
+  const { state, update, session } = useHub();
+  const [sharing, setSharing] = useState(false);
   const router = useRouter();
   const [tagText, setTagText] = useState("");
   const [iconOpen, setIconOpen] = useState(false);
@@ -116,10 +119,11 @@ function Editor({ note }: { note: NoteDoc }) {
 
   const patch = (p: Partial<NoteDoc>) =>
     update((s) => ({ ...s, work: { ...s.work, notes: s.work.notes.map((n) => (n.id === note.id ? { ...n, ...p, updatedAt: Date.now() } : n)) } }));
+  const owner = !note.shared || note.sharedOwner === session?.user.id;
   const remove = () => {
-    if (!confirm(`Eliminare la nota «${note.title}»?`)) return;
-    update((s) => ({ ...s, work: { ...s.work, notes: s.work.notes.filter((n) => n.id !== note.id) } }));
-    router.push("/note");
+    const ask = !note.shared ? `Eliminare la nota «${note.title}»?` : owner ? `Eliminare la nota «${note.title}» per tutti quelli con cui è condivisa?` : `Uscire dalla nota «${note.title}»? Non la vedrai più.`;
+    if (!confirm(ask)) return;
+    void deleteNote(note, session?.user.id, update).then(() => router.push("/note"), (e: Error) => alert(`Non riuscito: ${e.message}`));
   };
   const asset = state.portfolios.assets.find((a) => a.id === note.assetId);
   const fmt = (ms: number) => new Date(ms).toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" });
@@ -148,12 +152,21 @@ function Editor({ note }: { note: NoteDoc }) {
           )}
         </div>
         <input className="min-w-0 flex-1 bg-transparent text-[2.1em] font-bold leading-tight tracking-tight outline-none" value={note.title} onChange={(e) => patch({ title: e.target.value })} aria-label="Titolo" />
+        <button className={`btn-icon ${note.shared ? "bg-primary/15 text-primary" : ""}`} onClick={() => setSharing(!sharing)} aria-label="Condividi" aria-expanded={sharing} title={note.shared ? "Condivisa" : "Condividi"} data-tour="nota-condividi"><Users size={15} /></button>
         <button className={`btn-icon ${note.pinned ? "text-accent" : ""}`} onClick={() => patch({ pinned: !note.pinned })} aria-label={note.pinned ? "Togli dai fissati" : "Fissa in alto"} title="Fissa"><Pin size={15} /></button>
         <button className="btn-icon" onClick={remove} aria-label="Elimina nota" title="Elimina"><Trash2 size={15} /></button>
       </div>
 
+      {sharing && (
+        <div className="rounded-xl border border-line p-3">
+          <NoteSharePanel note={note} onLeft={() => router.push("/note")} />
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.85em] text-muted">
-        <span>Modificata {fmt(note.updatedAt)}</span>
+        <span>Modificata {fmt(note.updatedAt)}{note.sharedBy && ` da ${note.sharedBy}`}</span>
+        {note.shared && <span className="flex items-center gap-1"><Users size={13} /> Condivisa</span>}
+        {note.shared && <NotePresence rowId={note.shared} />}
         {note.folder && <span className="flex items-center gap-1"><Folder size={13} /> {note.folder}</span>}
         {note.date && <span className="flex items-center gap-1"><CalendarDays size={13} /> {new Date(note.date + "T12:00").toLocaleDateString("it-IT", { day: "numeric", month: "short" })}</span>}
         {asset && <Link href="/portafogli" className="text-primary hover:underline">📈 {asset.name}</Link>}
@@ -210,7 +223,7 @@ function Editor({ note }: { note: NoteDoc }) {
         <span className="ml-auto hidden text-[0.8em] sm:inline">Invio continua l&apos;elenco · Tab rientra · Invio su riga vuota esce</span>
       </div>
 
-      <div className="min-h-[50vh] flex-1 cursor-text pb-10">
+      <div className="min-h-[50vh] flex-1 cursor-text pb-10" data-note-editor>
         <BlockEditor key={note.id} value={note.body} onChange={(body) => patch({ body })} focusRef={setLine} />
       </div>
     </article>

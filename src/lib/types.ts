@@ -77,6 +77,12 @@ export interface NoteDoc {
   pinned: boolean;
   createdAt: number;
   updatedAt: number;
+  /** nota condivisa con altri utenti: id della riga in hub_notes (testo, titolo, icona ed etichette vivono lì) */
+  shared?: string | null;
+  sharedOwner?: string;
+  sharedMembers?: string[];
+  /** chi l'ha modificata per ultimo (nome), se non sei tu */
+  sharedBy?: string;
 }
 
 export interface Workspace {
