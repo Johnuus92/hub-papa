@@ -1,7 +1,6 @@
 "use client";
 
 import { useHub } from "@/lib/store";
-import MediaWatcher from "@/components/MediaWatcher";
 import DeadlineWatcher from "@/components/notifications/DeadlineWatcher";
 import ChatWatcher from "@/components/chat/ChatWatcher";
 import SportWatcher from "@/components/sport/SportWatcher";
@@ -19,13 +18,13 @@ import { TimerEngine } from "@/components/timer/TimerOverlay";
 /**
  * Lavori in sottofondo: sono gli stessi dell'app web (nessuna interfaccia), così avvisi,
  * sincronizzazioni con Google e iCloud, partite, pacchi e chat funzionano uguali anche sul telefono.
+ * I nuovi video e podcast invece li controlla il server delle notifiche push (rispetta le spunte).
  */
 export default function Watchers() {
   const { state, authStatus } = useHub();
   const on = authStatus === "connesso";
   return (
     <>
-      <MediaWatcher />
       <DeadlineWatcher />
       <ChatWatcher />
       <SportWatcher />

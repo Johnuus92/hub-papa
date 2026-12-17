@@ -19,10 +19,12 @@ import Banner from "@m/system/Banner";
 import Welcome from "@m/system/Welcome";
 import { useBadges } from "@m/system/badges";
 import { useForegroundRefresh } from "@m/system/foreground";
-import { registerSW } from "@m/system/push";
+import { registerSW, silenceLocalNotifications } from "@m/system/push";
 
 const FONT = { normale: "17px", grande: "19px", "molto-grande": "21px" } as const;
 const ALL_ITEMS = NAV.flatMap((g) => g.items);
+
+silenceLocalNotifications();
 
 export default function MobileApp() {
   return (

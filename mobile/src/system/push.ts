@@ -16,6 +16,32 @@ export const isStandalone = () =>
 const hasPush = () => typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const isIos = () => typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent);
 
+/**
+ * Sull'iPhone le notifiche di sistema arrivano solo dal server push, che rispetta le spunte di
+ * Impostazioni › Notifiche. I controlli interni riusati dal sito (video, scadenze, partite…) mostrano
+ * solo l'avviso dentro l'app: la loro notifica di sistema viene zittita, così niente doppioni
+ * e niente avvisi di categorie spente.
+ */
+export function silenceLocalNotifications() {
+  if (typeof window === "undefined" || !("Notification" in window)) return;
+  const Real = window.Notification;
+  if ((Real as unknown as { hubSilent?: boolean }).hubSilent) return;
+  class Silent {
+    static hubSilent = true;
+    static get permission() {
+      return Real.permission;
+    }
+    static requestPermission(...a: Parameters<typeof Notification.requestPermission>) {
+      return Real.requestPermission(...a);
+    }
+    onclick: ((this: Notification, ev: Event) => unknown) | null = null;
+    close() {}
+    addEventListener() {}
+    removeEventListener() {}
+  }
+  window.Notification = Silent as unknown as typeof Notification;
+}
+
 /** Registra il service worker (all'avvio dell'app): serve per ricevere le notifiche. */
 export function registerSW() {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
