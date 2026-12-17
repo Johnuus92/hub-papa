@@ -127,7 +127,7 @@ export const TIPS: Tip[] = [
 
   // ——— Video ———
   t("video", "iscrizioni", dt("yt-import"), "Le tue iscrizioni YouTube", "Collega YouTube e importo da solo i canali a cui sei iscritto. Ogni giorno aggiungo quelli nuovi."),
-  t("video", "aggiungi", '[aria-label="Canale YouTube"]', "Aggiungi un canale", "Incolla l'indirizzo di un canale o scrivi @nome. I video si guardano nel lettore in basso, che resta aperto anche cambiando pagina."),
+  t("video", "cerca", dt("yt-cerca"), "Cerca su YouTube", "Novità: scrivi cosa cerchi e trovi video e canali. Premi «Segui» su un canale per vedere sempre i suoi video qui. I video si guardano nel lettore in basso.", "2026-12-17"),
 
   // ——— Audio (podcast, audiolibri, Spotify) ———
   t("ascolta", "schede", 'main [role="tablist"]', "Podcast, audiolibri, Spotify", "Scegli cosa ascoltare. Gli audiolibri sono gratuiti e ricordo io dove eri arrivato."),

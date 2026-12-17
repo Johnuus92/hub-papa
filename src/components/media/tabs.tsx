@@ -8,7 +8,8 @@ import { parseSpotifyUrl, usePlayer } from "@/lib/player";
 import type { ChannelInfo, PodcastResult } from "@/lib/feed-types";
 import { isNew, useMedia } from "./useMedia";
 import YouTubeImport from "./YouTubeImport";
-import { TriangleAlert, X } from "lucide-react";
+import YouTubeSearch, { searchUrl, type SearchKind, type SearchOrder, type SearchResult } from "./YouTubeSearch";
+import { Search, TriangleAlert, X } from "lucide-react";
 
 export function askNotifications() {
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
@@ -36,13 +37,39 @@ export function YouTubeTab({ media, since }: { media: ReturnType<typeof useMedia
   const [msg, setMsg] = useState("");
   const [filter, setFilter] = useState("tutti");
 
+  // ricerca: parole → video e canali; link, @nome o id del canale → lo aggiunge direttamente
+  const [sq, setSq] = useState(""); // ricerca mostrata
+  const [kind, setKind] = useState<SearchKind>("tutto");
+  const [order, setOrder] = useState<SearchOrder>("relevance");
+  const [result, setResult] = useState<SearchResult | null>(null);
+  const [sErr, setSErr] = useState("");
+  const [sBusy, setSBusy] = useState(false);
+  const isChannelRef = (x: string) => /youtube\.com|youtu\.be/i.test(x) || /^@[\w.-]+$/.test(x) || /^UC[\w-]{22}$/.test(x);
+
+  async function search(text: string, k: SearchKind, o: SearchOrder, page = "") {
+    setSq(text);
+    setSBusy(true);
+    setSErr("");
+    if (!page) setResult(null);
+    try {
+      const r = await getJson<SearchResult>(searchUrl(text, k, o, page));
+      setResult((prev) => (page && prev ? { videos: [...prev.videos, ...r.videos.filter((v) => !prev.videos.some((x) => x.id === v.id))], channels: [...prev.channels, ...r.channels.filter((c) => !prev.channels.some((x) => x.channelId === c.channelId))], next: r.next } : r));
+    } catch (err) {
+      setSErr((err as Error).message);
+    } finally {
+      setSBusy(false);
+    }
+  }
+
   async function add(e: FormEvent) {
     e.preventDefault();
-    if (!q.trim()) return;
+    const text = q.trim();
+    if (!text) return;
+    if (!isChannelRef(text)) return void search(text, kind, order);
     setBusy(true);
     setMsg("");
     try {
-      const c = await getJson<ChannelInfo>(`/api/youtube/resolve?q=${encodeURIComponent(q.trim())}`);
+      const c = await getJson<ChannelInfo>(`/api/youtube/resolve?q=${encodeURIComponent(text)}`);
       if (state.media.channels.some((x) => x.channelId === c.channelId)) setMsg("Questo canale c'è già.");
       else {
         update((s) => ({ ...s, media: { ...s.media, channels: [...s.media.channels, { id: newId(), ...c }] } }));
@@ -70,9 +97,12 @@ export function YouTubeTab({ media, since }: { media: ReturnType<typeof useMedia
   return (
     <>
       <section className="card flex flex-col gap-3">
-        <form onSubmit={add} className="flex flex-wrap gap-2">
-          <input className="input min-w-64 flex-1" placeholder="Link del canale o @nome, es. youtube.com/@nomecanale" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Canale YouTube" />
-          <button className="btn btn-primary" disabled={busy}>{busy ? "Cerco…" : "Aggiungi canale"}</button>
+        <form onSubmit={add} className="flex flex-wrap gap-2" role="search" data-tour="yt-cerca">
+          <div className="relative min-w-0 flex-1 basis-64">
+            <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+            <input className="input w-full pl-9" type="search" enterKeyHint="search" placeholder="Cerca video o canali, oppure incolla il link di un canale" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca su YouTube" />
+          </div>
+          <button className="btn btn-primary" disabled={busy || sBusy}>{busy || sBusy ? "Cerco…" : "Cerca"}</button>
         </form>
         {msg && <p role="status">{msg}</p>}
         <YouTubeImport />
@@ -101,8 +131,23 @@ export function YouTubeTab({ media, since }: { media: ReturnType<typeof useMedia
         )}
       </section>
 
+      {sq && (
+        <YouTubeSearch
+          q={sq}
+          kind={kind}
+          order={order}
+          result={result}
+          busy={sBusy}
+          error={sErr}
+          onKind={(k) => (setKind(k), void search(sq, k, order))}
+          onOrder={(o) => (setOrder(o), void search(sq, kind, o))}
+          onMore={() => result?.next && void search(sq, kind, order, result.next)}
+          onClose={() => (setSq(""), setResult(null), setSErr(""))}
+        />
+      )}
+
       {state.media.channels.length === 0 ? (
-        <p className="text-muted">Aggiungi i canali che segui: qui vedrai i loro ultimi video, con i nuovi evidenziati.</p>
+        <p className="text-muted">Cerca un canale qui sopra e premi «Segui»: qui vedrai i suoi ultimi video, con i nuovi evidenziati.</p>
       ) : (
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
           {videos.map((v) => (
