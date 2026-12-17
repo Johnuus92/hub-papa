@@ -23,6 +23,7 @@ import { useNav } from "@m/nav/Navigator";
 import { TABS_EVENT } from "@m/MobileApp";
 import { SECTION_COLOR } from "@m/screens/More";
 import { GROUPS } from "./Settings";
+import PushSettings from "./PushSettings";
 import { useState } from "react";
 
 const label = (href: string) => (href === "/" ? "Oggi" : HIDEABLE.find((i) => i.href === href)?.label ?? href);
@@ -49,6 +50,8 @@ function Body({ id }: { id: string }) {
     </>
   );
   switch (id) {
+    case "notifiche":
+      return <PushSettings />;
     case "profilo":
       return (
         <>

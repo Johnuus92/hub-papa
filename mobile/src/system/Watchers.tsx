@@ -8,6 +8,7 @@ import SportWatcher from "@/components/sport/SportWatcher";
 import ParcelWatcher from "@/components/parcels/ParcelWatcher";
 import SharedWatcher from "@/components/people/SharedWatcher";
 import ChessWatcher from "@/components/chess/ChessWatcher";
+import ShoppingWatcher from "@/components/shopping/ShoppingWatcher";
 import GoogleCalendarSync from "@/components/calendar/GoogleCalendarSync";
 import GoogleTasksSync from "@/components/calendar/GoogleTasksSync";
 import ICloudCalendarSync from "@/components/calendar/ICloudCalendarSync";
@@ -31,6 +32,7 @@ export default function Watchers() {
       {on && <ParcelWatcher />}
       <SharedWatcher />
       <ChessWatcher />
+      {on && <ShoppingWatcher />}
       {on && <GoogleCalendarSync />}
       {on && <GoogleTasksSync />}
       {on && <ICloudCalendarSync />}

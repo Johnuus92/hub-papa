@@ -19,6 +19,7 @@ import Banner from "@m/system/Banner";
 import Welcome from "@m/system/Welcome";
 import { useBadges } from "@m/system/badges";
 import { useForegroundRefresh } from "@m/system/foreground";
+import { registerSW } from "@m/system/push";
 
 const FONT = { normale: "17px", grande: "19px", "molto-grande": "21px" } as const;
 const ALL_ITEMS = NAV.flatMap((g) => g.items);
@@ -59,6 +60,8 @@ function Root() {
   }, [state.settings.theme, state.settings.fontScale]);
 
   useForegroundRefresh();
+  // service worker: serve alle notifiche push (anche ad app chiusa)
+  useEffect(() => registerSW(), []);
 
   if (authStatus === "verifica") return <Splash />;
   if (authStatus === "ospite") return <Login />;

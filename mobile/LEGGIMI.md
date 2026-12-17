@@ -27,6 +27,15 @@ barra delle schede in basso, titoli grandi, ritorno indietro trascinando dal bor
 
 I collegamenti a Gmail, Google Calendar, Drive e iCloud si fanno dal sito sul computer: valgono subito anche sul telefono.
 
+## Notifiche push (anche ad app chiusa)
+Web Push standard (iOS 16.4+, solo con l'app aperta dalla schermata Home), gratis e senza librerie: cifratura e VAPID in `src/server/webpush.ts`.
+- Database: `supabase/push.sql` (tabelle `push_config`, `push_subs`, `push_sent`, funzioni `push_*`). Già applicato.
+- Ogni minuto pg_cron chiama `POST /api/push/tick` di questa app con un segreto che resta nel database (`push_config.secret`): la funzione `push_tick` restituisce iscrizioni e dati solo con quel segreto. Nessuna variabile d'ambiente in più.
+- Cosa avvisare: `src/server/push-plan.ts` (agenda, partite, chat, scacchi, spesa) e `src/server/push-sources.ts` (tabellone ESPN, feed YouTube/podcast ogni 20 minuti).
+- Le chiavi VAPID le crea il primo giro e restano in `push_config`.
+- Acceso/spento: `update push_config set enabled = true|false`. La prova dall'app (`push_test`) funziona anche da spento.
+- Categorie da spuntare: `src/system/push-cats.ts`; schermata Impostazioni › Notifiche (`screens/settings/PushSettings.tsx`).
+
 ## Provarla in locale
 
 ```
