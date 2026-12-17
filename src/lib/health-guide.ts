@@ -52,7 +52,7 @@ export const APPLE_BUILD_STEPS = [
   "Apri Comandi › «+» (nuovo comando) e chiamalo esattamente «Hub Salute» (l'hub lo lancia con questo nome).",
   "Aggiungi l'azione «Testo» e scrivici CODICE. Sotto aggiungi «Imposta variabile» con nome Codice.",
   "Aggiungi «Trova campioni di Salute»: Tipo = Passi, «Data di inizio» è negli ultimi 7 giorni, Raggruppa per = Giorno. Sotto aggiungi «Aggiungi a variabile» con nome Campioni.",
-  "Ripeti il passo 3 per ognuno di questi tipi (tieni premuta la coppia di azioni › Duplica, poi cambia il Tipo): {TIPI}. Per «Frequenza cardiaca» scegli Raggruppa per = Ora; per gli altri senza indicazione lascia «Nessuno».",
+  "Ripeti il passo 3 per ognuno di questi tipi (tieni premuta la coppia di azioni › Duplica, poi cambia il Tipo): {TIPI}. Attenzione: nel blocco copiato tocca «Campioni» accanto a «Trova campioni» e scegli «Cancella», così cerca in Salute e non nella variabile. Raggruppa per = Giorno solo per i tipi «(per giorno)»; negli altri togli Raggruppa per (tocca il valore › Cancella), altrimenti l'iPhone somma le misure (es. battito 290).",
   "Aggiungi «Ripeti con ogni elemento» in Campioni. Dentro, aggiungi «Testo» e componi: Elemento della ripetizione › Tipo, poi |, Data di inizio, |, Data di fine, |, Valore, |, Unità. Per le due date tocca la variabile › Formato data › ISO 8601 e attiva «Includi ora».",
   "Dopo «Fine ripetizione» aggiungi «Combina testo» (Risultati della ripetizione) con «A capo».",
   "Aggiungi «Ottieni contenuti dell'URL»: URL {URL}, Metodo POST, Intestazioni › aggiungi X-Hub-Codice = variabile Codice, Corpo della richiesta = File › Testo combinato.",
