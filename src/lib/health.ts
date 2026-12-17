@@ -224,9 +224,14 @@ const APPLE_TYPES: Record<string, string> = {
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Numero scritto all'italiana o all'inglese («1.234,5», «1,234.5», «7,5»). */
-export function parseNum(raw: string): number | null {
+export function parseNum(raw: string, decimal?: "." | ","): number | null {
   let s = raw.replace(/[^\d.,-]/g, "");
   if (!s) return null;
+  if (decimal) {
+    s = decimal === "." ? s.replace(/,/g, "") : s.replace(/\./g, "").replace(",", ".");
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  }
   if (s.includes(",") && s.includes(".")) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
   else if (s.includes(",")) s = /,\d{3}$/.test(s) && !/^-?0,/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
   else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
@@ -272,6 +277,7 @@ export interface IngestReport {
   lines: number;
   rows: number;
   unknown: string[];
+  outOfRange?: string[]; // tipi con valori impossibili (di solito «Raggruppa per» da togliere)
   types: string[];
 }
 
@@ -286,6 +292,8 @@ export function parseAppleLines(text: string, tz = "Europe/Rome"): { rows: Inges
   const acc = new Map<string, number[]>(); // metric|day → valori
   const sleep = new Map<string, Record<string, number>>(); // giorno → secondi per stato
   const bp: IngestRow[] = [];
+  const outOfRange = new Set<string>();
+  const decimal = guessDecimal(lines);
   for (const line of lines.slice(0, 20000)) {
     const [type = "", start = "", end = "", rawValue = "", unit = ""] = line.split("|").map((p) => p.trim());
     const metric = APPLE_TYPES[norm(type)];
@@ -306,9 +314,16 @@ export function parseAppleLines(text: string, tz = "Europe/Rome"): { rows: Inges
       sleep.set(day, d);
       continue;
     }
-    const n = parseNum(rawValue);
+    const n = parseNum(rawValue, decimal);
     if (n == null) continue;
     const v = toBase(metric, n, unit);
+    // «Fill missing» di Comandi manda 0 nei giorni senza misure; fuori scala = raggruppamento sbagliato (somma)
+    if (v === 0 && METRIC[metric]?.agg !== "sum") continue;
+    const lim = LIMITS[metric];
+    if (lim && (v < lim[0] || v > lim[1])) {
+      outOfRange.add(type.slice(0, 60));
+      continue;
+    }
     const day = dayOf(s, tz);
     if (metric === "bp_sys" || metric === "bp_dia") bp.push({ metric, day, k: new Date(s).toISOString(), value: v, at: new Date(s).toISOString() });
     const key = `${metric}|${day}`;
@@ -348,7 +363,31 @@ export function parseAppleLines(text: string, tz = "Europe/Rome"): { rows: Inges
   }
   // le singole misurazioni della pressione restano anche come elenco (k = ora della misura)
   for (const r of bp) rows.push({ ...r, metric: r.metric === "bp_sys" ? "bp_sys_read" : "bp_dia_read" });
-  return { rows, report: { lines: lines.length, rows: rows.length, unknown: [...unknown].slice(0, 20), types: [...types].slice(0, 40) } };
+  return { rows, report: { lines: lines.length, rows: rows.length, unknown: [...unknown].slice(0, 20), types: [...types].slice(0, 40), ...(outOfRange.size ? { outOfRange: [...outOfRange].slice(0, 20) } : {}) } };
+}
+
+/** Valori plausibili (unità base): fuori da qui è quasi sempre un «Raggruppa per» che somma invece di fare la media. */
+const LIMITS: Record<string, [number, number]> = {
+  hr: [20, 250], resting_hr: [25, 150], walking_hr: [30, 220], hrv: [1, 300], spo2: [50, 100], resp_rate: [4, 60],
+  vo2max: [5, 100], body_temp: [30, 45], skin_temp: [25, 45], weight: [2, 400], bmi: [8, 80], body_fat: [1, 80],
+  bp_sys: [50, 260], bp_dia: [25, 180], active_kcal: [0, 15000], rest_kcal: [0, 10000], exercise_min: [0, 1440],
+};
+
+/**
+ * Il Comando scrive i numeri nel formato della lingua dell'iPhone: «1,234.5» in inglese, «1.234,5» in italiano.
+ * Guardando tutte le righe insieme si capisce quale dei due (es. «153.054» in inglese è 153 e non 153 mila).
+ */
+function guessDecimal(lines: string[]): "." | "," | undefined {
+  let dot = 0;
+  let comma = 0;
+  for (const line of lines.slice(0, 5000)) {
+    const v = (line.split("|")[3] ?? "").replace(/[^\d.,-]/g, "");
+    if (/\.\d{1,2}$|\.\d{4,}$|,\d{3}\./.test(v)) dot++;
+    else if (/,\d{1,2}$|,\d{4,}$|\.\d{3},/.test(v)) comma++;
+  }
+  if (dot > comma) return ".";
+  if (comma > dot) return ",";
+  return undefined;
 }
 
 /** Tipi di Apple Salute che il Comando Rapido deve leggere (guida e istruzioni nella pagina). */
@@ -359,7 +398,7 @@ export const APPLE_SHORTCUT_TYPES = [
   { it: "Energia a riposo", group: "Giorno" },
   { it: "Minuti di esercizio", group: "Giorno" },
   { it: "Piani saliti", group: "Giorno" },
-  { it: "Frequenza cardiaca", group: "Ora" },
+  { it: "Frequenza cardiaca", group: "—" },
   { it: "Frequenza cardiaca a riposo", group: "—" },
   { it: "Variabilità della frequenza cardiaca", group: "—" },
   { it: "Frequenza cardiaca media camminando", group: "—" },

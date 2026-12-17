@@ -40,6 +40,7 @@ export async function POST(req: Request) {
   const { data, error } = await sb.rpc("health_ingest", { p_code: code, p_source: source, p_rows: rows.slice(0, 3000), p_report: report });
   if (error) return Response.json({ error: error.message.includes("Codice") ? "Codice non valido: copialo di nuovo dalla pagina Salute dell'hub" : error.message }, { status: error.message.includes("Codice") ? 401 : 400 });
   const unknown = "unknown" in report && Array.isArray(report.unknown) && report.unknown.length ? ` Tipi non riconosciuti: ${report.unknown.join(", ")}.` : "";
+  const odd = "outOfRange" in report && Array.isArray(report.outOfRange) && report.outOfRange.length ? ` Valori impossibili scartati (togli «Group By» in questi blocchi): ${report.outOfRange.join(", ")}.` : "";
   // il Comando Rapido mostra questa frase come notifica
-  return new Response(`Hub: ${data ?? 0} valori di salute aggiornati.${unknown}`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  return new Response(`Hub: ${data ?? 0} valori di salute aggiornati.${unknown}${odd}`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }
