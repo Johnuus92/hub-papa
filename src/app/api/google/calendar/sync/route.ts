@@ -61,7 +61,8 @@ export async function POST(req: Request) {
     const tasks: (() => Promise<void>)[] = [];
 
     for (const [id, i] of wanted) {
-      const sig = `${i.title}|${i.date}|${i.time}|${i.description}|${i.endDate ?? ""}|${i.endTime ?? ""}|${i.location ?? ""}`;
+      // "v2": da qui in poi ogni evento porta anche la sua chiave dell'hub, per riportare nell'hub il colore scelto su Google
+      const sig = `v2|${i.title}|${i.date}|${i.time}|${i.description}|${i.endDate ?? ""}|${i.endTime ?? ""}|${i.location ?? ""}`;
       if (existing.get(id) === sig) continue;
       const okDate = (d?: string) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= i.date ? d : null);
       const okTime = (t?: string) => (t && /^\d{2}:\d{2}$/.test(t) ? t : null);
@@ -80,15 +81,16 @@ export async function POST(req: Request) {
             n.setUTCDate(n.getUTCDate() + 1);
             return { start: { date: i.date }, end: { date: n.toISOString().slice(0, 10) } };
           })();
-      const body = JSON.stringify({ id, summary: i.title, description: i.description, location: i.location?.slice(0, 500), ...when, extendedProperties: { private: { sig } }, reminders: { useDefault: true } });
+      const body = JSON.stringify({ id, summary: i.title, description: i.description, location: i.location?.slice(0, 500), ...when, extendedProperties: { private: { sig, key: i.key.slice(0, 200) } }, reminders: { useDefault: true } });
       if (existing.has(id)) {
-        tasks.push(async () => { await gapi(u, `${base}/${id}`, { method: "PUT", body }); updated++; });
+        // PATCH e non PUT: il colore scelto su Google per l'evento resta com'è
+        tasks.push(async () => { await gapi(u, `${base}/${id}`, { method: "PATCH", body }); updated++; });
       } else {
         tasks.push(async () => {
           try {
             await gapi(u, base, { method: "POST", body });
           } catch (e) {
-            if ((e as { status?: number }).status === 409) await gapi(u, `${base}/${id}`, { method: "PUT", body });
+            if ((e as { status?: number }).status === 409) await gapi(u, `${base}/${id}`, { method: "PATCH", body });
             else throw e;
           }
           created++;
@@ -106,6 +108,37 @@ export async function POST(req: Request) {
           }
           removed++;
         });
+    }
+
+    // vecchi calendari «Hub personale» rimasti indietro (per esempio dopo aver ricollegato Google):
+    // le copie fatte dall'hub (partite comprese) si tolgono, gli eventi aggiunti a mano restano
+    try {
+      const cl = await gapi<{ items: { id: string; summary?: string; accessRole?: string }[] }>(u, `${C}/users/me/calendarList?minAccessRole=owner`);
+      for (const c of cl.items) {
+        if (c.id === calId || c.summary !== "Hub personale") continue;
+        const ob = `${C}/calendars/${encodeURIComponent(c.id)}/events`;
+        let pt = "";
+        do {
+          const r = await gapi<{ items: { id: string; extendedProperties?: { private?: { sig?: string } } }[]; nextPageToken?: string }>(
+            u,
+            `${ob}?${new URLSearchParams({ maxResults: "2500", ...(pt ? { pageToken: pt } : {}) })}`,
+          );
+          for (const e of r.items)
+            if (e.id.startsWith("hub") && e.extendedProperties?.private?.sig != null)
+              tasks.push(async () => {
+                try {
+                  await gapi(u, `${ob}/${e.id}`, { method: "DELETE" });
+                } catch (err) {
+                  const st = (err as { status?: number }).status;
+                  if (st !== 404 && st !== 410) throw err;
+                }
+                removed++;
+              });
+          pt = r.nextPageToken ?? "";
+        } while (pt);
+      }
+    } catch {
+      // l'elenco dei calendari non è indispensabile: la sincronizzazione va avanti lo stesso
     }
 
     // poche richieste alla volta per rispettare i limiti di Google

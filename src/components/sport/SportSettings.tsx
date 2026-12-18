@@ -164,7 +164,7 @@ export default function SportSettings({
             checked={sport.inCalendar}
             onChange={(e) => set({ inCalendar: e.target.checked })}
           />
-          Mostra le partite nel calendario (anche su Google e iCloud)
+          Mostra le partite nel calendario dell’hub (non vengono copiate su Google né su iCloud)
         </label>
         <label className="flex items-start gap-2">
           <input
