@@ -15,6 +15,7 @@ import { ensurePresets } from "./scadenze-italia";
 import { migrateWork } from "./work";
 import { MODULES } from "@/modules/registry";
 import { supabase } from "./supabase";
+import { mergeStates, same } from "./sync-merge";
 import type { HubState } from "./types";
 
 const STORAGE_KEY = "hub-papa:stato";
@@ -84,6 +85,7 @@ interface HubContextValue {
 const HubContext = createContext<HubContextValue | null>(null);
 
 const userKey = (uid: string) => `${STORAGE_KEY}:${uid}`;
+const baseKey = (uid: string) => `${STORAGE_KEY}:${uid}:server`;
 
 function readLocal(key: string): Partial<HubState> | null {
   try {
@@ -125,6 +127,21 @@ export function HubProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  // Ultima copia letta dal server (o salvata): serve a capire cosa è cambiato qui e cosa altrove
+  const baseRef = useRef<HubState | null>(null);
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+  const setBase = useCallback((b: HubState, id: string) => {
+    baseRef.current = b;
+    try {
+      localStorage.setItem(baseKey(id), JSON.stringify(b));
+    } catch {
+      /* spazio esaurito o modalità privata */
+    }
+  }, []);
+
   // Cambio utente: carica i suoi dati (copia locale subito, poi quella sul server)
   useEffect(() => {
     if (!supabase) return;
@@ -132,10 +149,13 @@ export function HubProvider({ children }: { children: ReactNode }) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reazione al cambio di utente (sistema esterno)
       setLoadedFor(null);
       setState(DEFAULT_STATE);
+      baseRef.current = null;
       return;
     }
     let cancelled = false;
     const cached = readLocal(userKey(uid));
+    const cachedBase = readLocal(baseKey(uid));
+    baseRef.current = cachedBase ? normalize(cachedBase) : null;
     if (cached) {
       setState(normalize(cached));
       setLoadedFor(uid);
@@ -153,7 +173,10 @@ export function HubProvider({ children }: { children: ReactNode }) {
       }
       if (data?.state) {
         const remote = normalize(data.state as HubState);
-        setState((local) => (cached && (local.updatedAt ?? 0) > (remote.updatedAt ?? 0) ? local : remote));
+        const base = baseRef.current ?? remote;
+        setBase(remote, uid);
+        // modifiche fatte qui e non ancora salvate: si uniscono a quelle arrivate dagli altri dispositivi
+        setState((local) => (cached && !same(local, base) ? mergeStates(base, local, remote) : remote));
       } else if (!cached) {
         // Primo accesso: se in questo browser c'erano dati usati senza account, li porta nel nuovo account
         const anon = readLocal(STORAGE_KEY);
@@ -167,9 +190,67 @@ export function HubProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [uid]);
+  }, [uid, setBase]);
 
   const ready = supabase ? !!uid && loadedFor === uid : loadedFor === "locale";
+
+  /** Porta qui le modifiche fatte su un altro dispositivo, senza perdere quelle fatte qui. */
+  const pullRemote = useCallback(
+    async (given?: HubState): Promise<boolean> => {
+      const client = supabase;
+      if (!client || !uid) return false;
+      let raw = given;
+      if (!raw) {
+        const { data, error } = await client.from("hub_state").select("state").eq("user_id", uid).maybeSingle();
+        if (error || !data?.state) return false;
+        raw = data.state as HubState;
+      }
+      const base = baseRef.current;
+      const remote = normalize(raw);
+      // niente di nuovo (si confronta il contenuto: gli orologi dei dispositivi possono non coincidere)
+      if (base && ((raw.updatedAt ?? 0) === (base.updatedAt ?? 0) || same(remote, base))) return false;
+      const local = stateRef.current;
+      const merged = !base || same(local, base) ? remote : mergeStates(base, local, remote);
+      setBase(remote, uid);
+      stateRef.current = merged;
+      setState(merged);
+      return true;
+    },
+    [uid, setBase],
+  );
+
+  // Aggiornamenti dal vivo: quando un altro dispositivo salva, qui arriva subito la novità.
+  // Sul telefono la connessione si ferma con l'app in secondo piano: al ritorno si rilegge.
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !uid || !ready) return;
+    let last = 0;
+    const check = () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 3000) return;
+      last = Date.now();
+      void pullRemote();
+    };
+    const ch = client
+      .channel(`stato-${uid}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "hub_state", filter: `user_id=eq.${uid}` }, (p) => {
+        const st = (p.new as { state?: HubState } | null)?.state;
+        void pullRemote(st && typeof st === "object" ? st : undefined);
+      })
+      .subscribe();
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    window.addEventListener("pageshow", check);
+    window.addEventListener("online", check);
+    const t = setInterval(check, 60_000);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("pageshow", check);
+      window.removeEventListener("online", check);
+      void client.removeChannel(ch);
+    };
+  }, [uid, ready, pullRemote]);
 
   // Salvataggio: copia nel browser + Supabase per l'utente connesso
   useEffect(() => {
@@ -181,17 +262,30 @@ export function HubProvider({ children }: { children: ReactNode }) {
     }
     const client = supabase;
     if (!client || !uid) return;
+    if (baseRef.current && same(state, baseRef.current)) return; // è la copia del server: niente da salvare
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(async () => {
       setSyncStatus("salvataggio");
+      // prima di scrivere si guarda se un altro dispositivo ha salvato nel frattempo, per non cancellarne le modifiche
+      const { data: cur } = await client.from("hub_state").select("updated_at").eq("user_id", uid).maybeSingle();
+      const base = baseRef.current;
+      if (cur && base && new Date(cur.updated_at as string).getTime() !== (base.updatedAt ?? 0)) {
+        if ((await pullRemote()) && !same(stateRef.current, baseRef.current)) {
+          // lo stato unito verrà salvato dal prossimo giro di questo effetto
+          setSyncStatus("sincronizzato");
+          return;
+        }
+      }
+      const toSave = stateRef.current;
       const { error } = await client.from("hub_state").upsert({
         user_id: uid,
-        state,
-        updated_at: new Date(state.updatedAt).toISOString(),
+        state: toSave,
+        updated_at: new Date(toSave.updatedAt).toISOString(),
       });
+      if (!error) setBase(toSave, uid);
       setSyncStatus(error ? "errore" : "sincronizzato");
     }, 1200);
-  }, [state, ready, uid]);
+  }, [state, ready, uid, pullRemote, setBase]);
 
   const update = useCallback((fn: (s: HubState) => HubState) => {
     setState((prev) => ({ ...fn(prev), updatedAt: Date.now() }));

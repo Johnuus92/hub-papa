@@ -24,6 +24,13 @@ create policy "Ognuno aggiorna il proprio stato"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+-- Aggiornamenti dal vivo tra sito e iPhone: chi ha l'hub aperto riceve subito le modifiche fatte altrove
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'hub_state') then
+    alter publication supabase_realtime add table public.hub_state;
+  end if;
+end $$;
+
 -- Calendario in abbonamento (.ics): restituisce lo stato dell'utente che possiede il token segreto.
 -- Usata dal server per generare il calendario da aggiungere a Google Calendar o Apple Calendario.
 create or replace function public.hub_calendar(p_token text)

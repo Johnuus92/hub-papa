@@ -18,7 +18,6 @@ import MiniPlayer from "@m/system/MiniPlayer";
 import Banner from "@m/system/Banner";
 import Welcome from "@m/system/Welcome";
 import { useBadges } from "@m/system/badges";
-import { useForegroundRefresh } from "@m/system/foreground";
 import { registerSW, silenceLocalNotifications } from "@m/system/push";
 
 const FONT = { normale: "17px", grande: "19px", "molto-grande": "21px" } as const;
@@ -61,7 +60,6 @@ function Root() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", state.settings.theme === "scuro" ? "#000000" : "#f2f2f7");
   }, [state.settings.theme, state.settings.fontScale]);
 
-  useForegroundRefresh();
   // service worker: serve alle notifiche push (anche ad app chiusa)
   useEffect(() => registerSW(), []);
 
