@@ -15,15 +15,17 @@ export default function ChatWatcher() {
   const { state, ready, session } = useHub();
   const pathname = usePathname();
   const router = useRouter();
+  const manual = state.settings.presence ?? "auto";
   const mute = state.settings.chatSound === false;
-  const ctx = useRef({ pathname, mute });
+  const dnd = manual === "dnd";
+  const ctx = useRef({ pathname, mute, dnd });
   useEffect(() => {
-    ctx.current = { pathname, mute };
-  }, [pathname, mute]);
+    ctx.current = { pathname, mute, dnd };
+  }, [pathname, mute, dnd]);
   const uid = session?.user.id;
   const name = displayName(state, session?.user.user_metadata);
   const avatar = state.settings.avatar || ((session?.user.user_metadata?.avatar_url as string | undefined) ?? null);
-  usePresenceHost(ready ? uid : undefined);
+  usePresenceHost(ready ? uid : undefined, manual);
 
   useEffect(() => {
     if (!supabase || !uid || !ready) return;
@@ -70,6 +72,7 @@ export default function ChatWatcher() {
         if (!onChat) unreadStore.add(m.room); // la pagina Chat gestisce da sé i non letti
         // con la chat aperta e in primo piano il messaggio si vede già: niente avviso
         if (onChat && document.visibilityState === "visible" && document.hasFocus()) return;
+        if (ctx.current.dnd) return; // «Non disturbare»: restano solo i non letti, niente avvisi né suoni
         const href = `/chat?stanza=${encodeURIComponent(m.room)}`;
         const text = m.body.length > 120 ? `${m.body.slice(0, 117)}…` : m.body;
         alertUser({

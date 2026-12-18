@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MessageCircle, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { Check, MessageCircle, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { newId } from "@/lib/defaults";
 import { dmRoom, GROUP_ROOM, useUnread, waLink, type Profile } from "@/lib/chat";
 import type { WaContact } from "@/lib/types";
-import { statusText, usePresence } from "@/lib/presence";
+import { MANUAL_CHOICES, STATUS_LABEL, statusOf, statusText, usePresence, type Manual, type Status } from "@/lib/presence";
+import StatusDot from "@/components/people/StatusDot";
 import Screen from "@m/ui/Screen";
 import Sheet from "@m/ui/Sheet";
 import { BarButton, Empty, Row, Section } from "@m/ui/kit";
@@ -15,12 +16,12 @@ import { actionSheet, confirm, SwipeRow } from "@m/ui/overlays";
 import { useNav } from "@m/nav/Navigator";
 import { openExternal } from "@m/system/device";
 
-export function Avatar({ p, size = 44, online }: { p?: Pick<Profile, "name" | "avatar_url"> | null; size?: number; online?: boolean }) {
-  if (online)
+export function Avatar({ p, size = 44, status }: { p?: Pick<Profile, "name" | "avatar_url"> | null; size?: number; status?: Status }) {
+  if (status)
     return (
       <span className="relative shrink-0" style={{ width: size, height: size }}>
         <Avatar p={p} size={size} />
-        <span className="absolute right-0 bottom-0 rounded-full border-2 border-[var(--ios-cell)] bg-[#34c759]" style={{ width: size * 0.3, height: size * 0.3 }} />
+        <StatusDot status={status} size={Math.round(size * 0.27)} ring="var(--ios-cell)" className="absolute -right-0.5 -bottom-0.5" />
       </span>
     );
   // eslint-disable-next-line @next/next/no-img-element -- foto profilo
@@ -56,9 +57,10 @@ export default function Chat() {
       <Section header="Nell'hub" footer={online ? (profiles.length ? undefined : "Gli altri utenti compaiono qui appena accedono all'hub.") : "La chat dell'hub funziona con l'accesso Google attivo."}>
         {online && (
           <>
+            <MyStatusRow mine={statusOf(uid, presence)} />
             <Row leading={<span className="flex h-11 w-11 items-center justify-center rounded-full bg-tint text-white"><Users size={22} /></span>} title={<span className="t-headline">Tutti</span>} subtitle="Chat di gruppo" trailing={dot(unread[GROUP_ROOM])} chevron onPress={() => room(GROUP_ROOM, "Tutti")} />
             {profiles.map((p) => (
-              <Row key={p.user_id} leading={<Avatar p={p} online={presence.online.has(p.user_id)} />} title={<span className="t-headline">{p.name || "Utente"}</span>} subtitle={statusText(p.user_id, presence)} trailing={dot(unread[dmRoom(uid, p.user_id)])} chevron onPress={() => room(dmRoom(uid, p.user_id), p.name || "Utente")} />
+              <Row key={p.user_id} leading={<Avatar p={p} status={statusOf(p.user_id, presence)} />} title={<span className="t-headline">{p.name || "Utente"}</span>} subtitle={statusText(p.user_id, presence)} trailing={dot(unread[dmRoom(uid, p.user_id)])} chevron onPress={() => room(dmRoom(uid, p.user_id), p.name || "Utente")} />
             ))}
             {extraRooms.map((r) => <Row key={r} leading={<span className="flex h-11 w-11 items-center justify-center rounded-full bg-ios-fill"><MessageCircle size={20} /></span>} title="Nuovo messaggio" trailing={dot(unread[r])} chevron onPress={() => room(r, "Conversazione")} />)}
           </>
@@ -74,6 +76,33 @@ export default function Chat() {
       </Section>
       <ContactSheet value={form} onClose={() => setForm(null)} />
     </Screen>
+  );
+}
+
+/** Il proprio stato, come in Teams: automatico oppure scelto. */
+function MyStatusRow({ mine }: { mine: Status }) {
+  const { state, update } = useHub();
+  const manual: Manual = state.settings.presence ?? "auto";
+  const shown: Status = manual === "auto" ? (mine === "offline" ? "available" : mine) : MANUAL_CHOICES.find((c) => c.value === manual)!.status;
+  const label = manual === "offline" ? "Mostra offline" : STATUS_LABEL[shown];
+  const pick = () =>
+    actionSheet({
+      title: "Il tuo stato",
+      message: "Con «Non disturbare» i messaggi arrivano senza avvisi né suoni.",
+      actions: MANUAL_CHOICES.map((c) => ({
+        label: c.value === "auto" ? "Automatico (disponibile o assente)" : c.label,
+        icon: manual === c.value ? Check : undefined,
+        onPress: () => update((s) => ({ ...s, settings: { ...s.settings, presence: c.value === "auto" ? undefined : c.value } })),
+      })),
+    });
+  return (
+    <Row
+      leading={<span className="flex h-11 w-11 items-center justify-center"><StatusDot status={shown} size={22} ring="transparent" /></span>}
+      title={<span className="t-headline">Il tuo stato</span>}
+      subtitle={manual === "auto" ? `${label} · automatico` : label}
+      chevron
+      onPress={pick}
+    />
   );
 }
 

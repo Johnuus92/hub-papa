@@ -5,7 +5,8 @@ import { ArrowUp, Trash2 } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { dmPeer, GROUP_ROOM, unreadStore, type ChatMessage } from "@/lib/chat";
-import { statusText, usePresence } from "@/lib/presence";
+import { statusOf, statusText, usePresence } from "@/lib/presence";
+import StatusDot from "@/components/people/StatusDot";
 import { displayName } from "@/lib/games/useGame";
 import type { Route } from "@m/nav/routes";
 import Screen from "@m/ui/Screen";
@@ -73,8 +74,8 @@ export default function Room({ route }: { route: Route }) {
     <Screen title={title} fixed>
       <div className="flex h-full flex-col" style={{ marginBottom: "-1.5rem" }}>
         {status && (
-          <p className={`flex items-center justify-center gap-1.5 border-b-[0.5px] border-ios-sep py-1 t-cap ${status === "Online" ? "text-ios-teal" : "text-ios-label2"}`}>
-            {status === "Online" && <span className="h-2 w-2 rounded-full bg-[#34c759]" />}
+          <p className="flex items-center justify-center gap-1.5 border-b-[0.5px] border-ios-sep py-1 t-cap text-ios-label2">
+            {room !== GROUP_ROOM && <StatusDot status={statusOf(dmPeer(room, uid), presence)} size={10} ring="transparent" />}
             {status}
           </p>
         )}
