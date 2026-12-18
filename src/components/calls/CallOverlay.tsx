@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Mic, MicOff, Phone, PhoneOff, Video, VideoOff } from "lucide-react";
+import { Mic, MicOff, Phone, PhoneOff, ScreenShare, ScreenShareOff, Video, VideoOff } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { useProfiles } from "@/lib/people";
 import { displayName } from "@/lib/games/useGame";
-import { acceptCall, fmtDuration, hangUp, rejectCall, toggleCam, toggleMute, useCall, useCallHost } from "@/lib/calls";
+import { acceptCall, canShareScreen, fmtDuration, hangUp, rejectCall, startScreenShare, stopScreenShare, toggleCam, toggleMute, useCall, useCallHost } from "@/lib/calls";
 
 /** Riceve gli squilli e mostra la chiamata (in arrivo, in corso). Montato una volta sul sito e sull'iPhone. */
 export default function CallHost() {
@@ -59,6 +59,7 @@ export function CallOverlay() {
   const { profiles } = useProfiles(true);
   const peer = profiles.find((p) => p.user_id === c.peerId);
   const [now, setNow] = useState(0);
+  const [shareErr, setShareErr] = useState("");
   useEffect(() => {
     if (c.phase !== "active") return;
     const tick = () => setNow(Date.now());
@@ -99,14 +100,14 @@ export function CallOverlay() {
     );
   }
 
-  const hasRemoteVideo = c.video && !c.peerCamOff && !!c.remote?.getVideoTracks().length;
+  const hasRemoteVideo = (c.peerScreen || (c.video && !c.peerCamOff)) && !!c.remote?.getVideoTracks().length;
   const status =
     c.phase === "ended" ? c.note : c.phase === "active" ? (c.note || fmtDuration(Math.max(0, now - c.since))) : c.phase === "connecting" ? "Collego…" : c.note || "Squilla…";
 
   return (
     <div role="dialog" aria-label={`Chiamata con ${c.peerName}`} className="call-in fixed inset-0 z-[95] flex flex-col bg-[#0f0f12] text-white">
       {hasRemoteVideo ? (
-        <Media stream={c.remote} muted className="absolute inset-0 h-full w-full object-cover" />
+        <Media stream={c.remote} muted className={`absolute inset-0 h-full w-full ${c.peerScreen ? "bg-black object-contain" : "object-cover"}`} />
       ) : (
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,#2a2a33,#0f0f12_70%)]" />
       )}
@@ -127,11 +128,18 @@ export function CallOverlay() {
       </div>
       {hasRemoteVideo && (
         <div className="absolute top-[max(1rem,env(safe-area-inset-top))] left-4 rounded-full bg-black/40 px-3 py-1.5 text-sm backdrop-blur">
-          <span className="font-semibold">{c.peerName}</span> <span className="tabular-nums text-white/80">· {status}</span>
+          <span className="font-semibold">{c.peerName}</span> <span className="tabular-nums text-white/80">· {c.peerScreen ? "condivide lo schermo · " : ""}{status}</span>
         </div>
       )}
 
-      {c.video && c.local && !c.camOff && (
+      {c.sharing && (
+        <div className="absolute top-[max(1rem,env(safe-area-inset-top))] left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#22a447] py-1.5 pr-1.5 pl-3 text-sm font-medium shadow-lg">
+          <ScreenShare size={16} /> Stai condividendo lo schermo
+          <button type="button" onClick={() => void stopScreenShare()} className="rounded-full bg-black/25 px-2.5 py-0.5 hover:bg-black/40">Interrompi</button>
+        </div>
+      )}
+      {shareErr && <div className="absolute bottom-36 left-1/2 -translate-x-1/2 rounded-xl bg-black/60 px-3 py-2 text-sm">{shareErr}</div>}
+      {c.video && c.local && !c.camOff && !c.sharing && (
         <Media stream={c.local} muted mirror className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 aspect-[3/4] w-28 rounded-2xl object-cover shadow-xl ring-1 ring-white/20 sm:w-44" />
       )}
 
@@ -143,6 +151,18 @@ export function CallOverlay() {
           {c.video && (
             <RoundButton label={c.camOff ? "Accendi video" : "Spegni video"} tone={c.camOff ? "on" : "glass"} onClick={toggleCam}>
               {c.camOff ? <VideoOff size={24} /> : <Video size={24} />}
+            </RoundButton>
+          )}
+          {c.phase === "active" && canShareScreen() && (
+            <RoundButton
+              label={c.sharing ? "Interrompi" : "Schermo"}
+              tone={c.sharing ? "on" : "glass"}
+              onClick={() => {
+                setShareErr("");
+                (c.sharing ? stopScreenShare() : startScreenShare()).catch((e: Error) => setShareErr(e.message));
+              }}
+            >
+              {c.sharing ? <ScreenShareOff size={24} /> : <ScreenShare size={24} />}
             </RoundButton>
           )}
           <RoundButton label="Chiudi" tone="red" big onClick={hangUp}>

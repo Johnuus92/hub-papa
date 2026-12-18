@@ -26,10 +26,12 @@ export interface CallState {
   muted: boolean;
   camOff: boolean;
   peerCamOff: boolean;
+  sharing: boolean; // sto condividendo lo schermo
+  peerScreen: boolean; // l'altro sta condividendo il suo
   since: number; // inizio della conversazione (ms)
   note: string; // motivo della fine o problema
 }
-const IDLE: CallState = { phase: "idle", id: "", peerId: "", peerName: "", video: false, local: null, remote: null, muted: false, camOff: false, peerCamOff: false, since: 0, note: "" };
+const IDLE: CallState = { phase: "idle", id: "", peerId: "", peerName: "", video: false, local: null, remote: null, muted: false, camOff: false, peerCamOff: false, sharing: false, peerScreen: false, since: 0, note: "" };
 
 let st: CallState = IDLE;
 const subs = new Set<() => void>();
@@ -180,6 +182,9 @@ async function onSignal(event: string, p: Record<string, unknown>) {
       case "cam":
         set({ peerCamOff: !!p.off });
         break;
+      case "screen":
+        set({ peerScreen: !!p.on });
+        break;
     }
   } catch (e) {
     console.warn("Chiamata:", e);
@@ -188,6 +193,9 @@ async function onSignal(event: string, p: Record<string, unknown>) {
 
 function cleanup() {
   clearTimers();
+  screen?.getTracks().forEach((t) => t.stop());
+  screen = null;
+  screenSender = null;
   sound(null);
   st.local?.getTracks().forEach((t) => t.stop());
   pc?.close();
@@ -343,6 +351,55 @@ export function toggleCam() {
   st.local?.getVideoTracks().forEach((t) => (t.enabled = !camOff));
   set({ camOff });
   send("cam", { off: camOff });
+}
+
+let screen: MediaStream | null = null;
+let screenSender: RTCRtpSender | null = null;
+
+/** Condivisione dello schermo: possibile dal computer (i browser dell'iPhone non la permettono, ma la vedono). */
+export const canShareScreen = () => typeof navigator !== "undefined" && !!navigator.mediaDevices && "getDisplayMedia" in navigator.mediaDevices;
+
+async function renegotiate() {
+  if (!pc) return;
+  await pc.setLocalDescription(await pc.createOffer());
+  send("offer", { sdp: pc.localDescription });
+}
+
+export async function startScreenShare() {
+  if (!pc || st.phase !== "active" || st.sharing) return;
+  let s: MediaStream;
+  try {
+    s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: false });
+  } catch (e) {
+    if ((e as DOMException).name === "NotAllowedError") return; // ha annullato la scelta
+    throw new Error("Questo browser non permette di condividere lo schermo.");
+  }
+  const track = s.getVideoTracks()[0];
+  if (!track || !pc) return void s.getTracks().forEach((t) => t.stop());
+  track.contentHint = "detail";
+  screen = s;
+  track.onended = () => void stopScreenShare(); // «Interrompi condivisione» del browser
+  const camSender = pc.getSenders().find((x) => x.track?.kind === "video") ?? screenSender;
+  if (camSender) {
+    await camSender.replaceTrack(track);
+    screenSender = camSender;
+  } else {
+    // chiamata solo voce: si aggiunge un canale video e si rinegozia
+    screenSender = pc.addTrack(track, s);
+    await renegotiate();
+  }
+  set({ sharing: true });
+  send("screen", { on: true });
+}
+
+export async function stopScreenShare() {
+  if (!st.sharing) return;
+  const cam = st.local?.getVideoTracks()[0] ?? null;
+  await screenSender?.replaceTrack(cam).catch(() => {});
+  screen?.getTracks().forEach((t) => t.stop());
+  screen = null;
+  set({ sharing: false });
+  send("screen", { on: false });
 }
 
 /** Messaggi di chiamata nella chat: solo quelli persi meritano un avviso (lo squillo c'è già). */
