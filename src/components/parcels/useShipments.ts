@@ -1,12 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { apiFetch } from "@/lib/apiFetch";
 import { useGoogleStatus } from "@/lib/google-client";
 import type { Shipment } from "@/lib/shipments";
 
 const KEY = "hub:spedizioni:v2";
-const MAX_AGE = 30 * 60_000;
+/** Oltre questa età, all'apertura o al ritorno sull'app si rilegge la posta. */
+const MAX_AGE = 5 * 60_000;
+/** Con l'hub aperto e in vista si ricontrolla comunque ogni 15 minuti. */
+const EVERY = 15 * 60_000;
+/** Dopo un rifiuto di Gmail per troppe richieste si aspetta prima di riprovare da soli. */
+const PAUSE_KEY = "hub:spedizioni:pausa";
+const PAUSE = 2 * 60_000;
+/** Un controllo più recente di così (anche da un'altra scheda) basta: non si richiama Gmail. */
+const RECENT = 60_000;
 
 interface Cache {
   at: number;
@@ -21,10 +29,38 @@ export function readCachedShipments(): Shipment[] {
   }
 }
 
-const nowMs = () => Date.now();
-const PAUSE_KEY = "hub:spedizioni:pausa";
+// Una sola copia condivisa da tutte le parti dell'hub (Oggi, Spedizioni, avvisi):
+// così mostrano sempre lo stesso andamento e la posta si legge una volta sola.
+let data: Cache | null | undefined;
+let loading = false;
+let error = "";
+let inflight: Promise<void> | null = null;
+let snap = { data: null as Cache | null, loading, error };
+const subs = new Set<() => void>();
+const emit = () => {
+  snap = { data: data ?? null, loading, error };
+  subs.forEach((f) => f());
+};
+function load() {
+  if (data !== undefined) return;
+  try {
+    data = JSON.parse(localStorage.getItem(KEY) ?? "null") as Cache | null;
+  } catch {
+    data = null;
+  }
+  snap = { data, loading, error };
+}
+const subscribe = (f: () => void) => {
+  subs.add(f);
+  return () => subs.delete(f);
+};
+const getSnap = () => {
+  load();
+  return snap;
+};
+const SERVER = { data: null, loading: false, error: "" };
 
-function readCache(): Cache | null {
+function readStored(): Cache | null {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? "null") as Cache | null;
   } catch {
@@ -32,79 +68,71 @@ function readCache(): Cache | null {
   }
 }
 
-/**
- * Una sola ricerca alla volta per tutto l'hub: la home, il controllo pacchi e la pagina
- * Spedizioni usano questo hook insieme, e prima facevano ognuno la propria ricerca in Gmail.
- */
-let inflight: Promise<Cache> | null = null;
-const listeners = new Set<(c: Cache) => void>();
-
-async function fetchShipments(force: boolean): Promise<Cache | null> {
-  const c = readCache();
-  // un'altra scheda (o l'app) ha appena controllato: si usa il suo risultato
-  if (!force && c && nowMs() - c.at < MAX_AGE - 60_000) return c;
-  // dopo un rifiuto di Gmail per troppe richieste si aspetta prima di riprovare
-  if (!force && Number(localStorage.getItem(PAUSE_KEY) ?? 0) > nowMs()) return c;
-  if (!inflight)
-    inflight = (async () => {
+async function fetchNow(force = false): Promise<void> {
+  if (inflight) return inflight;
+  if (!force) {
+    // un'altra scheda o un altro riquadro ha appena controllato: si usa il suo risultato
+    const c = readStored();
+    if (c && Date.now() - c.at < RECENT) {
+      if (!data || c.at > data.at) {
+        data = c;
+        emit();
+      }
+      return;
+    }
+    if (Number(localStorage.getItem(PAUSE_KEY) ?? 0) > Date.now()) return;
+  }
+  loading = true;
+  error = "";
+  emit();
+  inflight = (async () => {
+    try {
       const r = await apiFetch("/api/google/spedizioni");
       const d = (await r.json()) as { shipments?: Shipment[]; error?: string };
-      if (r.status === 429) localStorage.setItem(PAUSE_KEY, String(nowMs() + 2 * 60_000));
+      if (r.status === 429) localStorage.setItem(PAUSE_KEY, String(Date.now() + PAUSE));
       if (!r.ok) throw new Error(d.error || "Errore");
-      const nc = { at: nowMs(), shipments: d.shipments ?? [] };
-      localStorage.setItem(KEY, JSON.stringify(nc));
-      listeners.forEach((l) => l(nc));
-      return nc;
-    })().finally(() => {
+      data = { at: Date.now(), shipments: d.shipments ?? [] };
+      localStorage.setItem(KEY, JSON.stringify(data));
+    } catch (e) {
+      error = e instanceof Error ? e.message : "Errore";
+    } finally {
+      loading = false;
       inflight = null;
-    });
+      emit();
+    }
+  })();
   return inflight;
 }
 
-/** Spedizioni lette da Gmail, con cache di 30 minuti nel browser. */
+const stale = () => {
+  load();
+  return !data || Date.now() - data.at > MAX_AGE;
+};
+
+/** Spedizioni lette da Gmail; si rileggono all'apertura e al ritorno sull'hub se più vecchie di 5 minuti. */
 export function useShipments(auto = true) {
   const { status } = useGoogleStatus();
-  const [data, setData] = useState<Cache | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const s = useSyncExternalStore(subscribe, getSnap, () => SERVER);
+  const refresh = useCallback(() => fetchNow(true), []);
+  const connected = !!status?.connected;
 
   useEffect(() => {
-    listeners.add(setData);
-    return () => {
-      listeners.delete(setData);
+    if (!auto || !connected) return;
+    if (stale()) void fetchNow();
+    const onVis = () => {
+      if (document.visibilityState === "visible" && stale()) void fetchNow();
     };
-  }, []);
-
-  const load = useCallback(async (force: boolean) => {
-    setLoading(true);
-    setError("");
-    try {
-      const c = await fetchShipments(force);
-      if (c) setData(c);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Errore");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const c = readCache();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- cache locale
-    if (c) setData(c);
-    if (auto && status?.connected && (!c || nowMs() - c.at > MAX_AGE)) void load(false);
-  }, [auto, status?.connected, load]);
-
-  // con l'hub aperto si ricontrolla la posta ogni 30 minuti (pacchi pronti per il ritiro, in consegna)
-  useEffect(() => {
-    if (!auto || !status?.connected) return;
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pageshow", onVis);
     const t = setInterval(() => {
-      if (document.visibilityState === "visible") void load(false);
-    }, MAX_AGE);
-    return () => clearInterval(t);
-  }, [auto, status?.connected, load]);
+      if (document.visibilityState === "visible") void fetchNow();
+    }, EVERY);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pageshow", onVis);
+    };
+  }, [auto, connected]);
 
-  const refresh = useCallback(() => load(true), [load]);
-
-  return { shipments: data?.shipments ?? [], checkedAt: data?.at ?? null, loading, error, refresh, connected: !!status?.connected, status };
+  return { shipments: s.data?.shipments ?? [], checkedAt: s.data?.at ?? null, loading: s.loading, error: s.error, refresh, connected, status };
 }

@@ -19,7 +19,7 @@ const QUERY =
 const seen = new Map<string, ShipEmail>();
 /** Ultimo risultato per utente: più schede o dispositivi aperti insieme non rifanno la ricerca. */
 const recent = new Map<string, { at: number; body: unknown }>();
-const FRESH = 5 * 60_000;
+const FRESH = 60_000;
 
 function walk(p: Part, out: Part[] = []) {
   out.push(p);

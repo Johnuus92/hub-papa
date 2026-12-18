@@ -88,6 +88,7 @@ export default function GoogleCalendarSync() {
       try {
         // il server lavora a blocchi: si ripete finché ha finito (al massimo 8 giri)
         const d = { created: 0, updated: 0, removed: 0 };
+        let more = true;
         for (let round = 0; round < 8; round++) {
           const r = await apiFetch("/api/google/calendar/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: sig === "[]" ? '{"items":[]}' : JSON.stringify({ items }) });
           const x = await r.json();
@@ -95,9 +96,11 @@ export default function GoogleCalendarSync() {
           d.created += x.created;
           d.updated += x.updated;
           d.removed += x.removed;
-          if (!x.more) break;
+          more = !!x.more;
+          if (!more) break;
         }
-        localStorage.setItem(storeKey, sig);
+        // se resta lavoro (molti eventi da togliere o qualche errore) non si segna come fatto: riprende alla prossima apertura
+        if (!more) localStorage.setItem(storeKey, sig);
         set({ status: "ok", at: Date.now(), message: `${d.created} aggiunti, ${d.updated} aggiornati, ${d.removed} tolti` });
       } catch (e) {
         set({ status: "errore", message: (e as Error).message });
