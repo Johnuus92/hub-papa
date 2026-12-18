@@ -140,7 +140,7 @@ function TabBar({ tabs }: { tabs: string[] }) {
   const items = [
     ...tabs.map((t) => {
       const it = ALL_ITEMS.find((i) => i.href === t);
-      return { id: t, label: it?.label === "Lista della spesa" ? "Spesa" : it?.label === "Giochi del giorno" ? "Giochi" : (it?.label ?? t), Icon: it?.Icon ?? LayoutGrid, badge: t === "/notifiche" ? badges.notifiche : t === "/chat" ? badges.chat : 0 };
+      return { id: t, label: it?.label === "Lista della spesa" ? "Spesa" : it?.label === "Giochi del giorno" ? "Giochi" : (it?.label ?? t), Icon: it?.Icon ?? LayoutGrid, badge: t === "/notifiche" ? badges.notifiche : t === "/chat" ? badges.chat : t === "/spesa" ? badges.spesa : 0 };
     }),
     { id: "/altro", label: "Altro", Icon: LayoutGrid, badge: badges.altro },
   ];

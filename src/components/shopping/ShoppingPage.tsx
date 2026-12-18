@@ -10,10 +10,12 @@ import { REPARTI } from "@/lib/shopping/categorie";
 import { personName, useProfiles } from "@/lib/people";
 import PeoplePicker from "@/components/people/PeoplePicker";
 import { whatsappShare } from "@/components/games/GameShell";
+import { useShoppingOpen } from "@/lib/shopping/news";
 import type { ShopItem, ShopList } from "@/lib/types";
 
 export default function ShoppingPage() {
   const shop = useShopping();
+  useShoppingOpen();
   const params = useSearchParams();
   const [sel, setSel] = useState<string | null>(params.get("lista"));
   const created = useRef(false);

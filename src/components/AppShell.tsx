@@ -33,6 +33,7 @@ import ChatWatcher from "./chat/ChatWatcher";
 import CallHost from "./calls/CallOverlay";
 import SharedWatcher from "./people/SharedWatcher";
 import { totalUnread, useUnread } from "@/lib/chat";
+import { useSpesaNews } from "@/lib/shopping/news";
 import CalcOverlay, { toggleCalculator } from "./calc/CalcOverlay";
 import { DriveWatcher } from "./settings/DriveSync";
 import SpotifyEngine from "./spotify/SpotifyEngine";
@@ -179,6 +180,7 @@ function SideNav({ path }: { path: string }) {
   const { state } = useHub();
   const { count: notif } = useNotifications();
   const chat = totalUnread(useUnread());
+  const spesa = useSpesaNews();
   return (
     <nav className="flex flex-col gap-5 pt-1">
       {visibleNav(NAV, state).map((g, gi) => (
@@ -197,7 +199,8 @@ function SideNav({ path }: { path: string }) {
                     {emoji ? <span className="w-[18px] text-center leading-none">{emoji}</span> : <Icon size={18} className={active && href === "/" ? "text-accent" : ""} />}
                     <span className="flex-1 truncate">{label}</span>
                     {!active && hasNews(href, state) && <span className="nav-news" title="Novità in questa sezione" aria-label="Novità" />}
-                    {badge && (badge === "chat" ? chat : notif) > 0 && (
+                    {badge === "spesa" && spesa > 0 && !active && <span className="h-2.5 w-2.5 rounded-full bg-accent shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_25%,transparent)]" title={`${spesa} novità nella lista`} aria-label="Novità nella lista della spesa" />}
+                    {badge && badge !== "spesa" && (badge === "chat" ? chat : notif) > 0 && (
                       <span className="min-w-5 rounded-full bg-accent px-1.5 text-center text-[0.72em] font-bold text-white">{(badge === "chat" ? chat : notif) > 99 ? "99+" : badge === "chat" ? chat : notif}</span>
                     )}
                   </Link>

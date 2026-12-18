@@ -404,3 +404,18 @@ begin
 end $$;
 drop trigger if exists hub_state_guard on public.hub_state;
 create trigger hub_state_guard before update on public.hub_state for each row execute function public.hub_state_guard();
+
+-- Chi ha cambiato un articolo della spesa e come (per avvisi e pallino delle novità)
+alter table public.hub_list_items add column if not exists changed_uid uuid;
+alter table public.hub_list_items add column if not exists change_kind text;
+create or replace function public.hub_list_items_changed() returns trigger language plpgsql set search_path = public as $$
+begin
+  new.changed_uid := auth.uid();
+  new.change_kind := case
+    when new.done is distinct from old.done then case when new.done then 'preso' else 'rimesso' end
+    when new.text is distinct from old.text or new.qty is distinct from old.qty or new.category is distinct from old.category then 'modificato'
+    else null end;
+  return new;
+end $$;
+drop trigger if exists hub_list_items_changed on public.hub_list_items;
+create trigger hub_list_items_changed before update on public.hub_list_items for each row execute function public.hub_list_items_changed();

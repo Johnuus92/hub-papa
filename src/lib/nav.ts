@@ -5,7 +5,7 @@ import {
 import type { HubState } from "./types";
 
 /** Voci del menu laterale. Tutte tranne «Oggi» si possono nascondere da Impostazioni › Menu. */
-export type NavItem = { href: string; label: string; Icon: LucideIcon; badge?: "notifiche" | "chat"; emoji?: string };
+export type NavItem = { href: string; label: string; Icon: LucideIcon; badge?: "notifiche" | "chat" | "spesa"; emoji?: string };
 export const NAV: { title?: string; items: NavItem[] }[] = [
   {
     items: [
@@ -15,7 +15,7 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
       { href: "/andamento", label: "Andamento", Icon: Activity },
       { href: "/salute", label: "Salute", Icon: HeartPulse },
       { href: "/note", label: "Note", Icon: NotebookPen },
-      { href: "/spesa", label: "Lista della spesa", Icon: ShoppingCart },
+      { href: "/spesa", label: "Lista della spesa", Icon: ShoppingCart, badge: "spesa" },
       { href: "/spedizioni", label: "Spedizioni", Icon: Package },
       { href: "/notifiche", label: "Notifiche", Icon: Bell, badge: "notifiche" },
     ],

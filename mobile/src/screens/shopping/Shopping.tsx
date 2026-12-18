@@ -17,12 +17,14 @@ import { Empty, Loading, Section } from "@m/ui/kit";
 import { actionSheet, confirm, contextMenu, prompt, SwipeRow, toast } from "@m/ui/overlays";
 import { useLongPress } from "@m/ui/kit";
 import { openExternal, share } from "@m/system/device";
+import { useShoppingOpen } from "@/lib/shopping/news";
 
 type Shop = ReturnType<typeof useShopping>;
 
 /** Lista della spesa come Promemoria: reparti, cerchi da spuntare, «Nel carrello» in fondo. */
 export default function Shopping({ route }: { route: Route }) {
   const shop = useShopping();
+  useShoppingOpen();
   const [sel, setSel] = useState<string | null>(route.query.lista ?? null);
   const created = useRef(false);
   const list = shop.lists.find((l) => l.id === sel) ?? shop.lists[0] ?? null;

@@ -84,7 +84,7 @@ export default function More() {
               trailing={
                 <>
                   {hasNews(href, state) && <span className="h-2 w-2 rounded-full bg-ios-blue" aria-label="Novità" />}
-                  {badge && <Badge n={badge === "chat" ? badges.chat : badges.notifiche} />}
+                  {badge && <Badge n={badge === "chat" ? badges.chat : badge === "spesa" ? badges.spesa : badges.notifiche} />}
                 </>
               }
               chevron
