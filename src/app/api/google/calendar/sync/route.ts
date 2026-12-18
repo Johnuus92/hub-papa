@@ -24,8 +24,11 @@ interface Item {
 export async function POST(req: Request) {
   try {
     const u = await requireSignedIn(req);
-    const { items } = (await req.json()) as { items: Item[] };
-    if (!Array.isArray(items) || items.length > 2000) throw new Error("Elenco non valido");
+    const body = (await req.json()) as { items: Item[] };
+    if (!Array.isArray(body.items) || body.items.length > 2000) throw new Error("Elenco non valido");
+    // le partite (chiavi «sp:») non vanno mai sul calendario esterno, anche se le manda una scheda o un'app
+    // ancora alla versione vecchia: si scartano qui, così quelle già copiate vengono tolte
+    const items = body.items.filter((i) => typeof i?.key === "string" && !i.key.startsWith("sp:"));
     const link = await getLink(u);
     if (!link) throw Object.assign(new Error("Account Google non collegato"), { name: "NotLinked" });
 
