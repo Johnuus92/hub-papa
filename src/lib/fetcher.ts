@@ -15,6 +15,8 @@ export async function getJson<T>(url: string, force = false): Promise<T> {
   const p = apiFetch(url)
     .then(async (r) => {
       const data = await r.json();
+      // servizio momentaneamente sovraccarico (es. Gmail): meglio mostrare l'ultimo dato buono
+      if (r.status === 429 && hit) return hit.data;
       if (!r.ok) throw new Error((data as { error?: string }).error ?? `Errore ${r.status}`);
       cache.set(url, { at: Date.now(), data });
       return data;
