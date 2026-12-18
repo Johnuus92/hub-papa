@@ -67,6 +67,7 @@ export const TIPS: Tip[] = [
   t("benvenuto", "menu", 'aside[aria-label="Sezioni"]', "Il menu", "Qui a sinistra trovi tutte le sezioni dell'hub. Clicca su una voce per aprirla."),
   t("benvenuto", "cerca", '[aria-label="Cerca o crea qualsiasi cosa"]', "Cerca o crea qualsiasi cosa", "Clicca qui (o premi Ctrl e K insieme) e scrivi: «dentista domani alle 10» crea un appuntamento, «spesa 25 benzina» registra una spesa, «Juventus» la trova."),
   t("benvenuto", "nascondi", '[aria-label="Mostra o nascondi il menu"]', "Più spazio", "Questo pulsante nasconde il menu per avere la pagina più larga. Ricliccalo per farlo tornare."),
+  t("benvenuto", "temi", '[aria-label^="Menu di"]', "Scegli i colori", "Novità: cliccando sul tuo nome trovi 12 temi tra chiari e scuri (c'è anche «Alto contrasto», il più facile da leggere). Si cambiano con un clic, anche dalle Impostazioni.", "2026-12-18"),
   t("benvenuto", "timer", '[title="Timer e pomodoro"]', "Timer e pomodoro", "Un timer per la pasta, un cronometro, o il «pomodoro» per concentrarti 25 minuti con una pausa dopo."),
   t("benvenuto", "calc", 'header [aria-label="Calcolatrice"]', "Calcolatrice", "Una calcolatrice sempre a portata di mano, sopra qualsiasi pagina."),
   t("benvenuto", "utente", '[aria-label^="Menu di "]', "Il tuo profilo", "Da qui cambi la foto, apri le impostazioni o esci."),

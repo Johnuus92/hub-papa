@@ -160,7 +160,7 @@ export function YouTubeTab({ media, since }: { media: ReturnType<typeof useMedia
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={v.thumb} alt="" className="aspect-video w-full object-cover" loading="lazy" />
                 <span className="absolute inset-0 flex items-center justify-center bg-black/0 text-[2.5em] text-white opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100">▶</span>
-                {isNew(v.date, since) && <span className="absolute left-2 top-2 rounded-md bg-primary px-2 py-0.5 text-[0.8em] font-semibold text-white">NUOVO</span>}
+                {isNew(v.date, since) && <span className="absolute left-2 top-2 rounded-md bg-primary px-2 py-0.5 text-[0.8em] font-semibold text-primary-fg">NUOVO</span>}
               </button>
               <div className="p-3">
                 <div className="line-clamp-2 font-medium">{v.title}</div>
@@ -260,7 +260,7 @@ export function PodcastTab({ media, since }: { media: ReturnType<typeof useMedia
               >▶</button>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  {isNew(ep.date, since) && <span className="rounded-md bg-primary px-2 py-0.5 text-[0.75em] font-semibold text-white">NUOVO</span>}
+                  {isNew(ep.date, since) && <span className="rounded-md bg-primary px-2 py-0.5 text-[0.75em] font-semibold text-primary-fg">NUOVO</span>}
                   <span className="truncate font-medium">{ep.title}</span>
                 </div>
                 <div className="text-[0.85em] text-muted">

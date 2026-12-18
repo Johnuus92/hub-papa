@@ -88,7 +88,7 @@ export default function NewsCatalog() {
             role="tab"
             aria-selected={group === g.id}
             onClick={() => setGroup(g.id)}
-            className={`rounded-full border px-3 py-1 text-[0.9em] ${group === g.id ? "border-primary bg-primary text-white" : "border-line hover:bg-hover"}`}
+            className={`rounded-full border px-3 py-1 text-[0.9em] ${group === g.id ? "border-primary bg-primary text-primary-fg" : "border-line hover:bg-hover"}`}
           >
             {g.label}
           </button>
@@ -109,7 +109,7 @@ export default function NewsCatalog() {
                       aria-pressed={on}
                       className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left ${on ? "border-primary bg-primary/10" : "border-line hover:bg-hover"}`}
                     >
-                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${on ? "border-primary bg-primary text-white" : "border-line"}`}>
+                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${on ? "border-primary bg-primary text-primary-fg" : "border-line"}`}>
                         {wait ? <Loader2 className="h-3.5 w-3.5 animate-spin text-muted" /> : on ? <Check className="h-3.5 w-3.5" /> : null}
                       </span>
                       <span className="min-w-0 flex-1">

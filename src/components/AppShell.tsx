@@ -41,6 +41,7 @@ import TimerOverlay, { TimerButton, TimerEngine, toggleTimer } from "./timer/Tim
 
 const FONT_SIZES = { normale: "16px", grande: "18px", "molto-grande": "21px" } as const;
 
+import { applySkin } from "@/lib/themes";
 import { NAV, visibleNav } from "@/lib/nav";
 
 export default function AppShell({ children }: { children: ReactNode }) {
@@ -60,9 +61,9 @@ function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.theme = state.settings.theme;
+    applySkin(root, state.settings.skin, state.settings.theme);
     root.style.fontSize = FONT_SIZES[state.settings.fontScale];
-  }, [state.settings.theme, state.settings.fontScale]);
+  }, [state.settings.theme, state.settings.skin, state.settings.fontScale]);
 
   // impara quali sezioni si usano di più (per il riassunto di Oggi)
   useEffect(() => {

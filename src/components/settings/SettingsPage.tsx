@@ -21,7 +21,8 @@ import MenuSettings from "./MenuSettings";
 import JobSettings from "@/components/job/JobSettings";
 import SpotifySettings from "@/components/spotify/SpotifySettings";
 import { ChannelAdder, MarketPicker, PodcastAdder } from "@/components/Onboarding";
-import type { FontScale, HubState, SearchEngine, Theme } from "@/lib/types";
+import ThemePicker from "./ThemePicker";
+import type { FontScale, HubState, SearchEngine } from "@/lib/types";
 
 type SectionId =
   | "profilo" | "configurazione" | "guida" | "menu" | "riquadri" | "notizie" | "sport" | "meteo" | "media" | "spotify" | "chat"
@@ -136,11 +137,10 @@ export default function SettingsPage() {
                 <option value="grande">Grande</option>
                 <option value="molto-grande">Molto grande</option>
               </select>
-              <label htmlFor="tema">Tema</label>
-              <select id="tema" className="input" value={state.settings.theme} onChange={(e) => setSetting("theme", e.target.value as Theme)}>
-                <option value="chiaro">Chiaro</option>
-                <option value="scuro">Scuro</option>
-              </select>
+              <span>Tema</span>
+              <div className="sm:col-span-1">
+                <ThemePicker />
+              </div>
               <label htmlFor="motore">Motore di ricerca</label>
               <select id="motore" className="input" value={state.settings.searchEngine} onChange={(e) => setSetting("searchEngine", e.target.value as SearchEngine)}>
                 <option value="google">Google</option>

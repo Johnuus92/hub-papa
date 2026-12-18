@@ -362,6 +362,7 @@ export interface HubState {
   focus?: { log: FocusEntry[] }; // sessioni di concentrazione, per «Andamento»
   settings: {
     theme: Theme;
+    skin?: string; // tema a colori scelto (src/lib/themes.ts); assente = classico chiaro/scuro
     fontScale: FontScale;
     searchEngine: SearchEngine;
     userName: string;

@@ -22,7 +22,7 @@ export function Tile({ on, busy, onClick, logo, title, sub }: { on: boolean; bus
         <span className="block truncate font-medium">{title}</span>
         {sub && <span className="block truncate text-[0.82em] text-muted">{sub}</span>}
       </span>
-      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ${on ? "border-primary bg-primary text-white" : "border-line"}`}>
+      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ${on ? "border-primary bg-primary text-primary-fg" : "border-line"}`}>
         {busy ? <Loader2 size={14} className="animate-spin text-muted" /> : on && <Check size={14} strokeWidth={3} />}
       </span>
     </button>

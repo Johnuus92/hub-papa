@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, Download, Hand, MousePointerClick, MoveLeft, Refres
 import { useHub } from "@/lib/store";
 import { MODULES } from "@/modules/registry";
 import { HIDEABLE } from "@/lib/nav";
-import type { FontScale, HubState, SearchEngine, Theme } from "@/lib/types";
+import type { FontScale, HubState, SearchEngine } from "@/lib/types";
 import Meteo from "@/modules/Meteo";
 import PresetToggles from "@/components/notifications/PresetToggles";
 import SportSettings from "@/components/sport/SportSettings";
@@ -24,6 +24,8 @@ import { TABS_EVENT } from "@m/MobileApp";
 import { SECTION_COLOR } from "@m/screens/More";
 import { GROUPS } from "./Settings";
 import PushSettings from "./PushSettings";
+import { ALL_SKINS, skinOf } from "@/lib/themes";
+import { pickSkin, Swatch } from "@/components/settings/ThemePicker";
 import { useState } from "react";
 
 const label = (href: string) => (href === "/" ? "Oggi" : HIDEABLE.find((i) => i.href === href)?.label ?? href);
@@ -62,7 +64,7 @@ function Body({ id }: { id: string }) {
             <SelectRow label="Dimensione" value={state.settings.fontScale} options={[{ value: "normale", label: "Normale" }, { value: "grande", label: "Grande" }, { value: "molto-grande", label: "Molto grande" }]} onChange={(v) => set("fontScale", v as FontScale)} />
           </Section>
           <Section header="Aspetto">
-            {(["chiaro", "scuro"] as Theme[]).map((t) => <Row key={t} title={t === "chiaro" ? "Chiaro" : "Scuro"} trailing={state.settings.theme === t ? <span className="text-tint">✓</span> : undefined} onPress={() => set("theme", t)} />)}
+            {ALL_SKINS.map((s) => <Row key={s.id} leading={<Swatch s={s} size={40} />} title={s.label} subtitle={s.hint} trailing={skinOf(state.settings.skin, state.settings.theme).id === s.id ? <span className="text-tint">✓</span> : undefined} onPress={() => update(pickSkin(s))} />)}
           </Section>
           <Section header="Ricerca sul web">
             <SelectRow label="Motore di ricerca" value={state.settings.searchEngine} options={[{ value: "google", label: "Google" }, { value: "duckduckgo", label: "DuckDuckGo" }, { value: "bing", label: "Bing" }]} onChange={(v) => set("searchEngine", v as SearchEngine)} />

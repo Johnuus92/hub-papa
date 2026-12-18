@@ -245,7 +245,7 @@ export default function BlockEditor({ value, onChange, focusRef }: { value: stri
             {b.type === "todo" && (
               <button
                 onClick={() => toggle(i)}
-                className={`mt-[0.3em] flex h-[1.1em] w-[1.1em] shrink-0 items-center justify-center rounded-md border-2 ${b.done ? "border-primary bg-primary text-white" : "border-muted hover:border-primary"}`}
+                className={`mt-[0.3em] flex h-[1.1em] w-[1.1em] shrink-0 items-center justify-center rounded-md border-2 ${b.done ? "border-primary bg-primary text-primary-fg" : "border-muted hover:border-primary"}`}
                 aria-label={b.done ? "Segna da fare" : "Segna come fatto"}
               >
                 {b.done && <span className="text-[0.7em] leading-none">✓</span>}
