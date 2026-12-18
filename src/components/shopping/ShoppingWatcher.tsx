@@ -23,8 +23,13 @@ const VERB: Record<Change["kind"], [string, string]> = {
  * articoli aggiunti, presi, rimessi o modificati. Accende anche il pallino nel menu finché non si apre la lista.
  */
 export default function ShoppingWatcher() {
-  const { session } = useHub();
+  const { session, state } = useHub();
   const uid = session?.user.id;
+  // lista aperta su un altro dispositivo: il pallino si spegne anche qui
+  const seenAt = state.shopping.seenAt ?? 0;
+  useEffect(() => {
+    if (seenAt) spesaNews.seenElsewhere(seenAt);
+  }, [seenAt]);
   const router = useRouter();
   const { profiles } = useProfiles(true);
   const names = useRef(profiles);
