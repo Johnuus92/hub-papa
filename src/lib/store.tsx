@@ -18,6 +18,9 @@ import { supabase } from "./supabase";
 import { mergeStates, same } from "./sync-merge";
 import type { HubState } from "./types";
 
+/** Alzarla quando cambia il modo di salvare: il database rifiuterà i salvataggi delle schede rimaste alla versione prima. */
+const SYNC_VERSION = 2;
+
 const STORAGE_KEY = "hub-papa:stato";
 
 /** Unisce uno stato salvato con i valori predefiniti e con i moduli del registro. */
@@ -276,13 +279,16 @@ export function HubProvider({ children }: { children: ReactNode }) {
           return;
         }
       }
-      const toSave = stateRef.current;
+      const toSave = { ...stateRef.current, sync: SYNC_VERSION };
       const { error } = await client.from("hub_state").upsert({
         user_id: uid,
         state: toSave,
         updated_at: new Date(toSave.updatedAt).toISOString(),
       });
       if (!error) setBase(toSave, uid);
+      // il database rifiuta i salvataggi di una versione vecchia dell'hub (scheda aperta da prima di un aggiornamento):
+      // si ricarica la pagina, così non si cancellano le modifiche fatte con la versione nuova
+      else if (/versione vecchia/i.test(error.message)) window.location.reload();
       setSyncStatus(error ? "errore" : "sincronizzato");
     }, 1200);
   }, [state, ready, uid, pullRemote, setBase]);

@@ -15,7 +15,7 @@ const PENDING = "hub:tour-pending";
 export const queueTour = (id: string, path: string) => sessionStorage.setItem(PENDING, `${id}@${path}`);
 
 const PAD = 8;
-type Box = { x: number; y: number; w: number; h: number };
+type Box = { x: number; y: number; w: number; h: number; id?: string };
 
 function safeAll(sel: string): HTMLElement[] {
   try {
@@ -58,7 +58,8 @@ export default function TourHost() {
 
   const begin = useCallback((id: string, all: boolean) => {
     const s = stateRef.current;
-    const tips = tipsFor(id, s, all);
+    // da soli si mostrano solo i fumetti il cui elemento c'è adesso: gli altri restano per quando comparirà
+    const tips = tipsFor(id, s, all).filter((t) => all || !!findTarget(t));
     if (tips.length) setRun({ id, tips, i: 0 });
   }, []);
 
@@ -93,6 +94,12 @@ export default function TourHost() {
   }, [path, run, state.settings.onboarded, state.settings.tourOff, begin]);
 
   const tip = run?.tips[run.i];
+  const shownId = box && tip && box.id === tip.id ? tip.id : null;
+  // un fumetto visto conta come visto anche se si cambia pagina o si ricarica senza confermare
+  useEffect(() => {
+    if (!shownId) return;
+    update((s) => (s.settings.tourSeen?.includes(shownId) ? s : { ...s, settings: { ...s.settings, tourSeen: [...(s.settings.tourSeen ?? []), shownId] } }));
+  }, [shownId, update]);
 
   // posizione dell'elemento illuminato, seguita mentre la pagina scorre o cambia
   useLayoutEffect(() => {
@@ -105,13 +112,16 @@ export default function TourHost() {
       const target = el.current && el.current.isConnected ? el.current : findTarget(tip);
       if (!target) {
         // l'elemento non c'è (sezione vuota o nascosta): dopo un po' si passa al fumetto dopo
-        if (++tries > 90) return setRun((r) => (r ? (r.i + 1 < r.tips.length ? { ...r, i: r.i + 1 } : null) : r));
+        if (++tries > 90) {
+          setBox(null);
+          return setRun((r) => (r ? (r.i + 1 < r.tips.length ? { ...r, i: r.i + 1 } : null) : r));
+        }
         raf = requestAnimationFrame(measure);
         return;
       }
       el.current = target;
       const r = target.getBoundingClientRect();
-      setBox((b) => (b && Math.abs(b.x - r.left) < 0.5 && Math.abs(b.y - r.top) < 0.5 && Math.abs(b.w - r.width) < 0.5 && Math.abs(b.h - r.height) < 0.5 ? b : { x: r.left, y: r.top, w: r.width, h: r.height }));
+      setBox((b) => (b && b.id === tip.id && Math.abs(b.x - r.left) < 0.5 && Math.abs(b.y - r.top) < 0.5 && Math.abs(b.w - r.width) < 0.5 && Math.abs(b.h - r.height) < 0.5 ? b : { x: r.left, y: r.top, w: r.width, h: r.height, id: tip.id }));
       raf = requestAnimationFrame(measure);
     };
     el.current = null;
@@ -148,7 +158,8 @@ export default function TourHost() {
     return () => window.removeEventListener("keydown", key, true);
   }, [run, go, close]);
 
-  if (!run || !tip) return null;
+  // finché l'elemento non è trovato non si mostra niente (niente fumetto «vuoto» che lampeggia)
+  if (!run || !tip || !shownId) return null;
   const tour = TOURS.find((t) => t.id === run.id);
   const last = run.i === run.tips.length - 1;
   const vw = typeof window !== "undefined" ? window.innerWidth : 1200;

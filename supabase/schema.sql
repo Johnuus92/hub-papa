@@ -392,3 +392,15 @@ create or replace function public.hub_note_leave(p_note uuid) returns void langu
 $$;
 revoke all on function public.hub_note_leave(uuid) from public;
 grant execute on function public.hub_note_leave(uuid) to authenticated;
+
+-- Le schede rimaste aperte con una versione vecchia dell'hub non devono sovrascrivere i dati salvati da quella nuova
+-- (succedeva prima dell'unione a tre vie: una scheda vecchia riscriveva tutto e cancellava le novità).
+create or replace function public.hub_state_guard() returns trigger language plpgsql as $$
+begin
+  if coalesce((old.state->>'sync')::int, 0) > coalesce((new.state->>'sync')::int, 0) then
+    raise exception 'Versione vecchia dell''hub: ricarica la pagina' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+drop trigger if exists hub_state_guard on public.hub_state;
+create trigger hub_state_guard before update on public.hub_state for each row execute function public.hub_state_guard();

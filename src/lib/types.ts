@@ -333,6 +333,7 @@ export interface RadioData {
 
 export interface HubState {
   version: 1;
+  sync?: number; // versione del salvataggio (SYNC_VERSION in store.tsx): il database rifiuta le copie più vecchie
   gtasks?: Record<string, string>; // attività dell'hub → id in Google Tasks ("" = cancellata su Google)
   aiUsage?: { day: string; n: number }; // aggiornamenti manuali del riassunto IA nel giorno (max 10)
   usage?: { day: string; s: Record<string, number> }; // sezioni più usate (src/lib/usage.ts)
