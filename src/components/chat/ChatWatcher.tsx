@@ -39,6 +39,8 @@ export default function ChatWatcher() {
 
   // conteggio iniziale dei non letti
   const lastRead = state.chat.lastRead;
+  // si ricontano anche quando i messaggi vengono letti su un altro dispositivo (lastRead sincronizzato)
+  const readKey = JSON.stringify(lastRead);
   useEffect(() => {
     if (!supabase || !uid || !ready) return;
     const since = new Date(Date.now() - 30 * 86400000).toISOString();
@@ -56,9 +58,9 @@ export default function ChatWatcher() {
         }
         unreadStore.set(counts);
       });
-    // solo all'avvio: poi ci pensa il tempo reale
+    // all'avvio e quando cambiano i messaggi letti: per i nuovi messaggi ci pensa il tempo reale
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid, ready]);
+  }, [uid, ready, readKey]);
 
   useEffect(() => {
     const client = supabase;

@@ -16,6 +16,7 @@ import ICloudCalendarSync from "@/components/calendar/ICloudCalendarSync";
 import UpcomingMoments from "@/components/moments/UpcomingMoments";
 import { DriveWatcher } from "@/components/settings/DriveSync";
 import { TimerEngine } from "@/components/timer/TimerOverlay";
+import StaleNotifications from "@m/system/StaleNotifications";
 
 /**
  * Lavori in sottofondo: sono gli stessi dell'app web (nessuna interfaccia), così avvisi,
@@ -42,6 +43,7 @@ export default function Watchers() {
       {on && state.settings.driveSync && <DriveWatcher />}
       <UpcomingMoments />
       <TimerEngine />
+      {on && <StaleNotifications />}
     </>
   );
 }

@@ -176,10 +176,16 @@ export function HubProvider({ children }: { children: ReactNode }) {
       }
       if (data?.state) {
         const remote = normalize(data.state as HubState);
-        const base = baseRef.current ?? remote;
+        const base = baseRef.current;
         setBase(remote, uid);
-        // modifiche fatte qui e non ancora salvate: si uniscono a quelle arrivate dagli altri dispositivi
-        setState((local) => (cached && !same(local, base) ? mergeStates(base, local, remote) : remote));
+        // modifiche fatte qui e non ancora salvate: si uniscono a quelle arrivate dagli altri dispositivi.
+        // Senza la copia del server di riferimento (primo avvio di questa versione) non si sa cosa è cambiato qui:
+        // si tiene quella del server, a meno che la copia locale sia più recente.
+        setState((local) => {
+          if (!cached || same(local, remote)) return remote;
+          if (base) return same(local, base) ? remote : mergeStates(base, local, remote);
+          return (local.updatedAt ?? 0) > (remote.updatedAt ?? 0) ? local : remote;
+        });
       } else if (!cached) {
         // Primo accesso: se in questo browser c'erano dati usati senza account, li porta nel nuovo account
         const anon = readLocal(STORAGE_KEY);

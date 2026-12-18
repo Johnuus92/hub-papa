@@ -39,7 +39,10 @@ export const unreadStore = {
     unread = { ...unread, [room]: (unread[room] ?? 0) + n };
     emit();
   },
+  /** Vero dopo il primo conteggio dal server (prima i non letti non sono ancora noti). */
+  loaded: false,
   set(all: Record<string, number>) {
+    unreadStore.loaded = true;
     unread = all;
     emit();
   },

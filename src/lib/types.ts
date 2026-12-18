@@ -458,6 +458,7 @@ export interface ShoppingData {
   lists: ShopList[];
   items: ShopItem[];
   frequent: Record<string, number>; // articoli comprati più spesso (per i suggerimenti)
+  seenAt?: number; // ultima volta che la lista è stata aperta (su qualsiasi dispositivo): spegne il pallino ovunque
 }
 
 /** Spedizioni: quelle aggiunte a mano e quelle nascoste (le altre arrivano dalle email) */
