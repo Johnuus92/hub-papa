@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Mic, MicOff, Phone, PhoneOff, ScreenShare, ScreenShareOff, Video, VideoOff } from "lucide-react";
+import { Mic, MicOff, Phone, PhoneOff, ScreenShare, ScreenShareOff, Settings2, Video, VideoOff, X } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { useProfiles } from "@/lib/people";
 import { displayName } from "@/lib/games/useGame";
-import { acceptCall, canShareScreen, fmtDuration, hangUp, rejectCall, startScreenShare, stopScreenShare, toggleCam, toggleMute, useCall, useCallHost } from "@/lib/calls";
+import { acceptCall, canShareScreen, devicePrefs, listDevices, setSpeaker, switchDevice, useMicLevel, fmtDuration, hangUp, rejectCall, startScreenShare, stopScreenShare, toggleCam, toggleMute, useCall, useCallHost } from "@/lib/calls";
 
 /** Riceve gli squilli e mostra la chiamata (in arrivo, in corso). Montato una volta sul sito e sull'iPhone. */
 export default function CallHost() {
@@ -22,14 +22,28 @@ function Media({ stream, muted, mirror, className }: { stream: MediaStream | nul
   return <video ref={ref} autoPlay playsInline muted={muted} className={className} style={mirror ? { transform: "scaleX(-1)" } : undefined} />;
 }
 
-function RemoteAudio({ stream }: { stream: MediaStream | null }) {
+function RemoteAudio({ stream, sink }: { stream: MediaStream | null; sink: string }) {
   const ref = useRef<HTMLAudioElement>(null);
+  // alcuni browser (Safari soprattutto) bloccano l'audio partito senza un tocco: si chiede un tocco
+  const [blocked, setBlocked] = useState(false);
   useEffect(() => {
     if (!ref.current) return;
-    ref.current.srcObject = stream;
-    if (stream) void ref.current.play().catch(() => {});
-  }, [stream]);
-  return <audio ref={ref} autoPlay />;
+    const el = ref.current as HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> };
+    el.srcObject = stream;
+    const speaker = devicePrefs().speaker;
+    if (speaker && el.setSinkId) void el.setSinkId(speaker).catch(() => {});
+    if (stream) void el.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
+  }, [stream, sink]);
+  return (
+    <>
+      <audio ref={ref} autoPlay />
+      {blocked && (
+        <button type="button" onClick={() => void ref.current?.play().then(() => setBlocked(false))} className="absolute top-1/3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white px-5 py-3 font-semibold text-[#111] shadow-xl">
+          Tocca per sentire l&apos;audio
+        </button>
+      )}
+    </>
+  );
 }
 
 function Face({ name, url, size }: { name: string; url?: string | null; size: number }) {
@@ -60,6 +74,10 @@ export function CallOverlay() {
   const peer = profiles.find((p) => p.user_id === c.peerId);
   const [now, setNow] = useState(0);
   const [shareErr, setShareErr] = useState("");
+  const [devOpen, setDevOpen] = useState(false);
+  const [sink, setSink] = useState("");
+  const live = c.phase === "outgoing" || c.phase === "connecting" || c.phase === "active";
+  const level = useMicLevel(c.local, live && !c.muted);
   useEffect(() => {
     if (c.phase !== "active") return;
     const tick = () => setNow(Date.now());
@@ -102,7 +120,7 @@ export function CallOverlay() {
 
   const hasRemoteVideo = (c.peerScreen || (c.video && !c.peerCamOff)) && !!c.remote?.getVideoTracks().length;
   const status =
-    c.phase === "ended" ? c.note : c.phase === "active" ? (c.note || fmtDuration(Math.max(0, now - c.since))) : c.phase === "connecting" ? "Collego…" : c.note || "Squilla…";
+    c.phase === "ended" ? c.note : c.phase === "active" ? (c.note || fmtDuration(Math.max(0, now - c.since))) : c.phase === "connecting" ? c.note || "Collego…" : c.note || "Squilla…";
 
   return (
     <div role="dialog" aria-label={`Chiamata con ${c.peerName}`} className="call-in fixed inset-0 z-[95] flex flex-col bg-[#0f0f12] text-white">
@@ -111,7 +129,7 @@ export function CallOverlay() {
       ) : (
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,#2a2a33,#0f0f12_70%)]" />
       )}
-      <RemoteAudio stream={c.remote} />
+      <RemoteAudio stream={c.remote} sink={sink} />
 
       <div className="relative flex flex-1 flex-col items-center justify-center gap-4 px-6 pt-[env(safe-area-inset-top)] text-center">
         {!hasRemoteVideo && (
@@ -145,9 +163,13 @@ export function CallOverlay() {
 
       {c.phase !== "ended" && (
         <div className="relative flex justify-center gap-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4 sm:gap-8">
-          <RoundButton label={c.muted ? "Riattiva" : "Muto"} tone={c.muted ? "on" : "glass"} onClick={toggleMute}>
-            {c.muted ? <MicOff size={24} /> : <Mic size={24} />}
-          </RoundButton>
+          <span className="relative">
+            {/* l'alone verde si muove quando il microfono ti sente */}
+            {!c.muted && <span aria-hidden className="pointer-events-none absolute top-0 left-1/2 h-[58px] w-[58px] -translate-x-1/2 rounded-full ring-[#22a447] transition-[box-shadow] duration-75" style={{ boxShadow: `0 0 0 ${Math.round(level * 7)}px rgb(34 164 71 / ${0.25 + level * 0.6})` }} />}
+            <RoundButton label={c.muted ? "Riattiva" : "Muto"} tone={c.muted ? "on" : "glass"} onClick={toggleMute}>
+              {c.muted ? <MicOff size={24} /> : <Mic size={24} />}
+            </RoundButton>
+          </span>
           {c.video && (
             <RoundButton label={c.camOff ? "Accendi video" : "Spegni video"} tone={c.camOff ? "on" : "glass"} onClick={toggleCam}>
               {c.camOff ? <VideoOff size={24} /> : <Video size={24} />}
@@ -165,12 +187,91 @@ export function CallOverlay() {
               {c.sharing ? <ScreenShareOff size={24} /> : <ScreenShare size={24} />}
             </RoundButton>
           )}
+          <RoundButton label="Dispositivi" tone={devOpen ? "on" : "glass"} onClick={() => setDevOpen((o) => !o)}>
+            <Settings2 size={24} />
+          </RoundButton>
           <RoundButton label="Chiudi" tone="red" big onClick={hangUp}>
             <PhoneOff size={28} />
           </RoundButton>
         </div>
       )}
+      {devOpen && c.phase !== "ended" && <DevicePanel level={level} muted={c.muted} hasVideo={!!c.local?.getVideoTracks().length} onClose={() => setDevOpen(false)} onSpeaker={(id) => { setSpeaker(id); setSink(id); }} />}
       {c.phase === "ended" && <div className="pb-[max(2.5rem,env(safe-area-inset-bottom))]" />}
+    </div>
+  );
+}
+
+type Dev = { id: string; label: string };
+
+/** Scelta di microfono, fotocamera e altoparlante, con la barra del volume per capire se il microfono ti sente. */
+function DevicePanel({ level, muted, hasVideo, onClose, onSpeaker }: { level: number; muted: boolean; hasVideo: boolean; onClose: () => void; onSpeaker: (id: string) => void }) {
+  const [devs, setDevs] = useState<{ mic: Dev[]; cam: Dev[]; speaker: Dev[] } | null>(null);
+  const [cur, setCur] = useState(devicePrefs);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    let alive = true;
+    const load = () => void listDevices().then((d) => alive && setDevs(d));
+    load();
+    navigator.mediaDevices.addEventListener("devicechange", load);
+    return () => {
+      alive = false;
+      navigator.mediaDevices.removeEventListener("devicechange", load);
+    };
+  }, []);
+  const change = (kind: "mic" | "cam", id: string) => {
+    setErr("");
+    setCur((c) => ({ ...c, [kind]: id }));
+    switchDevice(kind, id).catch((e: Error) => setErr(e.message));
+  };
+  const canSpeaker = typeof HTMLMediaElement !== "undefined" && "setSinkId" in HTMLMediaElement.prototype;
+  const sel = "w-full rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-white outline-none focus:border-white/40 [&>option]:text-black";
+  return (
+    <div className="call-in absolute inset-x-3 bottom-36 z-10 mx-auto max-w-md rounded-2xl bg-[#1c1c21]/95 p-4 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
+      <div className="mb-3 flex items-center justify-between">
+        <span className="font-semibold">Dispositivi</span>
+        <button type="button" aria-label="Chiudi" onClick={onClose} className="rounded-full p-1 text-white/70 hover:bg-white/10">
+          <X size={18} />
+        </button>
+      </div>
+      {!devs ? (
+        <p className="text-sm text-white/70">Cerco i dispositivi…</p>
+      ) : (
+        <div className="flex flex-col gap-3 text-sm">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-white/70">Microfono</span>
+            <select className={sel} value={cur.mic ?? ""} onChange={(e) => change("mic", e.target.value)}>
+              {!cur.mic && <option value="">Predefinito del sistema</option>}
+              {devs.mic.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+            </select>
+            <span className="flex items-center gap-2">
+              <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+                <span className="block h-full rounded-full bg-[#22a447] transition-[width] duration-75" style={{ width: `${Math.round((muted ? 0 : level) * 100)}%` }} />
+              </span>
+              <span className="w-40 text-right text-[0.8rem] text-white/60">{muted ? "Microfono spento" : level > 0.04 ? "Ti sento" : "Parla per provarlo"}</span>
+            </span>
+          </label>
+          {hasVideo && devs.cam.length > 1 && (
+            <label className="flex flex-col gap-1.5">
+              <span className="text-white/70">Fotocamera</span>
+              <select className={sel} value={cur.cam ?? ""} onChange={(e) => change("cam", e.target.value)}>
+                {!cur.cam && <option value="">Predefinita</option>}
+                {devs.cam.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+              </select>
+            </label>
+          )}
+          {canSpeaker && devs.speaker.length > 1 && (
+            <label className="flex flex-col gap-1.5">
+              <span className="text-white/70">Altoparlante</span>
+              <select className={sel} value={cur.speaker ?? ""} onChange={(e) => { setCur((c) => ({ ...c, speaker: e.target.value })); onSpeaker(e.target.value); }}>
+                {!cur.speaker && <option value="">Predefinito del sistema</option>}
+                {devs.speaker.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+              </select>
+            </label>
+          )}
+          {err && <p className="text-[#ff8a80]">{err}</p>}
+          <p className="text-[0.8rem] text-white/50">La scelta resta salvata per le prossime chiamate.</p>
+        </div>
+      )}
     </div>
   );
 }

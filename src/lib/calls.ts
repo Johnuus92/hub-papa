@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { apiFetch } from "./apiFetch";
@@ -82,16 +82,79 @@ function send(event: string, payload: Record<string, unknown> = {}) {
   void ch?.send({ type: "broadcast", event, payload: { ...payload, from: me?.uid } });
 }
 
+type Prefs = { mic?: string; cam?: string; speaker?: string };
+const PREFS = "hub:chiamata-dispositivi";
+export function devicePrefs(): Prefs {
+  try {
+    return JSON.parse(localStorage.getItem(PREFS) || "{}") as Prefs;
+  } catch {
+    return {};
+  }
+}
+function savePref(p: Prefs) {
+  localStorage.setItem(PREFS, JSON.stringify({ ...devicePrefs(), ...p }));
+}
+const micConstraint = (id?: string): MediaTrackConstraints => ({ echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(id ? { deviceId: { ideal: id } } : {}) });
+const camConstraint = (id?: string): MediaTrackConstraints => ({ width: { ideal: 1280 }, height: { ideal: 720 }, ...(id ? { deviceId: { ideal: id } } : { facingMode: "user" }) });
+
+function mediaError(e: unknown, video: boolean): Error {
+  const n = (e as DOMException).name;
+  if (n === "NotAllowedError" || n === "SecurityError")
+    return new Error("Il browser non dà il permesso per il microfono" + (video ? " e la fotocamera" : "") + ": clicca il lucchetto a sinistra dell'indirizzo, metti «Consenti» e riprova (sull'iPhone: Impostazioni › Safari › Microfono).");
+  if (n === "NotFoundError" || n === "OverconstrainedError") return new Error("Non trovo un microfono collegato a questo dispositivo.");
+  if (n === "NotReadableError" || n === "AbortError") return new Error("Il microfono è occupato da un altro programma (Teams, Zoom, Discord…): chiudilo e riprova.");
+  return new Error("Microfono non disponibile su questo dispositivo.");
+}
+
 async function media(video: boolean): Promise<MediaStream> {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("Questo browser non permette le chiamate.");
-  try {
-    return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: video ? { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } } : false });
-  } catch (e) {
-    const n = (e as DOMException).name;
-    if (n === "NotAllowedError") throw new Error(video ? "Serve il permesso per microfono e fotocamera: consentilo dal lucchetto vicino all'indirizzo (o da Impostazioni › Safari sull'iPhone)." : "Serve il permesso per il microfono: consentilo dal lucchetto vicino all'indirizzo (o da Impostazioni › Safari sull'iPhone).");
-    if (n === "NotFoundError") throw new Error(video ? "Non trovo microfono o fotocamera su questo dispositivo." : "Non trovo un microfono su questo dispositivo.");
-    throw new Error("Microfono o fotocamera non disponibili (forse li usa un'altra app).");
+  const pref = devicePrefs();
+  if (video) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio: micConstraint(pref.mic), video: camConstraint(pref.cam) });
+    } catch (e) {
+      if ((e as DOMException).name === "NotAllowedError") throw mediaError(e, true);
+      // fotocamera assente o occupata: si va avanti con la sola voce
+    }
   }
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: micConstraint(pref.mic) });
+  } catch (e) {
+    throw mediaError(e, false);
+  }
+}
+
+/** Microfoni, fotocamere e altoparlanti disponibili (i nomi compaiono dopo aver dato il permesso). */
+export async function listDevices() {
+  const all = await navigator.mediaDevices.enumerateDevices();
+  const pick = (k: MediaDeviceKind) => all.filter((d) => d.kind === k && d.deviceId).map((d, i) => ({ id: d.deviceId, label: d.label || `Dispositivo ${i + 1}` }));
+  return { mic: pick("audioinput"), cam: pick("videoinput"), speaker: pick("audiooutput") };
+}
+
+/** Cambia microfono o fotocamera a chiamata in corso, senza interromperla. */
+export async function switchDevice(kind: "mic" | "cam", id: string) {
+  const local = st.local;
+  if (!local) return;
+  const s = await navigator.mediaDevices.getUserMedia(kind === "mic" ? { audio: { ...micConstraint(), deviceId: { exact: id } } } : { video: { ...camConstraint(), deviceId: { exact: id } } }).catch((e) => {
+    throw mediaError(e, kind === "cam");
+  });
+  const track = s.getTracks()[0];
+  const old = kind === "mic" ? local.getAudioTracks()[0] : local.getVideoTracks()[0];
+  track.enabled = kind === "mic" ? !st.muted : !st.camOff;
+  const sender = pc?.getSenders().find((x) => x.track === old || (x.track?.kind ?? "") === track.kind);
+  if (sender && !(kind === "cam" && st.sharing)) await sender.replaceTrack(track);
+  if (old) {
+    local.removeTrack(old);
+    old.stop();
+  }
+  local.addTrack(track);
+  savePref({ [kind]: id });
+  set({ local: new MediaStream(local.getTracks()) });
+}
+
+export function setSpeaker(id: string) {
+  savePref({ speaker: id });
+  set({});
 }
 
 async function makePeer(stream: MediaStream) {
@@ -109,7 +172,10 @@ async function makePeer(stream: MediaStream) {
     const s = p.connectionState;
     if (s === "connected") {
       clearTimeout(lost);
-      if (st.phase !== "active") set({ phase: "active", since: Date.now(), note: "" });
+      if (st.phase !== "active") {
+        clearTimers();
+        set({ phase: "active", since: Date.now(), note: "" });
+      }
     } else if (s === "disconnected") {
       set({ note: "Connessione instabile…" });
       lost = window.setTimeout(() => p.connectionState !== "connected" && finish("Connessione persa", true), 12_000);
@@ -119,6 +185,15 @@ async function makePeer(stream: MediaStream) {
   };
   pc = p;
   return p;
+}
+
+/** Se dopo 20 s non si collegano, quasi sempre è una rete che blocca le connessioni dirette. */
+function watchSlow() {
+  timers.push(
+    window.setTimeout(() => {
+      if (st.phase === "connecting") set({ note: "Non riesco a collegarvi: una delle due reti blocca le chiamate dirette. Prova con un'altra rete (es. un altro Wi-Fi)." });
+    }, 20_000),
+  );
 }
 
 async function addIce(c: RTCIceCandidateInit) {
@@ -151,16 +226,17 @@ async function onSignal(event: string, p: Record<string, unknown>) {
         if (st.phase !== "outgoing" || !pc) return;
         sound(null);
         clearTimers();
-        set({ phase: "connecting" });
+        set({ phase: "connecting", note: "" });
+        watchSlow();
         await pc.setLocalDescription(await pc.createOffer());
-        send("offer", { sdp: pc.localDescription });
+        send("offer", { sdp: pc.localDescription?.toJSON() });
         break;
       case "offer":
         if (!pc) return;
         await pc.setRemoteDescription(p.sdp as RTCSessionDescriptionInit);
         await flushIce();
         await pc.setLocalDescription(await pc.createAnswer());
-        send("answer", { sdp: pc.localDescription });
+        send("answer", { sdp: pc.localDescription?.toJSON() });
         break;
       case "answer":
         if (!pc) return;
@@ -248,7 +324,7 @@ export async function startCall(peerId: string, peerName: string, video: boolean
     throw e;
   }
   if (st.id !== id) return void stream.getTracks().forEach((t) => t.stop()); // annullata nel frattempo
-  set({ local: stream, note: "Squilla…" });
+  set({ local: stream, note: "Squilla…", camOff: video && !stream.getVideoTracks().length });
   await makePeer(stream);
   await joinCall(id);
   // squilli nella casella dell'altro, ripetuti: arrivano anche se apre l'hub qualche secondo dopo
@@ -314,9 +390,10 @@ export async function acceptCall(video = st.video) {
   set({ phase: "connecting", note: "Collego…", video });
   try {
     const stream = await media(video);
-    set({ local: stream });
+    set({ local: stream, camOff: video && !stream.getVideoTracks().length });
     await makePeer(stream);
     send("accept");
+    watchSlow();
   } catch (e) {
     send("reject", { reason: "error" });
     finish(e instanceof Error ? e.message : "Microfono non disponibile", false);
@@ -362,7 +439,7 @@ export const canShareScreen = () => typeof navigator !== "undefined" && !!naviga
 async function renegotiate() {
   if (!pc) return;
   await pc.setLocalDescription(await pc.createOffer());
-  send("offer", { sdp: pc.localDescription });
+  send("offer", { sdp: pc.localDescription?.toJSON() });
 }
 
 export async function startScreenShare() {
@@ -404,6 +481,33 @@ export async function stopScreenShare() {
 
 /** Messaggi di chiamata nella chat: solo quelli persi meritano un avviso (lo squillo c'è già). */
 export const isQuietCallMessage = (body: string) => body.startsWith(CALL_MARK) && !body.endsWith("persa");
+
+/** Volume del microfono (0-1), per vedere se ti sente: si aggiorna circa 12 volte al secondo. */
+export function useMicLevel(stream: MediaStream | null, on: boolean) {
+  const [level, setLevel] = useState(0);
+  useEffect(() => {
+    const track = stream?.getAudioTracks()[0];
+    if (!track || !on) return;
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    const src = ctx.createMediaStreamSource(new MediaStream([track]));
+    const an = ctx.createAnalyser();
+    an.fftSize = 512;
+    src.connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    const id = window.setInterval(() => {
+      an.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (const v of buf) sum += ((v - 128) / 128) ** 2;
+      setLevel(Math.min(1, Math.sqrt(sum / buf.length) * 4));
+    }, 80);
+    return () => {
+      clearInterval(id);
+      void ctx.close();
+    };
+  }, [stream, on]);
+  return level;
+}
 
 /** Da montare una volta sola (sito e iPhone): riceve gli squilli. */
 export function useCallHost(uid: string | undefined, name: string, dnd: boolean) {
