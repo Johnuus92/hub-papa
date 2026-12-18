@@ -10,6 +10,11 @@ const KEY = "hub:spedizioni:v2";
 const MAX_AGE = 5 * 60_000;
 /** Con l'hub aperto e in vista si ricontrolla comunque ogni 15 minuti. */
 const EVERY = 15 * 60_000;
+/** Dopo un rifiuto di Gmail per troppe richieste si aspetta prima di riprovare da soli. */
+const PAUSE_KEY = "hub:spedizioni:pausa";
+const PAUSE = 2 * 60_000;
+/** Un controllo più recente di così (anche da un'altra scheda) basta: non si richiama Gmail. */
+const RECENT = 60_000;
 
 interface Cache {
   at: number;
@@ -55,8 +60,28 @@ const getSnap = () => {
 };
 const SERVER = { data: null, loading: false, error: "" };
 
-async function fetchNow(): Promise<void> {
+function readStored(): Cache | null {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? "null") as Cache | null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchNow(force = false): Promise<void> {
   if (inflight) return inflight;
+  if (!force) {
+    // un'altra scheda o un altro riquadro ha appena controllato: si usa il suo risultato
+    const c = readStored();
+    if (c && Date.now() - c.at < RECENT) {
+      if (!data || c.at > data.at) {
+        data = c;
+        emit();
+      }
+      return;
+    }
+    if (Number(localStorage.getItem(PAUSE_KEY) ?? 0) > Date.now()) return;
+  }
   loading = true;
   error = "";
   emit();
@@ -64,6 +89,7 @@ async function fetchNow(): Promise<void> {
     try {
       const r = await apiFetch("/api/google/spedizioni");
       const d = (await r.json()) as { shipments?: Shipment[]; error?: string };
+      if (r.status === 429) localStorage.setItem(PAUSE_KEY, String(Date.now() + PAUSE));
       if (!r.ok) throw new Error(d.error || "Errore");
       data = { at: Date.now(), shipments: d.shipments ?? [] };
       localStorage.setItem(KEY, JSON.stringify(data));
@@ -87,7 +113,7 @@ const stale = () => {
 export function useShipments(auto = true) {
   const { status } = useGoogleStatus();
   const s = useSyncExternalStore(subscribe, getSnap, () => SERVER);
-  const refresh = useCallback(() => fetchNow(), []);
+  const refresh = useCallback(() => fetchNow(true), []);
   const connected = !!status?.connected;
 
   useEffect(() => {

@@ -150,8 +150,75 @@ async function accessToken(u: AuthUser, kind: LinkKind = "main"): Promise<string
   return t.access_token;
 }
 
+/** Google ha rifiutato per troppe richieste in poco tempo: messaggio già pronto per l'utente. */
+export class GoogleBusy extends Error {
+  name = "GoogleBusy";
+  status = 429;
+  constructor(public retryAfter = 60) {
+    super("Gmail ha ricevuto troppe richieste in poco tempo. Aspetta un minuto e riprova: la posta tornerà da sola.");
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Limite e pausa per utente sulle chiamate Gmail: poche alla volta, e niente raffiche dopo un rifiuto. */
+const GMAIL_PARALLEL = 4;
+const gmailSlots = new Map<string, { busy: number; queue: (() => void)[] }>();
+const gmailPause = new Map<string, number>();
+
+async function gmailSlot(user: string): Promise<() => void> {
+  let s = gmailSlots.get(user);
+  if (!s) gmailSlots.set(user, (s = { busy: 0, queue: [] }));
+  const slot = s;
+  if (slot.busy >= GMAIL_PARALLEL) await new Promise<void>((r) => slot.queue.push(r));
+  slot.busy++;
+  return () => {
+    slot.busy--;
+    slot.queue.shift()?.();
+  };
+}
+
+function isRateLimit(status: number, data: unknown) {
+  if (status === 429) return true;
+  if (status !== 403) return false;
+  const e = (data as { error?: { message?: string; errors?: { reason?: string }[] } }).error;
+  const reasons = (e?.errors ?? []).map((x) => x.reason ?? "");
+  return reasons.some((r) => /rateLimit|quotaExceeded/i.test(r)) || /quota exceeded|rate limit/i.test(e?.message ?? "");
+}
+
 /** Chiamata autenticata alle API Google per conto dell'utente (kind "youtube" usa il collegamento YouTube separato). */
 export async function gapi<T>(u: AuthUser, url: string, init: RequestInit = {}, kind: LinkKind = "main"): Promise<T> {
+  const gmail = url.startsWith("https://gmail.googleapis.com/");
+  if (!gmail) return gapiOnce<T>(u, url, init, kind, false);
+  const until = gmailPause.get(u.id) ?? 0;
+  if (until > Date.now()) throw new GoogleBusy(Math.ceil((until - Date.now()) / 1000));
+  const release = await gmailSlot(u.id);
+  try {
+    // due nuovi tentativi con attesa crescente, poi ci si ferma per non peggiorare la situazione
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await gapiOnce<T>(u, url, init, kind, true);
+      } catch (e) {
+        if (!(e instanceof RateLimited)) throw e;
+        if (attempt >= 2) {
+          gmailPause.set(u.id, Date.now() + 60_000);
+          throw new GoogleBusy(60);
+        }
+        await sleep(Math.min(e.retryAfter ?? 0, 8) * 1000 || (attempt + 1) * 2000 + Math.random() * 1000);
+      }
+    }
+  } finally {
+    release();
+  }
+}
+
+class RateLimited extends Error {
+  constructor(public retryAfter?: number) {
+    super("rate limited");
+  }
+}
+
+async function gapiOnce<T>(u: AuthUser, url: string, init: RequestInit, kind: LinkKind, retryable: boolean): Promise<T> {
   const token = await accessToken(u, kind);
   const res = await fetch(url, {
     ...init,
@@ -161,6 +228,7 @@ export async function gapi<T>(u: AuthUser, url: string, init: RequestInit = {}, 
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (retryable && isRateLimit(res.status, data)) throw new RateLimited(Number(res.headers.get("retry-after")) || undefined);
     const err = new Error((data as { error?: { message?: string } }).error?.message ?? `Google ${res.status}`) as Error & { status?: number };
     err.status = res.status;
     throw err;
