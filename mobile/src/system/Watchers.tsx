@@ -3,6 +3,7 @@
 import { useHub } from "@/lib/store";
 import DeadlineWatcher from "@/components/notifications/DeadlineWatcher";
 import ChatWatcher from "@/components/chat/ChatWatcher";
+import CallHost from "@/components/calls/CallOverlay";
 import SportWatcher from "@/components/sport/SportWatcher";
 import ParcelWatcher from "@/components/parcels/ParcelWatcher";
 import SharedWatcher from "@/components/people/SharedWatcher";
@@ -28,6 +29,7 @@ export default function Watchers() {
     <>
       <DeadlineWatcher />
       <ChatWatcher />
+      <CallHost />
       <SportWatcher />
       {on && <ParcelWatcher />}
       <SharedWatcher />

@@ -163,6 +163,7 @@ export const TIPS: Tip[] = [
   // ——— Chat ———
   t("chat", "messaggio", '[aria-label="Messaggio"]', "Scrivi alla famiglia", "La chat dell'hub arriva subito a chi è collegato. Per WhatsApp aggiungi i contatti a sinistra."),
   t("chat", "online", dt("chat-stato"), "Chi c'è adesso", "Novità: i pallini dicono chi c'è. Verde con la spunta è disponibile, giallo è assente, rosso è occupato (con il trattino: non disturbare), grigio con la X è offline, e sotto il nome leggi quando è passato l'ultima volta. Qui scegli il tuo stato: con «Non disturbare» i messaggi arrivano senza avvisi né suoni.", "2026-12-18"),
+  t("chat", "chiama", dt("chat-chiama"), "Chiamate e videochiamate", "Novità: aprendo la chat con una persona, questi pulsanti la chiamano a voce o in video, gratis. Squilla se ha l'hub aperto; altrimenti le arriva un avviso. La prima volta il browser chiede il permesso per microfono e fotocamera.", "2026-12-18"),
 
   // ——— Posta ———
   t("posta", "cerca", '[aria-label="Cerca nella posta"]', "La tua posta", "Leggi e cerca le mail di Gmail. Per rispondere si apre Gmail."),

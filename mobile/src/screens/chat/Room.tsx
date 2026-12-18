@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Trash2 } from "lucide-react";
+import { ArrowUp, Phone, Trash2, Video } from "lucide-react";
+import { startCall } from "@/lib/calls";
 import { useHub } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { dmPeer, GROUP_ROOM, unreadStore, type ChatMessage } from "@/lib/chat";
@@ -10,8 +11,8 @@ import StatusDot from "@/components/people/StatusDot";
 import { displayName } from "@/lib/games/useGame";
 import type { Route } from "@m/nav/routes";
 import Screen from "@m/ui/Screen";
-import { contextMenu } from "@m/ui/overlays";
-import { useLongPress } from "@m/ui/kit";
+import { contextMenu, toast } from "@m/ui/overlays";
+import { BarButton, useLongPress } from "@m/ui/kit";
 
 const dayLabel = (iso: string) => {
   const d = new Date(iso);
@@ -71,7 +72,18 @@ export default function Room({ route }: { route: Route }) {
   const grouped = useMemo(() => msgs.map((m, i) => ({ m, newDay: i === 0 || m.created_at.slice(0, 10) !== msgs[i - 1].created_at.slice(0, 10), same: i > 0 && msgs[i - 1].user_id === m.user_id, lastOf: i === msgs.length - 1 || msgs[i + 1].user_id !== m.user_id })), [msgs]);
 
   return (
-    <Screen title={title} fixed>
+    <Screen
+      title={title}
+      fixed
+      right={
+        room !== GROUP_ROOM ? (
+          <span className="flex">
+            <BarButton icon={Phone} label="Chiamata vocale" onPress={() => void startCall(dmPeer(room, uid), title, false).catch((e: Error) => toast(e.message))} />
+            <BarButton icon={Video} label="Videochiamata" onPress={() => void startCall(dmPeer(room, uid), title, true).catch((e: Error) => toast(e.message))} />
+          </span>
+        ) : undefined
+      }
+    >
       <div className="flex h-full flex-col" style={{ marginBottom: "-1.5rem" }}>
         {status && (
           <p className="flex items-center justify-center gap-1.5 border-b-[0.5px] border-ios-sep py-1 t-cap text-ios-label2">

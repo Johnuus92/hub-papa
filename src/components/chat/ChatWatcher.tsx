@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { GROUP_ROOM, unreadStore, type ChatMessage } from "@/lib/chat";
 import { displayName } from "@/lib/games/useGame";
 import { usePresenceHost } from "@/lib/presence";
+import { isQuietCallMessage } from "@/lib/calls";
 
 /** Tiene aggiornato il profilo pubblico e conta i messaggi non letti della chat interna, in tempo reale. */
 export default function ChatWatcher() {
@@ -72,7 +73,7 @@ export default function ChatWatcher() {
         if (!onChat) unreadStore.add(m.room); // la pagina Chat gestisce da sé i non letti
         // con la chat aperta e in primo piano il messaggio si vede già: niente avviso
         if (onChat && document.visibilityState === "visible" && document.hasFocus()) return;
-        if (ctx.current.dnd) return; // «Non disturbare»: restano solo i non letti, niente avvisi né suoni
+        if (ctx.current.dnd || isQuietCallMessage(m.body)) return; // «Non disturbare»: restano solo i non letti, niente avvisi né suoni
         const href = `/chat?stanza=${encodeURIComponent(m.room)}`;
         const text = m.body.length > 120 ? `${m.body.slice(0, 117)}…` : m.body;
         alertUser({

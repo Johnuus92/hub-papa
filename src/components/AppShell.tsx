@@ -30,6 +30,7 @@ import ICloudCalendarSync from "./calendar/ICloudCalendarSync";
 import SportWatcher from "./sport/SportWatcher";
 import { useNotifications } from "./notifications/useNotifications";
 import ChatWatcher from "./chat/ChatWatcher";
+import CallHost from "./calls/CallOverlay";
 import SharedWatcher from "./people/SharedWatcher";
 import { totalUnread, useUnread } from "@/lib/chat";
 import CalcOverlay, { toggleCalculator } from "./calc/CalcOverlay";
@@ -148,6 +149,7 @@ function Shell({ children }: { children: ReactNode }) {
       {ready && <MediaWatcher />}
       {ready && <DeadlineWatcher />}
       {ready && <ChatWatcher />}
+      {ready && <CallHost />}
       {ready && <SportWatcher />}
       {ready && authStatus === "connesso" && <ParcelWatcher />}
       {ready && <SharedWatcher />}

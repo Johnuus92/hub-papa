@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { Check, ChevronDown, MessageCircle, Pencil, RefreshCw, Send, Trash2, Users } from "lucide-react";
+import { Check, ChevronDown, MessageCircle, Pencil, Phone, RefreshCw, Send, Trash2, Users, Video } from "lucide-react";
+import { startCall } from "@/lib/calls";
 import { useHub } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { newId } from "@/lib/defaults";
@@ -248,6 +249,22 @@ function Conversation({ room, title, status, peer, uid, name }: { room: string; 
             {status}
           </p>
         </div>
+        {room !== GROUP_ROOM && (
+          <div className="ml-auto flex gap-1" data-tour="chat-chiama">
+            {([false, true] as const).map((video) => (
+              <button
+                key={String(video)}
+                type="button"
+                aria-label={video ? `Videochiama ${title}` : `Chiama ${title}`}
+                title={video ? "Videochiamata" : "Chiamata vocale"}
+                onClick={() => startCall(dmPeer(room, uid), title, video).catch((e: Error) => setErr(e.message))}
+                className="flex h-10 w-10 items-center justify-center rounded-full text-primary hover:bg-hover"
+              >
+                {video ? <Video size={20} /> : <Phone size={19} />}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-5 py-4" style={{ maxHeight: "62vh" }}>
         {err && <p className="text-critical">{err}</p>}

@@ -57,3 +57,46 @@ export function chime() {
     o2.stop(t + 0.6);
   }
 }
+
+function tone(c: AudioContext, f: number, at: number, len: number, vol: number) {
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = "sine";
+  o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol, at + 0.02);
+  g.gain.setValueAtTime(vol, at + len - 0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+  o.connect(g).connect(c.destination);
+  o.start(at);
+  o.stop(at + len + 0.02);
+}
+
+/** Suona a ripetizione finché non si chiama la funzione restituita. */
+function loop(play: (c: AudioContext, t: number) => void, every: number): () => void {
+  const run = () => {
+    const c = audio();
+    if (c && c.state === "running") play(c, c.currentTime + 0.02);
+  };
+  run();
+  const id = window.setInterval(run, every);
+  return () => clearInterval(id);
+}
+
+/** Suoneria di una chiamata in arrivo: tre note che salgono, ripetute. */
+export const ringtone = () =>
+  loop((c, t) => {
+    [659.3, 830.6, 987.8, 659.3, 830.6, 987.8].forEach((f, i) => tone(c, f, t + i * 0.16 + (i > 2 ? 0.25 : 0), 0.15, 0.22));
+  }, 2600);
+
+/** Segnale di libero per chi chiama. */
+export const ringback = () => loop((c, t) => tone(c, 425, t, 1, 0.08), 4000);
+
+/** Due note che scendono: chiamata finita. */
+export function hangupTone() {
+  const c = audio();
+  if (!c || c.state !== "running") return;
+  const t = c.currentTime + 0.02;
+  tone(c, 660, t, 0.18, 0.15);
+  tone(c, 440, t + 0.2, 0.28, 0.15);
+}
