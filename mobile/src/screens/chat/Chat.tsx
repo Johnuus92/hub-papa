@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { newId } from "@/lib/defaults";
 import { dmRoom, GROUP_ROOM, useUnread, waLink, type Profile } from "@/lib/chat";
 import type { WaContact } from "@/lib/types";
+import { statusText, usePresence } from "@/lib/presence";
 import Screen from "@m/ui/Screen";
 import Sheet from "@m/ui/Sheet";
 import { BarButton, Empty, Row, Section } from "@m/ui/kit";
@@ -14,7 +15,14 @@ import { actionSheet, confirm, SwipeRow } from "@m/ui/overlays";
 import { useNav } from "@m/nav/Navigator";
 import { openExternal } from "@m/system/device";
 
-export function Avatar({ p, size = 44 }: { p?: Pick<Profile, "name" | "avatar_url"> | null; size?: number }) {
+export function Avatar({ p, size = 44, online }: { p?: Pick<Profile, "name" | "avatar_url"> | null; size?: number; online?: boolean }) {
+  if (online)
+    return (
+      <span className="relative shrink-0" style={{ width: size, height: size }}>
+        <Avatar p={p} size={size} />
+        <span className="absolute right-0 bottom-0 rounded-full border-2 border-[var(--ios-cell)] bg-[#34c759]" style={{ width: size * 0.3, height: size * 0.3 }} />
+      </span>
+    );
   // eslint-disable-next-line @next/next/no-img-element -- foto profilo
   if (p?.avatar_url) return <img src={p.avatar_url} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} referrerPolicy="no-referrer" />;
   return <span className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#a1a1a6] to-[#8e8e93] font-semibold text-white" style={{ width: size, height: size }}>{(p?.name || "?").slice(0, 1).toUpperCase()}</span>;
@@ -29,6 +37,7 @@ export default function Chat() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [form, setForm] = useState<WaContact | "nuovo" | null>(null);
   const unread = useUnread();
+  const presence = usePresence();
   const online = !!supabase && !!uid;
   useEffect(() => {
     if (!supabase || !uid) return;
@@ -49,7 +58,7 @@ export default function Chat() {
           <>
             <Row leading={<span className="flex h-11 w-11 items-center justify-center rounded-full bg-tint text-white"><Users size={22} /></span>} title={<span className="t-headline">Tutti</span>} subtitle="Chat di gruppo" trailing={dot(unread[GROUP_ROOM])} chevron onPress={() => room(GROUP_ROOM, "Tutti")} />
             {profiles.map((p) => (
-              <Row key={p.user_id} leading={<Avatar p={p} />} title={<span className="t-headline">{p.name || "Utente"}</span>} subtitle="Messaggio privato" trailing={dot(unread[dmRoom(uid, p.user_id)])} chevron onPress={() => room(dmRoom(uid, p.user_id), p.name || "Utente")} />
+              <Row key={p.user_id} leading={<Avatar p={p} online={presence.online.has(p.user_id)} />} title={<span className="t-headline">{p.name || "Utente"}</span>} subtitle={statusText(p.user_id, presence)} trailing={dot(unread[dmRoom(uid, p.user_id)])} chevron onPress={() => room(dmRoom(uid, p.user_id), p.name || "Utente")} />
             ))}
             {extraRooms.map((r) => <Row key={r} leading={<span className="flex h-11 w-11 items-center justify-center rounded-full bg-ios-fill"><MessageCircle size={20} /></span>} title="Nuovo messaggio" trailing={dot(unread[r])} chevron onPress={() => room(r, "Conversazione")} />)}
           </>

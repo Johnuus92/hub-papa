@@ -8,6 +8,7 @@ import { useHub } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { GROUP_ROOM, unreadStore, type ChatMessage } from "@/lib/chat";
 import { displayName } from "@/lib/games/useGame";
+import { usePresenceHost } from "@/lib/presence";
 
 /** Tiene aggiornato il profilo pubblico e conta i messaggi non letti della chat interna, in tempo reale. */
 export default function ChatWatcher() {
@@ -22,6 +23,7 @@ export default function ChatWatcher() {
   const uid = session?.user.id;
   const name = displayName(state, session?.user.user_metadata);
   const avatar = state.settings.avatar || ((session?.user.user_metadata?.avatar_url as string | undefined) ?? null);
+  usePresenceHost(ready ? uid : undefined);
 
   useEffect(() => {
     if (!supabase || !uid || !ready) return;

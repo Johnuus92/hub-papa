@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Trash2 } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
-import { GROUP_ROOM, unreadStore, type ChatMessage } from "@/lib/chat";
+import { dmPeer, GROUP_ROOM, unreadStore, type ChatMessage } from "@/lib/chat";
+import { statusText, usePresence } from "@/lib/presence";
 import { displayName } from "@/lib/games/useGame";
 import type { Route } from "@m/nav/routes";
 import Screen from "@m/ui/Screen";
@@ -27,6 +28,8 @@ export default function Room({ route }: { route: Route }) {
   const { state, session, update } = useHub();
   const uid = session?.user.id ?? "";
   const name = displayName(state, session?.user.user_metadata);
+  const presence = usePresence();
+  const status = room === GROUP_ROOM ? (presence.online.size > 1 ? `${presence.online.size - 1} online oltre a te` : "") : statusText(dmPeer(room, uid), presence);
   const [msgs, setMsgs] = useState<ChatMessage[]>([]);
   const [text, setText] = useState("");
   const [err, setErr] = useState("");
@@ -69,6 +72,12 @@ export default function Room({ route }: { route: Route }) {
   return (
     <Screen title={title} fixed>
       <div className="flex h-full flex-col" style={{ marginBottom: "-1.5rem" }}>
+        {status && (
+          <p className={`flex items-center justify-center gap-1.5 border-b-[0.5px] border-ios-sep py-1 t-cap ${status === "Online" ? "text-ios-teal" : "text-ios-label2"}`}>
+            {status === "Online" && <span className="h-2 w-2 rounded-full bg-[#34c759]" />}
+            {status}
+          </p>
+        )}
         <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
           {err && <p className="text-center t-sub text-ios-red">{err}</p>}
           {!msgs.length && !err && <p className="mt-10 text-center t-sub text-ios-label2">Nessun messaggio. Scrivi tu il primo!</p>}

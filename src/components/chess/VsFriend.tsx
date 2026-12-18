@@ -5,6 +5,7 @@ import { Check, ChevronLeft, Flag, Handshake, Send, Swords, Trash2, X } from "lu
 import { useHub } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { personName, useProfiles } from "@/lib/people";
+import { usePresence } from "@/lib/presence";
 import {
   accept, answerDraw, invite, isMyTurn, myColor, offerDraw, opponentOf, playMove, refuse, remove, replay, resign, resultText, turnOf,
   useOnlineGames, type OnlineGame,
@@ -25,6 +26,7 @@ export default function VsFriend({ open, setOpen }: { open: string | null; setOp
   const { session } = useHub();
   const uid = session?.user.id;
   const { profiles, enabled } = useProfiles();
+  const presence = usePresence();
   const { games, error, loaded, setGames, reload } = useOnlineGames(uid);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -90,7 +92,7 @@ export default function VsFriend({ open, setOpen }: { open: string | null; setOp
               Avversario
               <select className="input text-[1.05em] font-normal" value={who} onChange={(e) => setWho(e.target.value)}>
                 <option value="">Scegli…</option>
-                {profiles.map((p) => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}
+                {profiles.map((p) => <option key={p.user_id} value={p.user_id}>{p.name}{presence.online.has(p.user_id) ? " · online" : ""}</option>)}
               </select>
             </label>
             <div className="flex flex-col gap-1">

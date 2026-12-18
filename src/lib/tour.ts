@@ -162,6 +162,7 @@ export const TIPS: Tip[] = [
 
   // ——— Chat ———
   t("chat", "messaggio", '[aria-label="Messaggio"]', "Scrivi alla famiglia", "La chat dell'hub arriva subito a chi è collegato. Per WhatsApp aggiungi i contatti a sinistra."),
+  t("chat", "online", dt("chat-online"), "Chi c'è adesso", "Novità: il pallino verde accanto a una persona vuol dire che ha l'hub aperto in questo momento. Se non c'è, sotto il nome leggi quando l'ha usato l'ultima volta.", "2026-12-18"),
 
   // ——— Posta ———
   t("posta", "cerca", '[aria-label="Cerca nella posta"]', "La tua posta", "Leggi e cerca le mail di Gmail. Per rispondere si apre Gmail."),

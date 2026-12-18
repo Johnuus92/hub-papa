@@ -116,6 +116,8 @@ drop policy if exists "Ognuno crea il proprio profilo" on public.hub_profiles;
 create policy "Ognuno crea il proprio profilo" on public.hub_profiles for insert with check (auth.uid() = user_id);
 drop policy if exists "Ognuno aggiorna il proprio profilo" on public.hub_profiles;
 create policy "Ognuno aggiorna il proprio profilo" on public.hub_profiles for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+-- Ultima volta che l'utente aveva l'hub aperto (stato «visto alle…» in chat).
+alter table public.hub_profiles add column if not exists last_seen timestamptz;
 
 -- Stanze: "tutti" (chat di gruppo) oppure "dm:<id1>:<id2>" (conversazione privata tra due utenti).
 create table if not exists public.chat_messages (

@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { newId } from "@/lib/defaults";
 import { dmPeer, dmRoom, GROUP_ROOM, unreadStore, useUnread, waLink, type ChatMessage, type Profile } from "@/lib/chat";
 import { displayName } from "@/lib/games/useGame";
+import { statusText, usePresence } from "@/lib/presence";
 import type { WaContact } from "@/lib/types";
 
 type Sel = { kind: "room"; room: string } | { kind: "wa"; id: string } | { kind: "nuovo" };
@@ -26,6 +27,7 @@ export default function ChatPage() {
     if (wanted) setSel({ kind: "room", room: wanted });
   }
   const unread = useUnread();
+  const presence = usePresence();
   const online = !!supabase && !!uid;
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export default function ChatPage() {
       </header>
       <div className="grid min-h-[70vh] flex-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="card flex flex-col gap-1 p-3">
-          <div className="px-2 pt-1 pb-1 text-[0.8em] font-semibold uppercase tracking-wide text-muted">Nell&apos;hub</div>
+          <div data-tour="chat-online" className="px-2 pt-1 pb-1 text-[0.8em] font-semibold uppercase tracking-wide text-muted">Nell&apos;hub</div>
           {!online ? (
             <p className="px-2 pb-2 text-[0.9em] text-muted">La chat dell&apos;hub funziona con l&apos;accesso Google attivo sul sito.</p>
           ) : (
@@ -57,7 +59,7 @@ export default function ChatPage() {
               <RoomButton active={sel.kind === "room" && sel.room === GROUP_ROOM} onClick={() => setSel({ kind: "room", room: GROUP_ROOM })} unread={unread[GROUP_ROOM]} icon={<Users size={18} />} label="Tutti" sub="Chat di gruppo" />
               {profiles.map((p) => {
                 const room = dmRoom(uid, p.user_id);
-                return <RoomButton key={p.user_id} active={sel.kind === "room" && sel.room === room} onClick={() => setSel({ kind: "room", room })} unread={unread[room]} icon={<Avatar p={p} />} label={p.name || "Utente"} sub="Messaggio privato" />;
+                return <RoomButton key={p.user_id} active={sel.kind === "room" && sel.room === room} onClick={() => setSel({ kind: "room", room })} unread={unread[room]} icon={<Avatar p={p} />} dot={presence.online.has(p.user_id)} label={p.name || "Utente"} sub={statusText(p.user_id, presence)} />;
               })}
               {extraRooms.map((room) => <RoomButton key={room} active={sel.kind === "room" && sel.room === room} onClick={() => setSel({ kind: "room", room })} unread={unread[room]} icon={<MessageCircle size={18} />} label="Nuovo messaggio" sub="Conversazione privata" />)}
               {profiles.length === 0 && <p className="px-2 text-[0.85em] text-muted">Gli altri utenti compaiono qui appena accedono all&apos;hub.</p>}
@@ -76,7 +78,7 @@ export default function ChatPage() {
 
         <section className="card flex min-h-0 flex-col p-0">
           {sel.kind === "room" && online ? (
-            <Conversation key={sel.room} room={sel.room} title={roomName(sel.room)} uid={uid} name={displayName(state, session?.user.user_metadata)} />
+            <Conversation key={sel.room} room={sel.room} title={roomName(sel.room)} status={sel.room === GROUP_ROOM ? groupStatus(presence.online, profiles) : statusText(dmPeer(sel.room, uid), presence)} uid={uid} name={displayName(state, session?.user.user_metadata)} />
           ) : sel.kind === "wa" ? (
             <WaPanel key={sel.id} contact={state.chat.contacts.find((c) => c.id === sel.id) ?? null} onDeleted={() => setSel({ kind: "room", room: GROUP_ROOM })} />
           ) : sel.kind === "nuovo" ? (
@@ -90,10 +92,18 @@ export default function ChatPage() {
   );
 }
 
-function RoomButton({ active, onClick, icon, label, sub, unread }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string; sub?: string; unread?: number }) {
+function groupStatus(online: ReadonlySet<string>, profiles: Profile[]) {
+  const names = profiles.filter((p) => online.has(p.user_id)).map((p) => p.name || "Utente");
+  return names.length ? `Online: ${names.join(", ")}` : "Nessun altro online adesso";
+}
+
+function RoomButton({ active, onClick, icon, label, sub, unread, dot }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string; sub?: string; unread?: number; dot?: boolean }) {
   return (
     <button onClick={onClick} className={`flex items-center gap-3 rounded-xl px-2 py-2 text-left ${active ? "bg-background shadow-sm" : "hover:bg-hover"}`}>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-hover">{icon}</span>
+      <span className="relative shrink-0">
+        <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-hover">{icon}</span>
+        {dot && <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-surface bg-[#22c55e]" title="Online" />}
+      </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{label}</span>
         {sub && <span className="block truncate text-[0.82em] text-muted">{sub}</span>}
@@ -118,7 +128,7 @@ function WaIcon() {
 
 const dayLabel = (iso: string) => new Date(iso).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
 
-function Conversation({ room, title, uid, name }: { room: string; title: string; uid: string; name: string }) {
+function Conversation({ room, title, status, uid, name }: { room: string; title: string; status: string; uid: string; name: string }) {
   const { update } = useHub();
   const [msgs, setMsgs] = useState<ChatMessage[]>([]);
   const [text, setText] = useState("");
@@ -187,8 +197,13 @@ function Conversation({ room, title, uid, name }: { room: string; title: string;
   return (
     <>
       <div className="flex items-center gap-2 border-b border-line px-5 py-3">
-        <h2 className="text-[1.15em] font-semibold">{title}</h2>
-        {room === GROUP_ROOM && <span className="text-[0.85em] text-muted">· tutti gli utenti dell&apos;hub</span>}
+        <div className="min-w-0">
+          <h2 className="text-[1.15em] font-semibold">{title}</h2>
+          <p className={`flex items-center gap-1.5 truncate text-[0.85em] ${status === "Online" ? "text-primary" : "text-muted"}`}>
+            {status === "Online" && <span className="h-2 w-2 rounded-full bg-[#22c55e]" />}
+            {status}
+          </p>
+        </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-5 py-4" style={{ maxHeight: "62vh" }}>
         {err && <p className="text-critical">{err}</p>}
