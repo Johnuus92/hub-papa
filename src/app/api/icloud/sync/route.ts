@@ -25,8 +25,11 @@ const okTime = (t?: string) => (t && /^\d{2}:\d{2}$/.test(t) ? t : undefined);
 export async function POST(req: Request) {
   try {
     const u = await requireSignedIn(req);
-    const { items } = (await req.json()) as { items: Item[] };
-    if (!Array.isArray(items) || items.length > 2000) throw new Error("Elenco non valido");
+    const body = (await req.json()) as { items: Item[] };
+    if (!Array.isArray(body.items) || body.items.length > 2000) throw new Error("Elenco non valido");
+    // le partite (chiavi «sp:») non vanno mai sul calendario esterno, anche se le manda una scheda o un'app
+    // ancora alla versione vecchia: si scartano qui, così quelle già copiate vengono tolte
+    const items = body.items.filter((i) => typeof i?.key === "string" && !i.key.startsWith("sp:"));
     const { link, creds } = await requireICloud(u);
     const cal = link.hub_calendar_url && (link.hub_calendar_url.endsWith("/") ? link.hub_calendar_url : link.hub_calendar_url + "/");
     if (!cal) throw new Error("Calendario «Hub personale» non trovato: scollega e ricollega iCloud");
