@@ -50,14 +50,14 @@ function Face({ name, url, size }: { name: string; url?: string | null; size: nu
   // eslint-disable-next-line @next/next/no-img-element -- foto profilo
   if (url) return <img src={url} alt="" referrerPolicy="no-referrer" className="rounded-full object-cover shadow-lg" style={{ width: size, height: size }} />;
   return (
-    <span className="flex items-center justify-center rounded-full bg-gradient-to-b from-[#5b5b66] to-[#3a3a42] font-semibold text-white shadow-lg" style={{ width: size, height: size, fontSize: size * 0.4 }}>
+    <span className="flex items-center justify-center rounded-full bg-[var(--surface-elevated)] ring-1 ring-[var(--border-default)] font-semibold text-white shadow-lg" style={{ width: size, height: size, fontSize: size * 0.4 }}>
       {(name || "?").slice(0, 1).toUpperCase()}
     </span>
   );
 }
 
 function RoundButton({ label, onClick, tone = "glass", children, big }: { label: string; onClick: () => void; tone?: "glass" | "red" | "green" | "on"; children: React.ReactNode; big?: boolean }) {
-  const bg = tone === "red" ? "bg-[#e5372b] hover:bg-[#cf2c21]" : tone === "green" ? "bg-[#22a447] hover:bg-[#1c8f3d]" : tone === "on" ? "bg-white text-[#111] hover:bg-white/90" : "bg-white/15 hover:bg-white/25";
+  const bg = tone === "red" ? "bg-[var(--danger)] !text-[var(--text-inverse)] hover:brightness-110" : tone === "green" ? "bg-[var(--success)] !text-[var(--text-inverse)] hover:brightness-110" : tone === "on" ? "bg-white text-[#111] hover:bg-white/90" : "bg-white/15 hover:bg-white/25";
   return (
     <span className="flex flex-col items-center gap-1.5">
       <button type="button" aria-label={label} title={label} onClick={onClick} className={`flex items-center justify-center rounded-full text-white transition active:scale-95 ${bg} ${tone === "on" ? "!text-[#111]" : ""}`} style={{ width: big ? 68 : 58, height: big ? 68 : 58 }}>
@@ -90,10 +90,10 @@ export function CallOverlay() {
 
   if (c.phase === "incoming") {
     return (
-      <div role="dialog" aria-label={`Chiamata da ${c.peerName}`} className="call-in fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[95] mx-auto max-w-sm rounded-3xl bg-[#18181b]/95 p-5 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur-xl sm:right-5 sm:left-auto sm:mx-0">
+      <div role="dialog" data-theme="scuro" aria-label={`Chiamata da ${c.peerName}`} className="call-in fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[95] mx-auto max-w-sm rounded-2xl bg-[var(--surface-elevated)] p-5 text-white shadow-[var(--shadow-popover)] ring-1 ring-white/10 backdrop-blur-xl sm:right-5 sm:left-auto sm:mx-0">
         <div className="flex items-center gap-4">
           <span className="relative">
-            <span className="absolute inset-0 animate-ping rounded-full bg-[#22a447]/40" />
+            <span className="absolute inset-0 animate-ping rounded-full bg-[var(--success)]/40" />
             <Face name={c.peerName} url={peer?.avatar_url} size={56} />
           </span>
           <div className="min-w-0">
@@ -123,11 +123,11 @@ export function CallOverlay() {
     c.phase === "ended" ? c.note : c.phase === "active" ? (c.note || fmtDuration(Math.max(0, now - c.since))) : c.phase === "connecting" ? c.note || "Collego…" : c.note || "Squilla…";
 
   return (
-    <div role="dialog" aria-label={`Chiamata con ${c.peerName}`} className="call-in fixed inset-0 z-[95] flex flex-col bg-[#0f0f12] text-white">
+    <div role="dialog" data-theme="scuro" aria-label={`Chiamata con ${c.peerName}`} className="call-in fixed inset-0 z-[95] flex flex-col bg-[var(--bg-app)] text-white">
       {hasRemoteVideo ? (
         <Media stream={c.remote} muted className={`absolute inset-0 h-full w-full ${c.peerScreen ? "bg-black object-contain" : "object-cover"}`} />
       ) : (
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,#2a2a33,#0f0f12_70%)]" />
+        <div className="absolute inset-0 bg-[var(--bg-app)]" />
       )}
       <RemoteAudio stream={c.remote} sink={sink} />
 
@@ -151,7 +151,7 @@ export function CallOverlay() {
       )}
 
       {c.sharing && (
-        <div className="absolute top-[max(1rem,env(safe-area-inset-top))] left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#22a447] py-1.5 pr-1.5 pl-3 text-sm font-medium shadow-lg">
+        <div className="absolute top-[max(1rem,env(safe-area-inset-top))] left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[var(--success)] text-[var(--text-inverse)] py-1.5 pr-1.5 pl-3 text-sm font-medium shadow-lg">
           <ScreenShare size={16} /> Stai condividendo lo schermo
           <button type="button" onClick={() => void stopScreenShare()} className="rounded-full bg-black/25 px-2.5 py-0.5 hover:bg-black/40">Interrompi</button>
         </div>
@@ -165,7 +165,7 @@ export function CallOverlay() {
         <div className="relative flex justify-center gap-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4 sm:gap-8">
           <span className="relative">
             {/* l'alone verde si muove quando il microfono ti sente */}
-            {!c.muted && <span aria-hidden className="pointer-events-none absolute top-0 left-1/2 h-[58px] w-[58px] -translate-x-1/2 rounded-full ring-[#22a447] transition-[box-shadow] duration-75" style={{ boxShadow: `0 0 0 ${Math.round(level * 7)}px rgb(34 164 71 / ${0.25 + level * 0.6})` }} />}
+            {!c.muted && <span aria-hidden className="pointer-events-none absolute top-0 left-1/2 h-[58px] w-[58px] -translate-x-1/2 rounded-full ring-[var(--success)] transition-[box-shadow] duration-75" style={{ boxShadow: `0 0 0 ${Math.round(level * 7)}px rgb(34 164 71 / ${0.25 + level * 0.6})` }} />}
             <RoundButton label={c.muted ? "Riattiva" : "Muto"} tone={c.muted ? "on" : "glass"} onClick={toggleMute}>
               {c.muted ? <MicOff size={24} /> : <Mic size={24} />}
             </RoundButton>
@@ -226,7 +226,7 @@ function DevicePanel({ level, muted, hasVideo, onClose, onSpeaker }: { level: nu
   const canSpeaker = typeof HTMLMediaElement !== "undefined" && "setSinkId" in HTMLMediaElement.prototype;
   const sel = "w-full rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-white outline-none focus:border-white/40 [&>option]:text-black";
   return (
-    <div className="call-in absolute inset-x-3 bottom-36 z-10 mx-auto max-w-md rounded-2xl bg-[#1c1c21]/95 p-4 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
+    <div className="call-in absolute inset-x-3 bottom-36 z-10 mx-auto max-w-md rounded-2xl bg-[var(--surface-elevated)] p-4 shadow-[var(--shadow-popover)] ring-1 ring-[var(--border-default)]">
       <div className="mb-3 flex items-center justify-between">
         <span className="font-semibold">Dispositivi</span>
         <button type="button" aria-label="Chiudi" onClick={onClose} className="rounded-full p-1 text-white/70 hover:bg-white/10">
@@ -245,7 +245,7 @@ function DevicePanel({ level, muted, hasVideo, onClose, onSpeaker }: { level: nu
             </select>
             <span className="flex items-center gap-2">
               <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
-                <span className="block h-full rounded-full bg-[#22a447] transition-[width] duration-75" style={{ width: `${Math.round((muted ? 0 : level) * 100)}%` }} />
+                <span className="block h-full rounded-full bg-[var(--success)] transition-[width] duration-75" style={{ width: `${Math.round((muted ? 0 : level) * 100)}%` }} />
               </span>
               <span className="w-40 text-right text-[0.8rem] text-white/60">{muted ? "Microfono spento" : level > 0.04 ? "Ti sento" : "Parla per provarlo"}</span>
             </span>
@@ -268,7 +268,7 @@ function DevicePanel({ level, muted, hasVideo, onClose, onSpeaker }: { level: nu
               </select>
             </label>
           )}
-          {err && <p className="text-[#ff8a80]">{err}</p>}
+          {err && <p className="text-[var(--danger)]">{err}</p>}
           <p className="text-[0.8rem] text-white/50">La scelta resta salvata per le prossime chiamate.</p>
         </div>
       )}

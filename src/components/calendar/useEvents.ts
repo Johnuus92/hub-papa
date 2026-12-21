@@ -63,7 +63,7 @@ export function dedupeEvents(list: CalEvent[]): CalEvent[] {
   });
 }
 
-export const HUB_COLORS: Record<string, string> = { scadenza: "#ec4647", budget: "#f47230", cedola: "#008a17", promemoria: "#6a4ce2", attivita: "#3b82f6", nota: "#a16207", condiviso: "#db2777" };
+export const HUB_COLORS: Record<string, string> = { scadenza: "var(--chart-8)", budget: "var(--chart-2)", cedola: "var(--chart-6)", promemoria: "var(--chart-7)", attivita: "var(--chart-1)", nota: "var(--chart-4)", condiviso: "var(--chart-5)" };
 export const FEED_COLORS = ["#257de0", "#00b894", "#ee7fac", "#f2a600"];
 
 const hm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -97,9 +97,9 @@ export function useCalendarEvents(from: Date, to: Date, refresh = 0) {
     const out: CalEvent[] = agenda(state, new Date(fromIso + "T00:00:00"), new Date(toIso + "T23:59:59")).map((i) => {
       const task = i.key.startsWith("t:") ? tasks.get(i.refId) : undefined;
       if (i.sport)
-        return { key: i.key, title: i.title, date: i.date, time: i.time, end: "", source: "Sport", kind: "hub", color: "#0891b2", detail: i.note, refId: i.refId, done: false, important: false, href: "/sport" } satisfies CalEvent;
+        return { key: i.key, title: i.title, date: i.date, time: i.time, end: "", source: "Sport", kind: "hub", color: "var(--chart-3)", detail: i.note, refId: i.refId, done: false, important: false, href: "/sport" } satisfies CalEvent;
       if (i.holiday)
-        return { key: i.key, title: i.title, date: i.date, time: "", end: "", source: "Festività", kind: "hub", color: "#f59e0b", detail: i.note, refId: "", done: false, important: false, href: "/impostazioni#scadenze" } satisfies CalEvent;
+        return { key: i.key, title: i.title, date: i.date, time: "", end: "", source: "Festività", kind: "hub", color: "var(--warning)", detail: i.note, refId: "", done: false, important: false, href: "/impostazioni#scadenze" } satisfies CalEvent;
       if (i.key.startsWith("x:"))
         return { key: i.key, title: i.title, date: i.date, time: i.time, end: "", source: "Condiviso con te", kind: "hub", color: HUB_COLORS.condiviso, detail: i.note, refId: i.refId, done: i.done, important: false } satisfies CalEvent;
       const isDeadline = i.key.startsWith("s:") || i.key.startsWith("m:");

@@ -8,18 +8,17 @@ export const isoInDays = (n: number) => iso(new Date(Date.now() + n * 86400000))
 
 export const PRIORITY: Record<Priority, { label: string; color: string }> = {
   0: { label: "Nessuna", color: "var(--muted)" },
-  1: { label: "Bassa", color: "#3b82f6" },
-  2: { label: "Media", color: "#f59e0b" },
-  3: { label: "Alta", color: "#ef4444" },
+  1: { label: "Bassa", color: "var(--info)" },
+  2: { label: "Media", color: "var(--warning)" },
+  3: { label: "Alta", color: "var(--danger)" },
 };
 
-/** Colori pastello per le etichette (scelti in base al nome se non impostati). */
-const TAG_PALETTE = ["#dbeafe:#1d4ed8", "#dcfce7:#15803d", "#f3e8ff:#7e22ce", "#fef3c7:#b45309", "#fee2e2:#b91c1c", "#e0f2fe:#0369a1", "#fce7f3:#be185d"];
+/** Colore delle etichette (scelto in base al nome): tinta leggera dei colori dei grafici del tema, testo sempre leggibile. */
 export function tagStyle(tag: string) {
   let h = 0;
   for (const c of tag) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const [bg, fg] = TAG_PALETTE[h % TAG_PALETTE.length].split(":");
-  return { background: bg, color: fg };
+  const n = (h % 7) + 1;
+  return { background: `color-mix(in srgb, var(--chart-${n}) 20%, var(--surface-card))`, color: "var(--text-primary)", boxShadow: `inset 0 0 0 1px color-mix(in srgb, var(--chart-${n}) 35%, transparent)` };
 }
 
 export function newTask(p: Partial<Task> & { title: string }): Task {

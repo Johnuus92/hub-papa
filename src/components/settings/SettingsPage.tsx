@@ -326,7 +326,7 @@ export default function SettingsPage() {
                         aria-expanded={isOpen}
                         aria-controls={`c-${it.id}`}
                       >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white" style={{ background: it.color }}>
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--badge-neutral-bg)] text-[var(--accent-text)]">
                           <it.Icon size={17} />
                         </span>
                         <span className="min-w-0 flex-1">

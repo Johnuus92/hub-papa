@@ -6,15 +6,15 @@ import { Bell, CalendarClock, CheckCheck, MessageCircle, PlaySquare, Timer, Trop
 import { onMoment, type Moment, type MomentKind } from "@/lib/moments";
 
 const LOOK: Record<MomentKind, { Icon: LucideIcon; tone: string }> = {
-  evento: { Icon: CalendarClock, tone: "#5aa9f5" },
-  sport: { Icon: Trophy, tone: "#3fcf8e" },
-  timer: { Icon: Timer, tone: "#f2655c" },
-  media: { Icon: PlaySquare, tone: "#ff4d4d" },
-  chat: { Icon: MessageCircle, tone: "#a78bfa" },
-  fatto: { Icon: CheckCheck, tone: "#3fcf8e" },
-  info: { Icon: Bell, tone: "#f5a524" },
-  pacco: { Icon: Package, tone: "#d4a373" },
-  scacchi: { Icon: Crown, tone: "#e8c872" },
+  evento: { Icon: CalendarClock, tone: "var(--info)" },
+  sport: { Icon: Trophy, tone: "var(--success)" },
+  timer: { Icon: Timer, tone: "var(--danger)" },
+  media: { Icon: PlaySquare, tone: "var(--danger)" },
+  chat: { Icon: MessageCircle, tone: "var(--chart-7)" },
+  fatto: { Icon: CheckCheck, tone: "var(--success)" },
+  info: { Icon: Bell, tone: "var(--warning)" },
+  pacco: { Icon: Package, tone: "var(--chart-2)" },
+  scacchi: { Icon: Crown, tone: "var(--warning)" },
 };
 // quanto resta aperta (richiesta: più a lungo); un po' meno se ce ne sono altre in coda
 const SHOW_MS = 12000;
@@ -68,7 +68,7 @@ export default function MomentIsland() {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-2 z-[75] flex justify-center" aria-live="polite">
       <button
-        className="moment pointer-events-auto relative flex items-center overflow-hidden text-left text-white"
+        className="moment pointer-events-auto relative flex items-center overflow-hidden text-left text-foreground"
         data-open={open}
         data-leave={phase === "rientra"}
         style={{ ["--tone" as string]: tone }}
@@ -86,9 +86,9 @@ export default function MomentIsland() {
         </span>
         <span className="moment-text relative min-w-0 flex-1">
           <span className="block truncate font-semibold leading-tight">{cur.title}</span>
-          {cur.body && <span className="block truncate text-[0.85em] leading-tight text-white/60">{cur.body}</span>}
+          {cur.body && <span className="block truncate text-[0.85em] leading-tight text-muted">{cur.body}</span>}
         </span>
-        {queue.length > 1 && <span className="moment-text relative ml-2 rounded-full bg-white/10 px-2 text-[0.75em] text-white/70">+{queue.length - 1}</span>}
+        {queue.length > 1 && <span className="moment-text relative ml-2 rounded-full bg-[var(--badge-neutral-bg)] px-2 text-[0.75em] text-[var(--badge-neutral-text)]">+{queue.length - 1}</span>}
       </button>
     </div>
   );

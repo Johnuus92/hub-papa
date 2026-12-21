@@ -104,12 +104,12 @@ export default function QuickLauncher() {
 
   return (
     <>
-      <div className="fixed inset-0 z-[70] flex items-start justify-center bg-black/40 px-4 pt-[12vh]" onMouseDown={close}>
+      <div className="fixed inset-0 z-[70] flex items-start justify-center bg-[var(--overlay-backdrop)] px-4 pt-[12vh]" onMouseDown={close}>
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Cerca o crea"
-          className="hub-pop w-full max-w-2xl overflow-hidden rounded-2xl border border-frame-line bg-frame text-frame-fg shadow-2xl"
+          className="hub-pop w-full max-w-2xl overflow-hidden rounded-2xl border border-frame-line bg-frame text-frame-fg shadow-[var(--shadow-popover)]"
           style={{ color: "var(--frame-fg)" }}
           onMouseDown={(e) => e.stopPropagation()}
         >
@@ -162,7 +162,7 @@ export default function QuickLauncher() {
               />
             </div>
             <Dictate onText={(t) => { setQ((v) => (v.trim() ? v.trim() + " " : "") + t); setSel(0); input.current?.focus(); }} />
-            {parsed.kind && <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-[0.8em] font-semibold text-white">{KIND_LABEL[parsed.kind].label}</span>}
+            {parsed.kind && <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-[0.8em] font-semibold text-primary-fg">{KIND_LABEL[parsed.kind].label}</span>}
             <kbd className="rounded-md bg-frame-hover px-1.5 py-0.5 text-[0.75em] text-frame-muted">esc</kbd>
           </div>
           {(parsed.kind || parsed.date || parsed.time || parsed.amount != null || parsed.people.length > 0 || parsed.place) && (
@@ -245,7 +245,7 @@ function Dictate({ onText }: { onText: (t: string) => void }) {
     <button
       type="button"
       onClick={toggle}
-      className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${on ? "bg-accent text-white" : "text-frame-muted hover:bg-frame-hover hover:text-frame-fg"}`}
+      className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${on ? "bg-accent text-primary-fg" : "text-frame-muted hover:bg-frame-hover hover:text-frame-fg"}`}
       aria-label={on ? "Smetti di dettare" : "Detta (più cose da fare: separale con «poi»)"}
       title={on ? "Sto ascoltando… clic per fermare" : "Detta · per più attività di' «poi» tra una e l'altra"}
     >
@@ -288,7 +288,7 @@ function Chip({ type, children }: { type: SegType; children: React.ReactNode }) 
 
 function Toast({ text }: { text: string }) {
   return (
-    <div role="status" className="fixed bottom-6 left-1/2 z-[80] -translate-x-1/2 rounded-full bg-frame px-5 py-2.5 text-frame-fg shadow-2xl" style={{ color: "var(--frame-fg)" }}>
+    <div role="status" className="fixed bottom-6 left-1/2 z-[80] -translate-x-1/2 rounded-full bg-frame px-5 py-2.5 text-frame-fg shadow-[var(--shadow-popover)]" style={{ color: "var(--frame-fg)" }}>
       ✓ {text}
     </div>
   );

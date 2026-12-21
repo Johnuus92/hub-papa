@@ -1,9 +1,10 @@
 "use client";
 
+import ThemePicker from "@/components/settings/ThemePicker";
 import { useEffect, useState, type ReactNode } from "react";
 import { BellRing, CalendarClock, ChartCandlestick, Check, CloudSun, Hand, Newspaper, PartyPopper, Radio as RadioIcon, Share, SquarePlus, Trophy, type LucideIcon } from "lucide-react";
 import { useHub } from "@/lib/store";
-import type { FontScale, HubState, Theme } from "@/lib/types";
+import type { FontScale, HubState } from "@/lib/types";
 import { PopularNews, PopularRadios, PopularTeams } from "@/components/onboarding/Popular";
 import { MarketPicker } from "@/components/Onboarding";
 import PresetToggles from "@/components/notifications/PresetToggles";
@@ -62,16 +63,9 @@ export default function Welcome() {
               />
             </div>
           </Section>
-          <Section header="Aspetto">
+          <Section header="Tema">
             <div className="p-2">
-              <Segmented<Theme>
-                value={state.settings.theme}
-                onChange={(v) => set("theme", v)}
-                options={[
-                  { value: "chiaro", label: "Chiaro" },
-                  { value: "scuro", label: "Scuro" },
-                ]}
-              />
+              <ThemePicker compact />
             </div>
           </Section>
         </>

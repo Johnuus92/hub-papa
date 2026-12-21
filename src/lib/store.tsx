@@ -17,6 +17,7 @@ import { MODULES } from "@/modules/registry";
 import { supabase } from "./supabase";
 import { mergeStates, same } from "./sync-merge";
 import type { HubState } from "./types";
+import { themeOf } from "./themes";
 
 /** Alzarla quando cambia il modo di salvare: il database rifiuterà i salvataggi delle schede rimaste alla versione prima. */
 const SYNC_VERSION = 2;
@@ -55,6 +56,11 @@ function normalize(saved: Partial<HubState> | null): HubState {
       projection: { ...DEFAULT_STATE.portfolios.projection, ...(saved?.portfolios?.projection ?? {}) },
     },
   } as HubState;
+  // tema: i temi eliminati (e i vecchi «chiaro»/«scuro») diventano Obsidian; chiaro/scuro segue il tema
+  // chi usava i temi originali (nessun tema a colori scelto) resta sul Classico chiaro o scuro
+  const old = saved?.settings;
+  const tema = themeOf(old && !old.skin && old.theme ? (old.theme === "scuro" ? "classico-scuro" : "classico") : base.settings.skin);
+  base.settings = { ...base.settings, skin: tema.id, theme: tema.mode };
   // i siti preferiti preimpostati di una volta si tolgono: ora li sceglie la persona
   if (base.links?.length === DEFAULT_LINKS.length && base.links.every((l, i) => l.id === DEFAULT_LINKS[i].id && l.url === DEFAULT_LINKS[i].url)) base.links = [];
   const known = new Set(Object.keys(MODULES));

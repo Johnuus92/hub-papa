@@ -218,7 +218,7 @@ function MonthGrid({ days, month, byDay, selected, today, onSelect }: { days: Da
               className={`flex min-h-28 flex-col gap-0.5 rounded-xl p-1.5 text-left align-top ${selected === k ? "bg-background ring-2 ring-primary" : "bg-background/60"} ${d.getMonth() !== month ? "opacity-45" : ""} hover:bg-hover`}
               aria-label={`${d.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}, ${ev.length} eventi`}
             >
-              <span className={`mb-0.5 self-start rounded-full px-1.5 text-[0.85em] ${k === today ? "bg-accent font-bold text-white" : ""}`}>{d.getDate()}</span>
+              <span className={`mb-0.5 self-start rounded-full px-1.5 text-[0.85em] ${k === today ? "bg-accent font-bold text-primary-fg" : ""}`}>{d.getDate()}</span>
               {ev.slice(0, 4).map((e) => <EventChip key={e.key} e={e} />)}
               {ev.length > 4 && <span className="text-[0.72em] text-muted">+{ev.length - 4} altri</span>}
             </button>
@@ -246,7 +246,7 @@ function TimeGrid({ days, byDay, selected, today, onSelect }: { days: Date[]; by
         {days.map((d, i) => (
           <button key={keys[i]} onClick={() => onSelect(keys[i])} className={`flex flex-col items-center gap-0.5 py-2 hover:bg-hover ${selected === keys[i] ? "bg-hover" : ""}`}>
             <span className="text-[0.8em] uppercase text-muted">{d.toLocaleDateString("it-IT", { weekday: "short" })}</span>
-            <span className={`flex h-8 min-w-8 items-center justify-center rounded-full px-1 text-[1.15em] font-semibold ${keys[i] === today ? "bg-accent text-white" : ""}`}>{d.getDate()}</span>
+            <span className={`flex h-8 min-w-8 items-center justify-center rounded-full px-1 text-[1.15em] font-semibold ${keys[i] === today ? "bg-accent text-primary-fg" : ""}`}>{d.getDate()}</span>
           </button>
         ))}
       </div>

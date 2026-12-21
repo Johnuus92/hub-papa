@@ -27,7 +27,7 @@ export default function CalcOverlay() {
     <div
       role="dialog"
       aria-label="Calcolatrice"
-      className="hub-pop fixed right-4 top-16 z-50 flex max-h-[calc(100vh-5rem)] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-background text-foreground shadow-2xl"
+      className="hub-pop fixed right-4 top-16 z-50 flex max-h-[calc(100vh-5rem)] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-background text-foreground shadow-[var(--shadow-popover)]"
     >
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
         <Calculator size={17} className="text-accent" />

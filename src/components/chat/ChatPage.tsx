@@ -153,7 +153,7 @@ function RoomButton({ active, onClick, icon, label, sub, unread, status }: { act
         <span className="block truncate font-medium">{label}</span>
         {sub && <span className="block truncate text-[0.82em] text-muted">{sub}</span>}
       </span>
-      {!!unread && <span className="rounded-full bg-accent px-2 text-[0.8em] font-semibold text-white">{unread}</span>}
+      {!!unread && <span className="rounded-full bg-accent px-2 text-[0.8em] font-semibold text-primary-fg">{unread}</span>}
     </button>
   );
 }

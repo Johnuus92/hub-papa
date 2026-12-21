@@ -63,7 +63,7 @@ function toggleRun(s: TimerState, r: { timer: number; pomo: number; stop: number
 }
 
 /** Colore di ogni fase: rosso corallo per la concentrazione, verde per la pausa, azzurro per la pausa lunga. */
-const TONE: Record<string, string> = { lavoro: "#f2655c", pausa: "#3fcf8e", "pausa-lunga": "#5aa9f5", timer: "#f5a524", cronometro: "#a78bfa" };
+const TONE: Record<string, string> = { lavoro: "var(--danger)", pausa: "var(--success)", "pausa-lunga": "var(--info)", timer: "var(--warning)", cronometro: "var(--chart-7)" };
 
 /** Fa scattare timer e pomodoro anche a pannello chiuso (avviso con suono e notifica). */
 export function TimerEngine() {
@@ -179,7 +179,7 @@ export default function TimerOverlay() {
       role="dialog"
       aria-label="Timer e pomodoro"
       data-theme="scuro"
-      className="timer-panel fixed bottom-4 right-4 z-50 flex max-h-[calc(100vh-5rem)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-white/10 text-foreground shadow-2xl"
+      className="timer-panel fixed bottom-4 right-4 z-50 flex max-h-[calc(100vh-5rem)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-white/10 text-foreground shadow-[var(--shadow-popover)]"
       style={{ ["--tone" as string]: tone }}
     >
       <div className={`timer-glow ${live ? "timer-glow-live" : ""}`} aria-hidden />
@@ -248,7 +248,7 @@ function Dial({ ms, fill, label, tenths, live, onToggle }: { ms: number; fill: n
               strokeLinecap="round"
               strokeDasharray={`${C * f} ${C}`}
               transform="rotate(-90 120 120)"
-              style={{ transition: "stroke-dasharray 300ms linear, stroke 400ms ease", filter: "drop-shadow(0 0 6px color-mix(in srgb, var(--tone) 60%, transparent))" }}
+              style={{ transition: "stroke-dasharray 300ms linear, stroke 400ms ease" }}
             />
           )}
           {f > 0 && <circle cx={head.x} cy={head.y} r="5.5" fill="#fff" style={{ transition: "cx 300ms linear, cy 300ms linear" }} />}

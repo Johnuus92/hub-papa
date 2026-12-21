@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { THEME_BOOT, themeCss } from "@/lib/themes";
 
 export const metadata: Metadata = {
   title: "Hub",
@@ -16,13 +17,15 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#f2f2f7",
+  themeColor: "#101216",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="it" data-theme="chiaro" style={{ fontSize: 17 }}>
+    <html lang="it" data-hub-theme="obsidian" data-theme="scuro" suppressHydrationWarning style={{ fontSize: 17 }}>
       <head>
+        <style id="hub-temi" dangerouslySetInnerHTML={{ __html: themeCss() }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
       <body>{children}</body>

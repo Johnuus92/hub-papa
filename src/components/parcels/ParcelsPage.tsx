@@ -10,12 +10,12 @@ import ConnectGoogle from "@/components/google/ConnectGoogle";
 import { useShipments } from "./useShipments";
 
 const STATUS_COLOR: Record<ShipStatus, string> = {
-  ordinato: "#6b7280",
-  spedito: "#3b82f6",
-  "in-consegna": "#f04a24",
-  ritiro: "#a855f7",
-  consegnato: "#16a34a",
-  problema: "#dc2626",
+  ordinato: "var(--text-secondary)",
+  spedito: "var(--info)",
+  "in-consegna": "var(--accent)",
+  ritiro: "var(--chart-7)",
+  consegnato: "var(--success)",
+  problema: "var(--danger)",
 };
 const DAY = 86400000;
 const nowMs = () => Date.now();
@@ -108,7 +108,7 @@ function ShipCard({ s, eff, onHide }: { s: Shipment; eff: ReturnType<typeof effe
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold">{s.merchant}</span>
-            <span className="rounded-full px-2.5 py-0.5 text-[0.8em] font-semibold text-white" style={{ background: STATUS_COLOR[eff.status] }}>{eff.label}</span>
+            <span className="rounded-full px-2.5 py-0.5 text-[0.8em] font-semibold text-primary-fg" style={{ background: STATUS_COLOR[eff.status] }}>{eff.label}</span>
           </div>
           <p className="truncate text-[0.95em]" title={s.title}>{s.title}</p>
           <p className="text-[0.85em] text-muted">
@@ -188,7 +188,7 @@ function EditPanel({ s, eff, onEdit, onStatus, onDone }: { s: Shipment; eff: Shi
               role="radio"
               aria-checked={eff === st}
               className="rounded-full border px-2.5 py-1 text-[0.85em] font-medium"
-              style={eff === st ? { background: STATUS_COLOR[st], borderColor: STATUS_COLOR[st], color: "white" } : { borderColor: "var(--line)" }}
+              style={eff === st ? { background: STATUS_COLOR[st], borderColor: STATUS_COLOR[st], color: "var(--text-inverse)" } : { borderColor: "var(--line)" }}
               onClick={() => onStatus(st)}
             >
               {st === "in-consegna" ? "In consegna" : STATUS_LABEL[st]}

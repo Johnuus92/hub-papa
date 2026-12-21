@@ -57,7 +57,7 @@ export default function PlayerDock() {
   return (
     <aside
       aria-label="Lettore"
-      className="player-dock fixed bottom-4 right-4 z-40 overflow-hidden rounded-2xl border border-line bg-background shadow-2xl"
+      className="player-dock fixed bottom-4 right-4 z-40 overflow-hidden rounded-2xl border border-line bg-background shadow-[var(--shadow-popover)]"
       style={{ width }}
     >
       {/* lampo quando lo si apre dalla barra in alto (senza rimontare il lettore) */}

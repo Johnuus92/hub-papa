@@ -41,7 +41,7 @@ import TimerOverlay, { TimerButton, TimerEngine, toggleTimer } from "./timer/Tim
 
 const FONT_SIZES = { normale: "16px", grande: "18px", "molto-grande": "21px" } as const;
 
-import { applySkin } from "@/lib/themes";
+import { useThemeEngine } from "@/lib/useTheme";
 import { NAV, visibleNav } from "@/lib/nav";
 
 export default function AppShell({ children }: { children: ReactNode }) {
@@ -59,11 +59,10 @@ function Shell({ children }: { children: ReactNode }) {
   const [sidebar, setSidebar] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  useThemeEngine(state.settings.skin, state.settings.weatherCity);
   useEffect(() => {
-    const root = document.documentElement;
-    applySkin(root, state.settings.skin, state.settings.theme);
-    root.style.fontSize = FONT_SIZES[state.settings.fontScale];
-  }, [state.settings.theme, state.settings.skin, state.settings.fontScale]);
+    document.documentElement.style.fontSize = FONT_SIZES[state.settings.fontScale];
+  }, [state.settings.fontScale]);
 
   // impara quali sezioni si usano di più (per il riassunto di Oggi)
   useEffect(() => {
@@ -134,7 +133,7 @@ function Shell({ children }: { children: ReactNode }) {
       </header>
 
       <div className="flex min-h-0 flex-1">
-        {mobileOpen && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setMobileOpen(false)} />}
+        {mobileOpen && <div className="fixed inset-0 z-30 bg-[var(--overlay-backdrop)] lg:hidden" onClick={() => setMobileOpen(false)} />}
         <aside
           className={`z-40 w-[248px] shrink-0 overflow-y-auto overscroll-contain px-3 pb-4 ${
             mobileOpen ? "fixed bottom-0 left-0 top-14 bg-frame" : "hidden"
@@ -143,7 +142,7 @@ function Shell({ children }: { children: ReactNode }) {
         >
           {ready && <SideNav path={path} />}
         </aside>
-        <main id="contenuto" className={`app-panel relative mb-2 mr-2 min-w-0 flex-1 overflow-y-auto overscroll-contain rounded-2xl bg-background text-foreground ${sidebar ? "ml-2 lg:ml-0" : "ml-2"}`}>
+        <main id="contenuto" className={`app-panel relative mb-2 mr-2 min-w-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-[var(--border-subtle)] bg-background text-foreground ${sidebar ? "ml-2 lg:ml-0" : "ml-2"}`}>
           <div className={item ? "pb-80" : undefined}>{ready ? children : null}</div>
         </main>
       </div>
@@ -195,14 +194,14 @@ function SideNav({ path }: { path: string }) {
                   <Link
                     href={href}
                     aria-current={active ? "page" : undefined}
-                    className={`nav-link flex items-center gap-3 rounded-xl px-3 py-2 ${active ? "nav-active bg-frame-hover font-semibold text-frame-fg" : "text-frame-muted hover:bg-frame-hover hover:text-frame-fg"}`}
+                    className={`nav-link flex items-center gap-3 rounded-lg px-3 py-2 ${active ? "nav-active bg-[var(--sidebar-active-bg)] font-semibold text-[var(--sidebar-active-text)]" : "text-frame-muted hover:bg-frame-hover hover:text-frame-fg"}`}
                   >
                     {emoji ? <span className="w-[18px] text-center leading-none">{emoji}</span> : <Icon size={18} className={active && href === "/" ? "text-accent" : ""} />}
                     <span className="flex-1 truncate">{label}</span>
                     {!active && hasNews(href, state) && <span className="nav-news" title="Novità in questa sezione" aria-label="Novità" />}
                     {badge === "spesa" && spesa > 0 && !active && <span className="h-2.5 w-2.5 rounded-full bg-accent shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_25%,transparent)]" title={`${spesa} novità nella lista`} aria-label="Novità nella lista della spesa" />}
                     {badge && badge !== "spesa" && (badge === "chat" ? chat : notif) > 0 && (
-                      <span className="min-w-5 rounded-full bg-accent px-1.5 text-center text-[0.72em] font-bold text-white">{(badge === "chat" ? chat : notif) > 99 ? "99+" : badge === "chat" ? chat : notif}</span>
+                      <span className="min-w-5 rounded-full bg-accent px-1.5 text-center text-[0.72em] font-bold text-primary-fg">{(badge === "chat" ? chat : notif) > 99 ? "99+" : badge === "chat" ? chat : notif}</span>
                     )}
                   </Link>
                 </li>

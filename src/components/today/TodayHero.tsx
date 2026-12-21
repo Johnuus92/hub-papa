@@ -133,10 +133,10 @@ export default function TodayHero() {
         {/* frase di riepilogo */}
         <p className="rounded-2xl bg-surface px-5 py-4 text-[1.15em] leading-relaxed">
           {hello}{name ? `, ${name}` : ""}. {isToday ? "Oggi hai" : "Quel giorno hai"}{" "}
-          <Pill color="#3b82f6">{plural(appointments.length, "evento", "eventi")}</Pill>{" "}
-          <Pill color="#f59e0b">{plural(habits.length, "abitudine", "abitudini")}</Pill> e{" "}
-          <Pill color="#ef4444">{plural(important, "cosa importante", "cose importanti")}</Pill>
-          {isToday && overdue.length > 0 && <>, più <Pill color="#6b7280">{plural(overdue.length, "arretrato", "arretrati")}</Pill></>}.
+          <Pill color="var(--info)">{plural(appointments.length, "evento", "eventi")}</Pill>{" "}
+          <Pill color="var(--warning)">{plural(habits.length, "abitudine", "abitudini")}</Pill> e{" "}
+          <Pill color="var(--danger)">{plural(important, "cosa importante", "cose importanti")}</Pill>
+          {isToday && overdue.length > 0 && <>, più <Pill color="var(--text-secondary)">{plural(overdue.length, "arretrato", "arretrati")}</Pill></>}.
         </p>
 
         {isToday && parcels.length > 0 && (
@@ -217,7 +217,7 @@ function Clock() {
 
 function Pill({ color, children }: { color: string; children: React.ReactNode }) {
   return (
-    <span className="mx-0.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 align-baseline text-[0.85em] font-semibold" style={{ background: `color-mix(in srgb, ${color} 15%, transparent)`, color }}>
+    <span className="mx-0.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 align-baseline text-[0.85em] font-semibold" style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color: "var(--text-primary)", boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color} 45%, transparent)` }}>
       <span className="h-2 w-2 rounded-full" style={{ background: color }} />
       {children}
     </span>

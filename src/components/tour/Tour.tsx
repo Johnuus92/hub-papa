@@ -206,13 +206,13 @@ export default function TourHost() {
       />
       <div key={tip.id} className="tour-bubble absolute" style={{ left: bx, top: by, width: W }}>
         {spot && <span className={`tour-arrow tour-arrow-${place}`} style={place === "left" || place === "right" ? { top: arrowY } : { left: arrowX }} aria-hidden />}
-        <div className="flex items-center gap-2 pr-7 text-[0.75em] font-semibold uppercase tracking-[0.14em] text-white/50">
-          {isNew && <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[0.95em] tracking-normal text-white">Novità</span>}
+        <div className="flex items-center gap-2 pr-7 text-[0.75em] font-semibold uppercase tracking-[0.14em] text-muted">
+          {isNew && <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[0.95em] tracking-normal text-primary-fg">Novità</span>}
           <span className="flex-1">{tour?.label}</span>
           <span>{run.i + 1} / {run.tips.length}</span>
         </div>
-        <h3 className="mt-1.5 text-[1.12em] font-semibold leading-snug text-white">{tip.title}</h3>
-        <p className="mt-1 text-[0.95em] leading-relaxed text-white/75">{tip.text}</p>
+        <h3 className="mt-1.5 text-[1.12em] font-semibold leading-snug text-foreground">{tip.title}</h3>
+        <p className="mt-1 text-[0.95em] leading-relaxed text-muted">{tip.text}</p>
         <div className="mt-3 flex items-center gap-2">
           <div className="flex flex-1 gap-1" aria-hidden>
             {run.tips.map((t, i) => (
@@ -220,15 +220,15 @@ export default function TourHost() {
             ))}
           </div>
           {run.i > 0 && (
-            <button className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/80 hover:bg-white/15" onClick={() => go(-1)} aria-label="Indietro">
+            <button className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--badge-neutral-bg)] text-foreground hover:bg-[var(--progress-track)]" onClick={() => go(-1)} aria-label="Indietro">
               <ArrowLeft size={16} />
             </button>
           )}
-          <button className="flex h-9 items-center gap-1.5 rounded-full bg-white px-4 font-semibold text-black hover:bg-white/90" onClick={() => go(1)} autoFocus>
+          <button className="flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 font-semibold text-primary-fg hover:bg-primary-hover" onClick={() => go(1)} autoFocus>
             {last ? "Ho capito" : <>Avanti <ArrowRight size={16} /></>}
           </button>
         </div>
-        <button className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-white/40 hover:bg-white/10 hover:text-white" onClick={close} aria-label="Chiudi la guida" title="Salta la guida">
+        <button className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-foreground" onClick={close} aria-label="Chiudi la guida" title="Salta la guida">
           <X size={14} />
         </button>
       </div>
