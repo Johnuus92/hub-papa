@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useHub } from "@/lib/store";
 import { agenda } from "@/lib/agenda";
-import { pushMoment } from "@/lib/moments";
+import { alertSound, pushMoment } from "@/lib/moments";
 
 /** «Tra 10 minuti»: un momento poco prima di ogni appuntamento con orario di oggi. */
 export default function UpcomingMoments() {
@@ -24,6 +24,7 @@ export default function UpcomingMoments() {
         const key = `hub:momento:${i.key}`;
         if (mins > 0 && mins <= 10 && !sessionStorage.getItem(key)) {
           sessionStorage.setItem(key, "1");
+          alertSound();
           pushMoment({ kind: i.sport ? "sport" : "evento", title: i.title, body: `Tra ${mins} ${mins === 1 ? "minuto" : "minuti"}${i.location ? ` · ${i.location}` : ""}`, href: i.sport ? "/sport" : "/calendario" });
         }
       }

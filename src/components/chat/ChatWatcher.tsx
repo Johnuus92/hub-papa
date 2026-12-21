@@ -2,8 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { alertUser } from "@/lib/moments";
-import { chime } from "@/lib/sound";
+import { alertUser, setAlertSound } from "@/lib/moments";
 import { useHub } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { GROUP_ROOM, unreadStore, type ChatMessage } from "@/lib/chat";
@@ -27,6 +26,9 @@ export default function ChatWatcher() {
   const name = displayName(state, session?.user.user_metadata);
   const avatar = state.settings.avatar || ((session?.user.user_metadata?.avatar_url as string | undefined) ?? null);
   usePresenceHost(ready ? uid : undefined, manual);
+  // ogni avviso dell'hub suona, tranne con il suono spento o in «Non disturbare»
+  const alertSoundOn = state.settings.alertSound !== false && !dnd;
+  useEffect(() => setAlertSound(alertSoundOn), [alertSoundOn]);
 
   useEffect(() => {
     if (!supabase || !uid || !ready) return;
@@ -85,8 +87,8 @@ export default function ChatWatcher() {
           href,
           tag: `chat:${m.id}`,
           onClick: () => router.push(href),
+          silent: ctx.current.mute,
         });
-        if (!ctx.current.mute) chime();
       })
       .subscribe();
     return () => {

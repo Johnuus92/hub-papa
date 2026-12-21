@@ -31,9 +31,23 @@ export function onMoment(cb: (m: Moment) => void) {
   return () => window.removeEventListener(EVENT, h);
 }
 
-/** Momento nell'hub + notifica del browser (se permessa). Restituisce la notifica, per il clic. */
-export function alertUser(m: Omit<Moment, "id"> & { tag?: string; onClick?: () => void }) {
+/** Suono degli avvisi: acceso salvo scelta contraria (Impostazioni › Notifiche), spento con «Non disturbare». */
+let soundOn = true;
+export const setAlertSound = (on: boolean) => {
+  soundOn = on;
+};
+const lastBeep = { t: 0 };
+/** Segnale acustico di un avviso (più avvisi insieme: un suono solo). */
+export function alertSound() {
+  if (!soundOn || Date.now() - lastBeep.t < 1500) return;
+  lastBeep.t = Date.now();
+  void import("./sound").then((s) => s.chime());
+}
+
+/** Momento nell'hub + notifica del browser (se permessa) + segnale acustico. Restituisce la notifica, per il clic. */
+export function alertUser(m: Omit<Moment, "id"> & { tag?: string; onClick?: () => void; silent?: boolean }) {
   pushMoment(m);
+  if (!m.silent) alertSound();
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return null;
   // in primo piano basta il momento: la notifica serve quando l'hub è in un'altra scheda
   if (document.visibilityState === "visible" && document.hasFocus()) return null;

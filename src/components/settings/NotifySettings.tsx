@@ -14,11 +14,12 @@ const read = (): Perm => (typeof window !== "undefined" && "Notification" in win
 export default function NotifySettings() {
   const { state, update } = useHub();
   const [perm, setPerm] = useState<Perm>(read);
-  const sound = state.settings.chatSound !== false;
+  const sound = state.settings.alertSound !== false;
+  const chatSound = state.settings.chatSound !== false;
   const ask = async () => setPerm(await Notification.requestPermission());
   const test = () => {
-    alertUser({ kind: "info", title: "Prova: così arrivano gli avvisi", body: "In alto nell'hub e, con l'hub in un'altra scheda, come notifica del computer.", tag: `prova:${Date.now()}` });
-    if (sound) chime();
+    alertUser({ kind: "info", title: "Prova: così arrivano gli avvisi", body: "In alto nell'hub, con il segnale acustico e, con l'hub in un'altra scheda, come notifica del computer.", tag: `prova:${Date.now()}`, silent: true });
+    chime();
   };
   return (
     <>
@@ -40,9 +41,14 @@ export default function NotifySettings() {
         </div>
       </div>
       <label className="flex items-center gap-2">
-        <input type="checkbox" className="h-4 w-4" checked={sound} onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, chatSound: e.target.checked } }))} />
-        Suono quando arriva un messaggio in chat
+        <input type="checkbox" className="h-4 w-4" checked={sound} onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, alertSound: e.target.checked } }))} />
+        Segnale acustico a ogni avviso (scadenze, chat, spesa, pacchi, partite…)
       </label>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" className="h-4 w-4" checked={chatSound} disabled={!sound} onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, chatSound: e.target.checked } }))} />
+        Anche per i messaggi in chat
+      </label>
+      <p className="text-[0.85em] text-muted">Il browser fa suonare l&apos;hub solo dopo il primo clic sulla pagina: appena aperto, il primo avviso può arrivare muto.</p>
       <div className="flex flex-col gap-1 text-[0.92em] text-muted">
         <span>Le altre scelte stanno vicino a ciò che riguardano:</span>
         <span>· scadenze, cedole e festività automatiche: <Link className="text-primary hover:underline" href="/impostazioni#scadenze">Scadenze e festività</Link></span>
