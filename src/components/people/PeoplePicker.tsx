@@ -53,7 +53,7 @@ export function PeopleDots({ ids }: { ids?: string[] }) {
       {ids.slice(0, 4).map((id) => {
         const p = profiles.find((x) => x.user_id === id);
         return (
-          <span key={id} className="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full border-2 border-background bg-accent text-[0.65em] font-bold text-primary-fg">
+          <span key={id} className="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full border-2 border-background bg-accent text-[0.65em] font-bold text-white">
             {/* eslint-disable-next-line @next/next/no-img-element -- foto profilo Google */}
             {p?.avatar_url ? <img src={p.avatar_url} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" /> : (p?.name || "?")[0].toUpperCase()}
           </span>

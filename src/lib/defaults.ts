@@ -118,8 +118,7 @@ export const DEFAULT_STATE: HubState = {
   },
   markets: { watchlist: [], lastSymbol: "INDEX:FTSEMIB", interval: "D", style: "1", studies: [] },
   settings: {
-    theme: "scuro",
-    skin: "obsidian",
+    theme: "chiaro",
     fontScale: "grande",
     searchEngine: "google",
     userName: "",

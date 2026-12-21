@@ -18,7 +18,7 @@ import MiniPlayer from "@m/system/MiniPlayer";
 import Banner from "@m/system/Banner";
 import Welcome from "@m/system/Welcome";
 import { useBadges } from "@m/system/badges";
-import { useThemeEngine } from "@/lib/useTheme";
+import { applySkin } from "@/lib/themes";
 import { registerSW, silenceLocalNotifications } from "@m/system/push";
 
 const FONT = { normale: "17px", grande: "19px", "molto-grande": "21px" } as const;
@@ -54,12 +54,12 @@ function Root() {
   }, []);
 
   // tema e dimensione del testo: le stesse impostazioni dell'app web
-  useThemeEngine(state.settings.skin, state.settings.weatherCity);
   useEffect(() => {
     const root = document.documentElement;
+    // tema a colori: si applica il colore principale (sui temi scuri quello d'accento, che regge il testo bianco)
+    applySkin(root, state.settings.skin, state.settings.theme, (s) => ({ "--ios-tint": s.mode === "chiaro" ? s.vars.primary : s.vars.accent }));
     root.style.fontSize = FONT[state.settings.fontScale] ?? FONT.normale;
-    // colore della barra di stato: lo sfondo del tema
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(root).getPropertyValue("--bg-app").trim() || "#101216");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", state.settings.theme === "scuro" ? "#000000" : "#f2f2f7");
   }, [state.settings.theme, state.settings.skin, state.settings.fontScale]);
 
   // service worker: serve alle notifiche push (anche ad app chiusa)

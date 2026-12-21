@@ -92,7 +92,7 @@ function Party({ count }: { count: number }) {
   return (
     <div className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center" role="status">
       <canvas ref={canvas} className="absolute inset-0 h-full w-full" aria-hidden />
-      <div className="party-card relative flex items-center gap-3 rounded-full bg-[#050506] px-6 py-4 text-white shadow-[var(--shadow-popover)]">
+      <div className="party-card relative flex items-center gap-3 rounded-full bg-[#050506] px-6 py-4 text-white shadow-2xl">
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#3fcf8e]/20 text-[#3fcf8e]">
           <PartyPopper size={20} />
         </span>

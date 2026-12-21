@@ -6,44 +6,89 @@
 @source "../src";
 @source "../../src";
 
-/* ——— Colori «di sistema» dell'app: presi dai token del tema scelto (src/lib/themes.ts), come nel sito ——— */
-:root,
-[data-theme] {
-  --ios-bg: var(--bg-app);
-  --ios-cell: var(--surface-card);
-  --ios-cell2: var(--surface-elevated);
-  --ios-fill: var(--badge-neutral-bg);
-  --ios-fill2: var(--progress-track);
-  --ios-label: var(--text-primary);
-  --ios-label2: var(--text-secondary);
-  --ios-label3: color-mix(in srgb, var(--text-secondary) 62%, var(--surface-card));
-  --ios-sep: var(--border-default);
-  --ios-bar: color-mix(in srgb, var(--bg-app) 92%, transparent);
-  --ios-tint: var(--accent);
-  --ios-red: var(--danger);
-  --ios-orange: var(--warning);
-  --ios-yellow: var(--warning);
-  --ios-blue: var(--info);
-  --ios-indigo: var(--chart-7);
-  --ios-purple: var(--chart-7);
-  --ios-pink: var(--chart-5);
-  --ios-teal: var(--chart-3);
-  --ios-gray: var(--text-secondary);
-
-  /* nell'app i pannelli sono a tutta pagina: la «cornice» è lo sfondo */
-  --frame: var(--bg-app);
-  --frame-fg: var(--text-primary);
-  --frame-muted: var(--text-secondary);
-  --frame-hover: var(--badge-neutral-bg);
-  --frame-line: var(--border-default);
-}
+/* ——— Colori di sistema iOS ——— */
 :root {
+  color-scheme: light;
+  --ios-bg: #f2f2f7; /* systemGroupedBackground */
+  --ios-cell: #ffffff; /* secondarySystemGroupedBackground */
+  --ios-cell2: #f2f2f7; /* tertiary */
+  --ios-fill: rgb(120 120 128 / 0.12); /* tertiarySystemFill */
+  --ios-fill2: rgb(118 118 128 / 0.2);
+  --ios-label: #000000;
+  --ios-label2: rgb(60 60 67 / 0.6);
+  --ios-label3: rgb(60 60 67 / 0.3);
+  --ios-sep: rgb(60 60 67 / 0.29);
+  --ios-bar: rgb(249 249 249 / 0.78);
+  --ios-tint: #16a34a; /* verde dell'hub */
+  --ios-red: #ff3b30;
+  --ios-orange: #ff9500;
+  --ios-yellow: #ffcc00;
+  --ios-blue: #007aff;
+  --ios-indigo: #5856d6;
+  --ios-purple: #af52de;
+  --ios-pink: #ff2d55;
+  --ios-teal: #30b0c7;
+  --ios-gray: #8e8e93;
+
+  /* variabili dell'app web, mappate sui colori iOS (per i pezzi riusati) */
+  --background: var(--ios-bg);
+  --surface: var(--ios-cell);
+  --field: var(--ios-cell);
+  --foreground: var(--ios-label);
+  --muted: rgb(60 60 67 / 0.6);
+  --line: rgb(60 60 67 / 0.18);
+  --hover: var(--ios-fill);
+  --primary: var(--ios-tint);
+  --frame: #f2f2f7;
+  --frame-fg: #000;
+  --frame-muted: rgb(60 60 67 / 0.6);
+  --frame-hover: var(--ios-fill);
+  --frame-line: var(--ios-sep);
+
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --tabbar-h: calc(50px + var(--safe-bottom));
   --ios-ease: cubic-bezier(0.32, 0.72, 0, 1); /* curva delle transizioni di sistema */
+}
+
+[data-theme="scuro"] {
+  color-scheme: dark;
+  --ios-bg: #000000;
+  --ios-cell: #1c1c1e;
+  --ios-cell2: #2c2c2e;
+  --ios-fill: rgb(118 118 128 / 0.24);
+  --ios-fill2: rgb(120 120 128 / 0.36);
+  --ios-label: #ffffff;
+  --ios-label2: rgb(235 235 245 / 0.6);
+  --ios-label3: rgb(235 235 245 / 0.3);
+  --ios-sep: rgb(84 84 88 / 0.65);
+  --ios-bar: rgb(22 22 23 / 0.8);
+  --ios-tint: #30d158;
+  --ios-red: #ff453a;
+  --ios-orange: #ff9f0a;
+  --ios-yellow: #ffd60a;
+  --ios-blue: #0a84ff;
+  --ios-indigo: #5e5ce6;
+  --ios-purple: #bf5af2;
+  --ios-pink: #ff375f;
+  --ios-teal: #40c8e0;
+  --ios-gray: #8e8e93;
+
+  --background: var(--ios-bg);
+  --surface: var(--ios-cell);
+  --field: var(--ios-cell);
+  --foreground: #fff;
+  --muted: rgb(235 235 245 / 0.6);
+  --line: rgb(84 84 88 / 0.5);
+  --hover: var(--ios-fill);
+  --primary: var(--ios-tint);
+  --frame: #000;
+  --frame-fg: #fff;
+  --frame-muted: rgb(235 235 245 / 0.6);
+  --frame-hover: var(--ios-fill);
+  --frame-line: var(--ios-sep);
 }
 
 @theme inline {
@@ -254,7 +299,7 @@ button {
   background: var(--ios-cell2);
   transition: none;
 }
-[data-theme="scuro"] .row-tap:active { background: var(--surface-card-hover); }
+[data-theme="scuro"] .row-tap:active { background: #2c2c2e; }
 
 /* icona colorata a sinistra delle righe (stile Impostazioni) */
 .row-icon {
@@ -264,10 +309,8 @@ button {
   width: 29px;
   height: 29px;
   border-radius: 7px;
+  color: #fff;
   flex-shrink: 0;
-  /* tinta neutra del tema al posto dei quadratini colorati: il colore resta per gli stati */
-  background: var(--badge-neutral-bg) !important;
-  color: var(--accent-text);
 }
 
 /* ——— Controlli ——— */
@@ -280,7 +323,7 @@ button {
   transition: background-color 0.25s ease;
   flex-shrink: 0;
 }
-.ios-switch[aria-checked="true"] { background: var(--accent); }
+.ios-switch[aria-checked="true"] { background: #34c759; }
 .ios-switch::after {
   content: "";
   position: absolute;
@@ -322,7 +365,7 @@ button {
   box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04);
   transition: left 0.3s var(--ios-ease), width 0.3s var(--ios-ease);
 }
-[data-theme="scuro"] .segmented-thumb { background: var(--surface-elevated); box-shadow: inset 0 0 0 1px var(--border-strong); }
+[data-theme="scuro"] .segmented-thumb { background: #636366; }
 
 .ios-field {
   width: 100%;
@@ -352,7 +395,7 @@ button {
   padding: 0 1.25rem;
   border-radius: 14px;
   background: var(--ios-tint);
-  color: var(--text-inverse);
+  color: #fff;
   font-weight: 600;
   transition: opacity 0.2s, transform 0.2s var(--ios-ease);
 }
@@ -382,7 +425,7 @@ button {
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  background: var(--overlay-backdrop);
+  background: rgb(0 0 0 / 0.4);
   z-index: 200;
   transition: opacity 0.45s var(--ios-ease);
 }
@@ -400,9 +443,9 @@ button {
   will-change: transform;
   box-shadow: 0 -4px 30px rgb(0 0 0 / 0.15);
 }
-[data-theme="scuro"] .sheet { background: var(--surface-card); }
+[data-theme="scuro"] .sheet { background: #1c1c1e; }
 [data-theme="scuro"] .sheet .list,
-[data-theme="scuro"] .sheet .row { background: var(--surface-elevated); }
+[data-theme="scuro"] .sheet .row { background: #2c2c2e; }
 .grabber {
   width: 36px;
   height: 5px;
@@ -413,8 +456,11 @@ button {
 .action-sheet-group {
   border-radius: 14px;
   overflow: hidden;
-  background: var(--surface-elevated);
+  background: rgb(245 245 245 / 0.85);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
 }
+[data-theme="scuro"] .action-sheet-group { background: rgb(40 40 42 / 0.85); }
 .action-sheet-btn {
   display: flex;
   align-items: center;
@@ -431,19 +477,23 @@ button {
   width: 270px;
   border-radius: 14px;
   overflow: hidden;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border-default);
+  background: rgb(242 242 242 / 0.9);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
   text-align: center;
 }
+[data-theme="scuro"] .alert { background: rgb(37 37 37 / 0.9); }
 
 .ctx-menu {
   min-width: 250px;
   border-radius: 13px;
   overflow: hidden;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border-default);
-  box-shadow: var(--shadow-popover);
+  background: rgb(237 237 237 / 0.8);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.25);
 }
+[data-theme="scuro"] .ctx-menu { background: rgb(40 40 40 / 0.78); }
 
 /* righe con azioni a scorrimento */
 .swipe-actions {
@@ -459,7 +509,7 @@ button {
   justify-content: center;
   min-width: 74px;
   padding: 0 0.75rem;
-  color: var(--text-inverse);
+  color: #fff;
   font-size: 0.882rem;
   font-weight: 500;
 }
@@ -538,7 +588,7 @@ html[data-sheets] #app {
   border-radius: 12px;
   filter: brightness(0.9);
 }
-html[data-sheets] body { background: var(--bg-sidebar); }
+html[data-sheets] body { background: #000; }
 
 /* pezzi dell'app web dentro schede iOS */
 .reused .card { background: var(--ios-cell2); border: none; box-shadow: none; }
@@ -548,5 +598,5 @@ html[data-sheets] body { background: var(--bg-sidebar); }
 .web-page .page-title, .web-page .page > header > h1 { display: none; }
 .web-page .card { background: var(--ios-cell); border: none; box-shadow: none; border-radius: 12px; }
 .web-page .card:hover { transform: none; }
-.timer-m .timer-panel { position: relative !important; inset: auto !important; width: auto !important; max-height: none !important; background: var(--surface-card); }
+.timer-m .timer-panel { position: relative !important; inset: auto !important; width: auto !important; max-height: none !important; background: #1c1c1e; }
 .timer-m .timer-panel [aria-label="Chiudi il timer"] { display: none; }

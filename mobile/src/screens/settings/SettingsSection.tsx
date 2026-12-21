@@ -24,8 +24,8 @@ import { TABS_EVENT } from "@m/MobileApp";
 import { SECTION_COLOR } from "@m/screens/More";
 import { GROUPS } from "./Settings";
 import PushSettings from "./PushSettings";
-import { THEMES, themeId } from "@/lib/themes";
-import { pickTheme, Swatch } from "@/components/settings/ThemePicker";
+import { ALL_SKINS, skinOf } from "@/lib/themes";
+import { pickSkin, Swatch } from "@/components/settings/ThemePicker";
 import { useState } from "react";
 
 const label = (href: string) => (href === "/" ? "Oggi" : HIDEABLE.find((i) => i.href === href)?.label ?? href);
@@ -63,8 +63,8 @@ function Body({ id }: { id: string }) {
           <Section header="Testo" footer="Ingrandisce il testo di tutta l'app.">
             <SelectRow label="Dimensione" value={state.settings.fontScale} options={[{ value: "normale", label: "Normale" }, { value: "grande", label: "Grande" }, { value: "molto-grande", label: "Molto grande" }]} onChange={(v) => set("fontScale", v as FontScale)} />
           </Section>
-          <Section header="Tema" footer="Atmosphere è l'unico tema dinamico: segue alba, tramonto e meteo della città impostata nel Meteo.">
-            {THEMES.map((t) => <Row key={t.id} leading={<Swatch t={t} size={40} />} title={t.dynamic ? `${t.label} · Dinamico` : t.label} subtitle={t.hint} trailing={themeId(state.settings.skin) === t.id ? <span className="text-tint" aria-label="selezionato">✓</span> : undefined} onPress={() => update(pickTheme(t.id))} />)}
+          <Section header="Aspetto">
+            {ALL_SKINS.map((s) => <Row key={s.id} leading={<Swatch s={s} size={40} />} title={s.label} subtitle={s.hint} trailing={skinOf(state.settings.skin, state.settings.theme).id === s.id ? <span className="text-tint">✓</span> : undefined} onPress={() => update(pickSkin(s))} />)}
           </Section>
           <Section header="Ricerca sul web">
             <SelectRow label="Motore di ricerca" value={state.settings.searchEngine} options={[{ value: "google", label: "Google" }, { value: "duckduckgo", label: "DuckDuckGo" }, { value: "bing", label: "Bing" }]} onChange={(v) => set("searchEngine", v as SearchEngine)} />

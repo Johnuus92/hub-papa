@@ -17,7 +17,7 @@ export default function NowPlaying() {
   const canToggle = isSpotify || item.kind === "audio";
   const playing = isSpotify ? !sp.paused : item.kind === "audio" ? !mediaPaused : true;
   const Icon = item.kind === "youtube" ? TvMinimalPlay : item.kind === "spotify" ? Music : item.kind === "audio" && item.live ? Radio : Headphones;
-  const tone = item.kind === "spotify" ? "#1DB954" : item.kind === "youtube" ? "#ff4d4d" : "var(--accent)";
+  const tone = item.kind === "spotify" ? "#1DB954" : item.kind === "youtube" ? "#ff4d4d" : item.kind === "audio" && item.live ? "#f04a24" : "#a78bfa";
   const art = isSpotify ? sp.track?.image : item.kind === "audio" ? item.artwork : null;
 
   return (
@@ -45,7 +45,7 @@ export default function NowPlaying() {
         <button
           onClick={() => (isSpotify ? void controls.current?.toggle() : toggleMedia())}
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90"
-          style={{ background: "var(--tone)", color: isSpotify ? "#0b0b0c" : "var(--text-inverse)" }}
+          style={{ background: "var(--tone)", color: "#0b0b0c" }}
           aria-label={playing ? "Pausa" : "Riproduci"}
           title={playing ? "Pausa" : "Riproduci"}
         >

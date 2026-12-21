@@ -96,7 +96,7 @@ export default function Momentum({ m, show3d, set3d }: { m: MatchDetail; show3d:
             ))}
           </svg>
           {hover !== null && v !== null && (
-            <div className="pointer-events-none absolute top-0 rounded-lg bg-[var(--chart-tooltip-bg)] px-2 py-1 text-[0.8em] text-[var(--chart-tooltip-text)] ring-1 ring-[var(--border-default)] shadow" style={{ left: `${Math.min(85, (hover / len) * 100)}%` }}>
+            <div className="pointer-events-none absolute top-0 rounded-lg bg-foreground px-2 py-1 text-[0.8em] text-background shadow" style={{ left: `${Math.min(85, (hover / len) * 100)}%` }}>
               {hover}&apos; · {Math.abs(v) < 0.08 ? "equilibrio" : `spinge ${v > 0 ? m.home.name : m.away.name}`}
             </div>
           )}

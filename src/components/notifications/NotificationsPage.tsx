@@ -94,7 +94,7 @@ export default function NotificationsPage() {
                     <div className="min-w-0 flex-1">
                       <div className="font-medium">
                         {p.merchant || p.title}
-                        <span className={`ml-2 rounded px-1.5 py-0.5 text-[0.7em] font-semibold text-primary-fg ${p.ritiro ? "bg-[var(--chart-7)]" : "bg-primary"}`}>{p.ritiro ? "DA RITIRARE" : "IN CONSEGNA"}</span>
+                        <span className={`ml-2 rounded px-1.5 py-0.5 text-[0.7em] font-semibold text-white ${p.ritiro ? "bg-[#b07d48]" : "bg-primary"}`}>{p.ritiro ? "DA RITIRARE" : "IN CONSEGNA"}</span>
                       </div>
                       <div className="truncate text-[0.85em] text-muted">{[p.label, p.carrier, p.title !== p.merchant ? p.title : ""].filter(Boolean).join(" · ")}</div>
                     </div>

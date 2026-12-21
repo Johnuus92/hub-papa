@@ -430,7 +430,7 @@ function Timeline({ m }: { m: MatchDetail }) {
 
 function ResultBadge({ r }: { r?: PastGame["result"] }) {
   if (!r) return null;
-  const cls = r === "V" ? "bg-primary text-primary-fg" : r === "P" ? "bg-critical text-primary-fg" : "bg-hover text-muted";
+  const cls = r === "V" ? "bg-primary text-primary-fg" : r === "P" ? "bg-critical text-white" : "bg-hover text-muted";
   return <span className={`inline-flex h-6 w-6 items-center justify-center rounded-md text-[0.8em] font-bold ${cls}`} title={r === "V" ? "Vittoria" : r === "P" ? "Sconfitta" : "Pareggio"}>{r}</span>;
 }
 
@@ -514,7 +514,7 @@ function PlayerSheet({ p, team, photo, source, onClose }: { p: MatchPlayer; team
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[4000] flex items-center justify-center bg-[var(--overlay-backdrop)] p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[4000] flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div role="dialog" aria-label={p.name} className="card w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start gap-4">
           <Face p={p} photo={photo} size={72} />

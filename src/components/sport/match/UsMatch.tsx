@@ -429,7 +429,7 @@ export function UsMomentum({ m, us, show3d, set3d }: { m: MatchDetail; us: UsDet
           ))}
         </svg>
         {h && hover !== null && (
-          <div className="pointer-events-none absolute top-0 rounded-lg bg-[var(--chart-tooltip-bg)] px-2 py-1 text-[0.8em] text-[var(--chart-tooltip-text)] ring-1 ring-[var(--border-default)] shadow" style={{ left: `${Math.min(70, (hover / len) * 100)}%` }}>
+          <div className="pointer-events-none absolute top-0 rounded-lg bg-foreground px-2 py-1 text-[0.8em] text-background shadow" style={{ left: `${Math.min(70, (hover / len) * 100)}%` }}>
             {h.period}° q · {m[h.side!].name}: {h.yards} yard, {h.result || "in corso"}
           </div>
         )}

@@ -2,7 +2,7 @@
 
 import YouTubeImport from "@/components/media/YouTubeImport";
 
-import { BellRing, BriefcaseBusiness, CalendarClock, ChartCandlestick, ChevronDown, CloudSun, Hand, LayoutGrid, Mail, MonitorDown, Newspaper, PartyPopper, Radio as RadioIcon, SquarePlay, Star, Trophy, type LucideIcon } from "lucide-react";
+import { BellRing, BriefcaseBusiness, CalendarClock, ChartCandlestick, ChevronDown, CloudSun, Hand, LayoutGrid, Mail, MonitorDown, Moon, Newspaper, PartyPopper, Radio as RadioIcon, SquarePlay, Star, Sun, Trophy, type LucideIcon } from "lucide-react";
 import { InstallStep, NotifyStep, PopularNews, PopularRadios, PopularTeams } from "@/components/onboarding/Popular";
 import ConnectGoogle from "@/components/google/ConnectGoogle";
 import { startTour } from "@/components/tour/Tour";
@@ -15,9 +15,8 @@ import Meteo from "@/modules/Meteo";
 import SourceManager from "@/components/news/SourceManager";
 import PresetToggles from "@/components/notifications/PresetToggles";
 import type { ChannelInfo, PodcastResult } from "@/lib/feed-types";
-import type { FontScale, HubState, RadioStation } from "@/lib/types";
+import type { FontScale, HubState, RadioStation, Theme } from "@/lib/types";
 import MenuSettings from "@/components/settings/MenuSettings";
-import ThemePicker from "@/components/settings/ThemePicker";
 import LinkRapidi from "@/modules/LinkRapidi";
 import SportSettings from "@/components/sport/SportSettings";
 import JobSettings from "@/components/job/JobSettings";
@@ -64,7 +63,13 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
             ))}
           </div>
           <span>Colori</span>
-          <ThemePicker compact />
+          <div className="flex gap-2">
+            {(["chiaro", "scuro"] as Theme[]).map((t) => (
+              <button key={t} className={`chip ${state.settings.theme === t ? "chip-active" : ""}`} onClick={() => setSetting("theme", t)}>
+                {t === "chiaro" ? <><Sun size={15} /> Chiaro</> : <><Moon size={15} /> Scuro</>}
+              </button>
+            ))}
+          </div>
         </div>
       ),
     },
@@ -223,14 +228,14 @@ export default function Onboarding({ onClose }: { onClose: () => void }) {
   const last = idx === steps.length - 1;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--overlay-backdrop)] p-4">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-labelledby="ob-title"
         tabIndex={-1}
-        className="hub-pop flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-background shadow-[var(--shadow-popover)] outline-none"
+        className="hub-pop flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-background shadow-2xl outline-none"
         onKeyDown={(e) => e.key === "Escape" && finish()}
       >
         <header className="ob-head relative flex items-center gap-4 overflow-hidden px-6 py-5">

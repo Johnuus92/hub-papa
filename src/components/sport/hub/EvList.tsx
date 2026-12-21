@@ -79,7 +79,7 @@ export function EvGroups({ events, fav, selected, onOpen, favComps }: { events: 
                   </span>
                 )}
               </Link>
-              {live > 0 && <span className="rounded-full bg-critical px-2 text-[0.75em] font-bold text-primary-fg">{live} live</span>}
+              {live > 0 && <span className="rounded-full bg-critical px-2 text-[0.75em] font-bold text-white">{live} live</span>}
               <span className="rounded-full bg-hover px-2 text-[0.78em] font-semibold tabular-nums">{list.length}</span>
               <FavStar f={{ id: comp.id, kind: "comp", name: comp.name, logo: comp.logo, sport: comp.sport }} size={16} />
               <button

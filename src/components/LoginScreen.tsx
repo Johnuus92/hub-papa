@@ -31,7 +31,7 @@ export default function LoginScreen() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-frame px-4 text-foreground">
-      <div className="w-full max-w-md rounded-3xl bg-background p-8 text-center shadow-[var(--shadow-popover)]">
+      <div className="w-full max-w-md rounded-3xl bg-background p-8 text-center shadow-2xl">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.png" alt="" width={96} height={96} className="mx-auto mb-4 rounded-2xl" />
         <h1 className="mb-2 text-[2em] font-bold tracking-tight">Hub personale</h1>

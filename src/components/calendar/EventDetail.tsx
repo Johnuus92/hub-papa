@@ -59,8 +59,8 @@ export default function EventDetail({ id, day, onClose }: { id: string; day?: st
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-[var(--overlay-backdrop)] px-4 py-[6vh]" onMouseDown={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Dettaglio evento" className="w-full max-w-xl rounded-2xl bg-background text-foreground shadow-[var(--shadow-popover)]" onMouseDown={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/40 px-4 py-[6vh]" onMouseDown={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="Dettaglio evento" className="w-full max-w-xl rounded-2xl bg-background text-foreground shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <CalendarDays size={18} className="text-accent" />
           <span className="flex-1 font-semibold">{ev ? "Evento" : "Evento non trovato"}</span>
