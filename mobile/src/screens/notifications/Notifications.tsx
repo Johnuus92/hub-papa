@@ -15,6 +15,7 @@ import Sheet from "@m/ui/Sheet";
 import { BarButton, Empty, Row, Section, Segmented } from "@m/ui/kit";
 import { SwipeRow, toast } from "@m/ui/overlays";
 import { useNav } from "@m/nav/Navigator";
+import { markParcelReceived } from "@/lib/shipments";
 import { openExternal } from "@m/system/device";
 
 const ICON: Record<AgendaItem["source"], [LucideIcon, string]> = { scadenza: [CalendarClock, "#ff9500"], budget: [Wallet, "#34c759"], cedola: [Landmark, "#5856d6"], promemoria: [AlarmClock, "#ff3b30"] };
@@ -56,7 +57,7 @@ export default function Notifications() {
           {parcels.length > 0 && (
             <Section header="Pacchi">
               {parcels.map((p) => (
-                <SwipeRow key={p.nKey} right={[{ label: p.ritiro ? "Ritirato" : "Ok", color: "var(--ios-gray)", icon: Check, onPress: () => dismiss(p.nKey) }]}>
+                <SwipeRow key={p.nKey} right={[{ label: p.ritiro ? "Ritirato" : "Arrivato", color: "var(--ios-gray)", icon: Check, onPress: () => update(markParcelReceived(p.nKey, p.key)) }]}>
                   <Row icon={Package} iconBg={p.ritiro ? "#a2845e" : "#007aff"} title={<span>{p.merchant || p.title} <span className="ml-1 rounded px-1.5 py-0.5 t-cap2 font-semibold text-white" style={{ background: p.ritiro ? "#a2845e" : "var(--ios-tint)" }}>{p.ritiro ? "DA RITIRARE" : "IN CONSEGNA"}</span></span>}
                     subtitle={[p.label, p.carrier, p.title !== p.merchant ? p.title : ""].filter(Boolean).join(" · ")} chevron
                     onPress={() => (p.trackUrl ? openExternal(p.trackUrl) : nav.push("/spedizioni"))} />

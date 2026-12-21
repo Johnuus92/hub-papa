@@ -67,7 +67,18 @@ function normalize(saved: Partial<HubState> | null): HubState {
       layout.push({ id, visible: id === "squadre", size: MODULES[id].defaultSize });
     }
   }
-  return migrateWork(ensurePresets({ ...base, layout }));
+  // pacchi segnati «Ritirato» dalle Notifiche prima del 21 dic: risultano consegnati anche in Spedizioni
+  const edits = { ...(base.parcels?.edits ?? {}) };
+  let fixed = false;
+  for (const k of base.notifications?.dismissed ?? []) {
+    const m = /^pk:(.+):ritiro$/.exec(k);
+    if (m && !edits[m[1]]?.status) {
+      edits[m[1]] = { ...edits[m[1]], status: "consegnato" };
+      fixed = true;
+    }
+  }
+  const parcels = fixed ? { ...base.parcels, edits } : base.parcels;
+  return migrateWork(ensurePresets({ ...base, parcels, layout }));
 }
 
 type AuthStatus = "verifica" | "ospite" | "connesso" | "locale";

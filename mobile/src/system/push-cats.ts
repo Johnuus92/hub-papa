@@ -10,7 +10,7 @@ export const PUSH_CATS = [
   { id: "chat", label: "Messaggi in chat" },
   { id: "spesa", label: "Lista della spesa", hint: "Quando qualcun altro aggiunge qualcosa" },
   { id: "scacchi", label: "Scacchi", hint: "Sfide, il tuo turno e fine partita" },
-  { id: "media", label: "Nuovi video e podcast", hint: "Dai canali e dai podcast che segui" },
+  { id: "media", label: "Nuovi podcast", hint: "Le nuove puntate dei podcast che segui" },
 ] as const;
 
 export type PushCat = (typeof PUSH_CATS)[number]["id"];

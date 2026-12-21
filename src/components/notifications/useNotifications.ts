@@ -19,7 +19,7 @@ export interface MediaNews {
 /** Raccoglie scadenze, cedole, promemoria e novità media in un unico elenco. */
 export function useNotifications() {
   const { state } = useHub();
-  const { videos, episodes } = useMedia();
+  const { episodes } = useMedia();
   const { shipments } = useShipments(false);
   const now = useNow();
 
@@ -46,7 +46,6 @@ export function useNotifications() {
 
   const since = state.media.lastVisit;
   const media: MediaNews[] = [
-    ...videos.filter((v) => isNew(v.date, since)).map((v) => ({ key: `v:${v.id}`, title: v.title, who: v.channel.title, date: v.date, kind: "video" as const })),
     ...episodes.filter((e) => isNew(e.date, since)).map((e) => ({ key: `p:${e.podcast.id}:${e.id}`, title: e.title, who: e.podcast.title, date: e.date, kind: "podcast" as const })),
   ]
     .filter((m) => !dismissed.has(m.key))

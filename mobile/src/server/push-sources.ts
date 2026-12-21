@@ -73,12 +73,9 @@ async function feed(url: string): Promise<MediaItem[]> {
 }
 
 /** Feed da controllare per un utente: prima i canali aggiunti a mano, poi quelli importati (max 40). */
+// i nuovi video NON si notificano (richiesta di Pierluigi, 21 dic): solo le nuove puntate dei podcast
 export function mediaFeeds(s: Partial<HubState>): { url: string; label: string; kind: "video" | "podcast" }[] {
-  const chans = [...(s.media?.channels ?? [])].sort((a, b) => Number(!!a.sub) - Number(!!b.sub));
-  return [
-    ...chans.map((c) => ({ url: `https://www.youtube.com/feeds/videos.xml?channel_id=${c.channelId}`, label: c.title, kind: "video" as const })),
-    ...(s.media?.podcasts ?? []).map((p) => ({ url: p.feedUrl, label: p.title, kind: "podcast" as const })),
-  ].slice(0, 40);
+  return (s.media?.podcasts ?? []).map((p) => ({ url: p.feedUrl, label: p.title, kind: "podcast" as const })).slice(0, 40);
 }
 
 const cache = new Map<string, Promise<MediaItem[]>>();

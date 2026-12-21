@@ -10,6 +10,7 @@ import { isDue, parseIso, type AgendaItem } from "@/lib/agenda";
 import { useNotifications } from "./useNotifications";
 import DeadlineForm, { REPEATS } from "./DeadlineForm";
 import CasaFisco from "./CasaFisco";
+import { markParcelReceived } from "@/lib/shipments";
 import { completeTask } from "@/lib/work";
 
 const ICON: Record<AgendaItem["source"], LucideIcon> = { scadenza: CalendarClock, budget: Wallet, cedola: Landmark, promemoria: AlarmClock };
@@ -82,7 +83,7 @@ export default function NotificationsPage() {
 
       {tab === "avvisi" && (
         <>
-          {empty && <p className="text-muted">Nessun avviso. Le scadenze, le cedole dei tuoi titoli, i pacchi in arrivo e i nuovi video e podcast compariranno qui.</p>}
+          {empty && <p className="text-muted">Nessun avviso. Le scadenze, le cedole dei tuoi titoli, i pacchi in arrivo e le nuove puntate dei podcast compariranno qui.</p>}
           {parcels.length > 0 && (
             <section className="card">
               <h2 className="mb-2 font-semibold">Pacchi</h2>
@@ -99,7 +100,7 @@ export default function NotificationsPage() {
                     </div>
                     {p.trackUrl && <a className="btn py-1" href={p.trackUrl} target="_blank" rel="noreferrer">Traccia</a>}
                     <Link href="/spedizioni" className="btn py-1">Apri</Link>
-                    <button className="btn py-1" onClick={() => dismiss(p.nKey)} title="Ritirato / nascondi">{p.ritiro ? "Ritirato" : "Ok"}</button>
+                    <button className="btn py-1" onClick={() => update(markParcelReceived(p.nKey, p.key))} title="Segna come ricevuto: risulta consegnato anche in Spedizioni">{p.ritiro ? "Ritirato" : "Arrivato"}</button>
                   </li>
                 ))}
               </ul>

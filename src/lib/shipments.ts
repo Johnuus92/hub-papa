@@ -270,3 +270,15 @@ export function mergeShipments(parcels: import("./types").ParcelsData, fromEmail
       };
     });
 }
+
+/**
+ * «Ritirato» / «Arrivato» dalle Notifiche: il pacco risulta consegnato anche in Spedizioni (correzione a mano,
+ * come dal menu della spedizione) e l'avviso sparisce.
+ */
+export function markParcelReceived(nKey: string, key: string) {
+  return (s: import("./types").HubState): import("./types").HubState => ({
+    ...s,
+    parcels: { ...s.parcels, edits: { ...(s.parcels.edits ?? {}), [key]: { ...(s.parcels.edits ?? {})[key], status: "consegnato", statusAt: new Date().toISOString() } } },
+    notifications: { ...s.notifications, dismissed: [...s.notifications.dismissed, nKey].slice(-2000) },
+  });
+}
