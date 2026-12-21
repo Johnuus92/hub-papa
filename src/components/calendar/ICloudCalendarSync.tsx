@@ -45,8 +45,11 @@ export default function ICloudCalendarSync() {
 
   useEffect(() => {
     if (!status?.connected || !session) return;
-    const storeKey = `hub-icloud-sig:${session.user.id}`;
-    if (force === 0 && localStorage.getItem(storeKey) === sig) return;
+    // «v2» e il giorno nella firma: almeno una volta al giorno si riallinea comunque col server, così ciò che
+    // non deve stare sul calendario esterno (per esempio le partite mandate da una scheda vecchia) viene tolto
+    const storeKey = `hub-icloud-sig:v2:${session.user.id}`;
+    const stamp = `${day}|${sig}`;
+    if (force === 0 && localStorage.getItem(storeKey) === stamp) return;
     const t = setTimeout(async () => {
       set({ status: "sync", message: "" });
       try {
@@ -64,14 +67,14 @@ export default function ICloudCalendarSync() {
           if (!more) break;
         }
         // se resta lavoro (molti eventi da togliere o qualche errore) non si segna come fatto: riprende alla prossima apertura
-        if (!more) localStorage.setItem(storeKey, sig);
+        if (!more) localStorage.setItem(storeKey, stamp);
         set({ status: "ok", at: Date.now(), message: `${d.created} aggiunti, ${d.updated} aggiornati, ${d.removed} tolti` });
       } catch (e) {
         set({ status: "errore", message: (e as Error).message });
       }
     }, force ? 0 : 5000);
     return () => clearTimeout(t);
-  }, [sig, items, status?.connected, session, force]);
+  }, [sig, day, items, status?.connected, session, force]);
 
   return null;
 }
