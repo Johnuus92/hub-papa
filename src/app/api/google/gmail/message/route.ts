@@ -84,7 +84,9 @@ export async function GET(req: Request) {
       date: h("Date"),
       html,
       text,
-      attachments: parts.filter((p) => p.filename && (isAttachment(p) || !header(p, "Content-ID"))).map((p) => p.filename!),
+      attachments: parts
+        .filter((p) => p.filename && p.partId && (isAttachment(p) || !header(p, "Content-ID")))
+        .map((p) => ({ name: p.filename!, mime: p.mimeType, size: p.body?.size ?? 0, part: p.partId! })),
     });
   } catch (e) {
     return fail(e, 502);

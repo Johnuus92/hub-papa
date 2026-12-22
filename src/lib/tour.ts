@@ -168,6 +168,7 @@ export const TIPS: Tip[] = [
 
   // ——— Posta ———
   t("posta", "cerca", '[aria-label="Cerca nella posta"]', "La tua posta", "Leggi e cerca le mail di Gmail. Per rispondere si apre Gmail."),
+  t("posta", "allegati", "[data-tour=\"allegati\"]", "Allegati", "Novità: gli allegati del messaggio si aprono con un clic. PDF e foto si aprono in una nuova scheda, gli altri file si scaricano. I file molto grandi si aprono in Gmail.", "2026-12-22"),
 
   // ——— Lavoro ———
   t("lavoro", "giorni", '[aria-label="Cosa segni cliccando sui giorni"]', "Segna ferie e permessi", "Scegli cosa segnare e clicca i giorni nel calendario. Tieni premuto Maiusc per segnare un periodo."),

@@ -1,6 +1,7 @@
 "use client";
 
-import { Paperclip, PenLine } from "lucide-react";
+import Attachments, { type Attachment } from "@/components/mail/Attachments";
+import { PenLine } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/apiFetch";
 import { timeAgo } from "@/lib/fetcher";
@@ -8,7 +9,7 @@ import { useGoogleStatus } from "@/lib/google-client";
 import ConnectGoogle from "@/components/google/ConnectGoogle";
 
 interface Item { id: string; from: string; subject: string; date: string; snippet: string; unread: boolean }
-interface Full { id: string; from: string; to: string; subject: string; date: string; html: string | null; text: string | null; attachments: string[] }
+interface Full { id: string; from: string; to: string; subject: string; date: string; html: string | null; text: string | null; attachments: Attachment[] }
 
 const sender = (from: string) => from.replace(/<.*>/, "").replace(/"/g, "").trim() || from;
 
@@ -114,7 +115,7 @@ export default function MailPage() {
                     <h2 className="text-[1.3em] font-semibold">{open.subject}</h2>
                     <div className="text-[0.9em] text-muted">Da: {open.from}</div>
                     <div className="text-[0.9em] text-muted">{fmtDate(open.date)}</div>
-                    {open.attachments.length > 0 && <div className="flex items-center gap-1.5 text-[0.9em]"><Paperclip size={14} /> {open.attachments.join(", ")}</div>}
+                    {open.attachments.length > 0 && <div className="mt-2"><Attachments messageId={open.id} items={open.attachments} /></div>}
                     <div className="mt-2 flex gap-2">
                       <a className="btn py-1" href={`https://mail.google.com/mail/u/0/#inbox/${open.id}`} target="_blank" rel="noopener noreferrer">Rispondi in Gmail</a>
                     </div>

@@ -1,7 +1,8 @@
 "use client";
 
+import Attachments, { type Attachment } from "@/components/mail/Attachments";
 import { useEffect, useState } from "react";
-import { Mail as MailIcon, Paperclip, Reply, SquarePen } from "lucide-react";
+import { Mail as MailIcon, Reply, SquarePen } from "lucide-react";
 import { apiFetch } from "@/lib/apiFetch";
 import { timeAgo } from "@/lib/fetcher";
 import { useGoogleStatus } from "@/lib/google-client";
@@ -11,7 +12,7 @@ import { Empty, Loading, Row, SearchField, Section } from "@m/ui/kit";
 import { openExternal } from "@m/system/device";
 
 interface Item { id: string; from: string; subject: string; date: string; snippet: string; unread: boolean }
-interface Full { id: string; from: string; to: string; subject: string; date: string; html: string | null; text: string | null; attachments: string[] }
+interface Full { id: string; from: string; to: string; subject: string; date: string; html: string | null; text: string | null; attachments: Attachment[] }
 const sender = (from: string) => from.replace(/<.*>/, "").replace(/"/g, "").trim() || from;
 const fmtDate = (raw: string) => { const d = new Date(raw); return Number.isNaN(d.getTime()) ? raw : d.toLocaleString("it-IT", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }); };
 const wrapHtml = (html: string) => {
@@ -97,7 +98,7 @@ export default function Mail() {
               <p className="t-sub text-ios-label2">A: {open.to}</p>
               <p className="mt-2 t-title3">{open.subject}</p>
               <p className="t-sub text-ios-label2">{fmtDate(open.date)}</p>
-              {open.attachments.length > 0 && <p className="mt-1 flex items-center gap-1.5 t-sub"><Paperclip size={14} /> {open.attachments.join(", ")}</p>}
+              {open.attachments.length > 0 && <div className="mt-2"><Attachments messageId={open.id} items={open.attachments} /></div>}
             </header>
             {open.html ? <iframe title="Contenuto del messaggio" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={wrapHtml(open.html)} className="min-h-[70vh] w-full flex-1 bg-white" /> : <pre className="whitespace-pre-wrap px-4 py-3 font-sans t-body">{open.text}</pre>}
           </article>
