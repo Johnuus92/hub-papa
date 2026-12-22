@@ -23,7 +23,7 @@ export default function TasksPage() {
   const today = todayIso();
   const week = isoInDays(7);
 
-  const tasks = state.work.tasks.filter((t) => !t.archived && (!tag || t.tags.includes(tag)));
+  const tasks = state.work.tasks.filter((t) => !t.habit && !t.archived && (!tag || t.tags.includes(tag)));
   const tags = useMemo(() => [...new Set(state.work.tasks.flatMap((t) => t.tags))].sort(), [state.work.tasks]);
   const open = tasks.filter((t) => t.status !== "fatta");
   const byDue = (a: Task, b: Task) => ((a.due ?? "9") + a.time).localeCompare((b.due ?? "9") + b.time) || b.priority - a.priority;
@@ -88,7 +88,7 @@ export default function TasksPage() {
 
           {view === "lista" ? (
             <div className="flex flex-col gap-5">
-              {state.work.tasks.length === 0 && <p className="text-muted">Nessuna attività. Scrivine una qui sopra, oppure premi Ctrl+K da qualsiasi pagina.</p>}
+              {tasks.length === 0 && !tag && <p className="text-muted">Nessuna attività. Scrivine una qui sopra, oppure premi Ctrl+K da qualsiasi pagina.</p>}
               {groups.map(([title, list]) =>
                 list.length === 0 ? null : (
                   <section key={title}>

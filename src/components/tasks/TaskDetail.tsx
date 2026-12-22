@@ -88,11 +88,6 @@ export default function TaskDetail({ id, onClose }: { id: string; onClose: () =>
           <option value="giornaliera">Ogni giorno</option>
           {REPEATS.filter(([v]) => v !== "no").map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <span className="text-muted">Abitudine</span>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" className="h-4 w-4" checked={task.habit} onChange={(e) => patch({ habit: e.target.checked, repeat: e.target.checked && task.repeat === "no" ? "giornaliera" : task.repeat, due: task.due ?? todayIso() })} />
-          <span className="text-[0.9em] text-muted">conta i giorni di fila</span>
-        </label>
         <span className="text-muted">Con chi</span>
         <PeoplePicker value={task.people ?? []} onChange={(people) => patch({ people })} />
         <span className="text-muted">Etichette</span>

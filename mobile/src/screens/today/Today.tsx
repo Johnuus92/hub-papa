@@ -57,8 +57,8 @@ export default function Today() {
   const dayEvents = byDay.get(selected) ?? [];
   const dayTasks = dayEvents.filter((e) => e.kind === "attivita").map((e) => tasksById.get(e.refId!)).filter((t): t is Task => !!t);
   const otherEvents = dayEvents.filter((e) => e.kind !== "attivita");
-  const overdue = state.work.tasks.filter((t) => t.status !== "fatta" && t.due && t.due < today && t.repeat === "no");
-  const undated = state.work.tasks.filter((t) => t.status !== "fatta" && !t.due);
+  const overdue = state.work.tasks.filter((t) => !t.habit && t.status !== "fatta" && t.due && t.due < today && t.repeat === "no");
+  const undated = state.work.tasks.filter((t) => !t.habit && t.status !== "fatta" && !t.due);
   const isToday = selected === today;
   const sel = selected ? new Date(selected + "T12:00:00") : base;
   const parcels = mergeShipments(state.parcels, shipments).filter((p) => {

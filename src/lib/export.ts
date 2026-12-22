@@ -35,8 +35,8 @@ export function buildExport(state: HubState, shop: { lists: ShopList[]; items: S
   }
 
   let tasks = head("Attività");
-  const open = state.work.tasks.filter((t) => t.status !== "fatta");
-  const done = state.work.tasks.filter((t) => t.status === "fatta").slice(0, 50);
+  const open = state.work.tasks.filter((t) => !t.habit && t.status !== "fatta");
+  const done = state.work.tasks.filter((t) => !t.habit && t.status === "fatta").slice(0, 50);
   for (const [title, list] of [["Da fare", open], ["Fatte di recente", done]] as const) {
     tasks += `## ${title}\n\n`;
     if (!list.length) tasks += "_Nessuna._\n";

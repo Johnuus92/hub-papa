@@ -12,7 +12,7 @@ export default function Promemoria() {
   const [text, setText] = useState("");
   const today = todayIso();
   const list = state.work.tasks
-    .filter((t) => t.status !== "fatta" && (!t.due || t.due <= today))
+    .filter((t) => !t.habit && t.status !== "fatta" && (!t.due || t.due <= today))
     .sort((a, b) => ((a.due ?? "9") + a.time).localeCompare((b.due ?? "9") + b.time) || b.priority - a.priority)
     .slice(0, 8);
 

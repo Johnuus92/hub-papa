@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Calculator, CalendarDays, ListChecks, Mic, CalendarPlus, Clock, Euro, FileText, Globe, type LucideIcon, MapPin, Newspaper, PlaySquare, Search, ShoppingCart, SquareCheckBig, StickyNote, Timer, TrendingUp, User, UserPlus, Wallet } from "lucide-react";
+import { Calculator, CalendarDays, ListChecks, Mic, CalendarPlus, Clock, Euro, FileText, Flame, Globe, type LucideIcon, MapPin, Newspaper, PlaySquare, Search, ShoppingCart, SquareCheckBig, StickyNote, Timer, TrendingUp, User, UserPlus, Wallet } from "lucide-react";
 import { toggleCalculator } from "@/components/calc/CalcOverlay";
 import { toggleTimer } from "@/components/timer/TimerOverlay";
 import { parseQuick, splitMany, type Quick, type QuickKind, type SegType } from "@/lib/quick";
@@ -500,7 +500,9 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
   PAGES.filter(([, l]) => match(l)).slice(0, term ? 5 : 13).forEach(([href, l]) => add({ key: `p${href}${l}`, label: l, hint: "Vai", Icon: FileText, run: go(href) }));
   if (!term) return rows;
   state.work.tasks.filter((t) => match(t.title) || t.tags.some(match)).slice(0, 6).forEach((t) =>
-    add({ key: `t${t.id}`, label: t.title, hint: t.status === "fatta" ? "Attività fatta" : t.due ? `Attività · ${fmtDate(t.due)}` : "Attività", Icon: SquareCheckBig, run: go(`/attivita?id=${t.id}`) }),
+    add(t.habit
+      ? { key: `t${t.id}`, label: t.title, hint: "Abitudine", Icon: Flame, run: go("/abitudini") }
+      : { key: `t${t.id}`, label: t.title, hint: t.status === "fatta" ? "Attività fatta" : t.due ? `Attività · ${fmtDate(t.due)}` : "Attività", Icon: SquareCheckBig, run: go(`/attivita?id=${t.id}`) }),
   );
   state.work.notes.filter((n) => match(n.title) || match(n.body) || n.tags.some(match)).slice(0, 6).forEach((n) =>
     add({ key: `n${n.id}`, label: `${n.icon} ${n.title}`, hint: "Nota", Icon: StickyNote, run: go(`/note?id=${n.id}`) }),

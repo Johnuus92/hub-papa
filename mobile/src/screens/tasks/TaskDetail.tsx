@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, CalendarDays, Clock, Flag, Flame, Gauge, MapPin, Plus, Repeat, Tag, Timer, Trash2, Users, X } from "lucide-react";
+import { Bell, CalendarDays, Clock, Flag, Gauge, MapPin, Plus, Repeat, Tag, Timer, Trash2, Users, X } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
-import { PRIORITY, remindFromSelect, remindToSelect, streak, TASK_REMIND, todayIso } from "@/lib/work";
+import { PRIORITY, remindFromSelect, remindToSelect, TASK_REMIND, todayIso } from "@/lib/work";
 import { EFFORTS, effortOf, fmtMin } from "@/lib/effort";
 import { REPEATS } from "@/components/notifications/DeadlineForm";
 import { focusOn } from "@/components/timer/TimerOverlay";
@@ -36,7 +36,6 @@ export default function TaskDetail({ route }: { route: Route }) {
     nav.pop();
     setTimeout(() => update((s) => ({ ...s, work: { ...s.work, tasks: s.work.tasks.filter((t) => t.id !== id) } })), 450);
   };
-  const s = task.habit ? streak(task) : 0;
 
   return (
     <Screen title="Dettagli">
@@ -70,7 +69,6 @@ export default function TaskDetail({ route }: { route: Route }) {
           onChange={(v) => patch({ repeat: v as Task["repeat"], due: task.due ?? todayIso() })}
           options={[{ value: "no", label: "Mai" }, { value: "giornaliera", label: "Ogni giorno" }, ...REPEATS.filter(([v]) => v !== "no").map(([v, l]) => ({ value: v as string, label: l }))]}
         />
-        <ToggleRow icon={Flame} iconBg="#ff9500" title="Abitudine" subtitle={task.habit ? (s ? `${s} giorni di fila` : "Conta i giorni di fila") : "Conta i giorni di fila"} checked={task.habit} onChange={(v) => patch({ habit: v, repeat: v && task.repeat === "no" ? "giornaliera" : task.repeat, due: task.due ?? todayIso() })} />
       </Section>
 
       <Section header="Stato">

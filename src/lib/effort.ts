@@ -31,6 +31,7 @@ const dayOf = (ms: number) => new Date(ms).toLocaleDateString("en-CA");
 
 /** Carico di oggi: attività in programma rimaste e già fatte, in minuti stimati. */
 export function todayLoad(tasks: Task[], today = todayIso()) {
+  tasks = tasks.filter((t) => !t.habit); // le abitudini si contano a parte
   const open = tasks.filter((t) => t.status !== "fatta" && t.due && (t.due === today || (t.habit && t.due <= today)) && !t.history.includes(today));
   const done = tasks.filter((t) => (t.status === "fatta" && t.doneAt && dayOf(t.doneAt) === today) || t.history.includes(today));
   const sum = (l: Task[]) => l.reduce((n, t) => n + effortMin(t), 0);

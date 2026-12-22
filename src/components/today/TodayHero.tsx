@@ -20,6 +20,7 @@ import { openLauncher } from "@/components/launcher/QuickLauncher";
 import { useShipments } from "@/components/parcels/useShipments";
 import { effectiveStatus, mergeShipments } from "@/lib/shipments";
 import type { Task } from "@/lib/types";
+import { activeHabits, scheduled } from "@/lib/habits";
 
 const addDays = (d: Date, n: number) => {
   const x = new Date(d);
@@ -68,10 +69,10 @@ export default function TodayHero() {
   const dayEvents = byDay.get(selected) ?? [];
   const dayTasks = dayEvents.filter((e) => e.kind === "attivita").map((e) => tasksById.get(e.refId!)).filter((t): t is Task => !!t);
   const otherEvents = dayEvents.filter((e) => e.kind !== "attivita");
-  const overdue = state.work.tasks.filter((t) => t.status !== "fatta" && t.due && t.due < today && t.repeat === "no");
-  const undated = state.work.tasks.filter((t) => t.status !== "fatta" && !t.due);
+  const overdue = state.work.tasks.filter((t) => !t.habit && t.status !== "fatta" && t.due && t.due < today && t.repeat === "no");
+  const undated = state.work.tasks.filter((t) => !t.habit && t.status !== "fatta" && !t.due);
 
-  const habits = dayTasks.filter((t) => t.habit);
+  const habits = activeHabits(state).filter((h) => h.due && scheduled(h, selected));
   const important = dayTasks.filter((t) => t.priority >= 2 && t.status !== "fatta").length + otherEvents.filter((e) => e.important && !e.done).length;
   const appointments = otherEvents.filter((e) => e.kind !== "nota");
   const isToday = selected === today;
