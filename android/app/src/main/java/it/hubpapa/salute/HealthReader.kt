@@ -15,6 +15,7 @@ import androidx.health.connect.client.records.FloorsClimbedRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.HydrationRecord
+import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RespiratoryRateRecord
@@ -49,6 +50,7 @@ object HealthReader {
         HeartRateVariabilityRmssdRecord::class, BloodPressureRecord::class, BloodGlucoseRecord::class,
         OxygenSaturationRecord::class, RespiratoryRateRecord::class, SleepSessionRecord::class, WeightRecord::class,
         BodyFatRecord::class, BodyTemperatureRecord::class, HydrationRecord::class, Vo2MaxRecord::class,
+        NutritionRecord::class,
     )
 
     const val BACKGROUND = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
@@ -94,6 +96,11 @@ object HealthReader {
             Agg(RestingHeartRateRecord::class, RestingHeartRateRecord.BPM_MIN, "resting_hr") { (it as Long).toDouble() },
             Agg(WeightRecord::class, WeightRecord.WEIGHT_AVG, "weight") { (it as androidx.health.connect.client.units.Mass).inKilograms },
             Agg(HydrationRecord::class, HydrationRecord.VOLUME_TOTAL, "water") { (it as androidx.health.connect.client.units.Volume).inLiters },
+            // pasti registrati da app come Yazio o Cronometer
+            Agg(NutritionRecord::class, NutritionRecord.ENERGY_TOTAL, "food_kcal") { (it as androidx.health.connect.client.units.Energy).inKilocalories },
+            Agg(NutritionRecord::class, NutritionRecord.PROTEIN_TOTAL, "protein") { (it as androidx.health.connect.client.units.Mass).inGrams },
+            Agg(NutritionRecord::class, NutritionRecord.TOTAL_CARBOHYDRATE_TOTAL, "carbs") { (it as androidx.health.connect.client.units.Mass).inGrams },
+            Agg(NutritionRecord::class, NutritionRecord.TOTAL_FAT_TOTAL, "fat") { (it as androidx.health.connect.client.units.Mass).inGrams },
         ).filter { perm(it.type) in granted }
         types += aggs.map { it.type }.distinct().size
         if (aggs.isNotEmpty()) {
