@@ -15,6 +15,7 @@ export interface TimerState {
     taskId?: string | null; // attività su cui ci si sta concentrando
     taskTitle?: string;
     cut?: number | null; // fase saltata prima della fine: minuti davvero fatti
+    release?: boolean; // a fine fase si scollega l'attività (segnata fatta durante il pomodoro)
   };
   stop: { startAt: number | null; acc: number; laps: number[] };
 }

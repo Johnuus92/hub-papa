@@ -70,6 +70,16 @@ export function TimerEngine() {
   const s = useTimerState();
   const { update } = useHub();
   const now = useNow(!!(s.timer.endAt || s.pomo.endAt), 500);
+  // «Concentrati ora» su un'attività ancora da fare: passa in corso
+  const focusId = s.pomo.taskId;
+  useEffect(() => {
+    if (!focusId) return;
+    update((st) =>
+      st.work.tasks.some((t) => t.id === focusId && t.status === "da-fare")
+        ? { ...st, work: { ...st.work, tasks: st.work.tasks.map((t) => (t.id === focusId ? { ...t, status: "in-corso" as const } : t)) } }
+        : st,
+    );
+  }, [focusId, update]);
   useEffect(() => {
     if (s.timer.endAt && s.timer.endAt <= now) {
       setTimer((x) => ({ ...x, timer: { ...x.timer, endAt: null, left: 0, ringing: true } }));
@@ -93,7 +103,10 @@ export function TimerEngine() {
       const next: PomoPhase = finishedWork ? (p.round % p.every === 0 ? "pausa-lunga" : "pausa") : "lavoro";
       const round = finishedWork ? p.round : p.round + 1;
       const len = phaseMinutes(p, next) * MIN;
-      setTimer((x) => ({ ...x, pomo: { ...x.pomo, phase: next, round, done: doneToday, day: todayKey(), left: len, cut: null, endAt: p.auto ? Date.now() + len : null } }));
+      setTimer((x) => ({
+        ...x,
+        pomo: { ...x.pomo, phase: next, round, done: doneToday, day: todayKey(), left: len, cut: null, endAt: p.auto ? Date.now() + len : null, ...(p.release ? { taskId: null, taskTitle: "", release: false } : {}) },
+      }));
       beep(finishedWork ? 3 : 2);
       notify(finishedWork ? "🍅 Pomodoro completato" : "Pausa finita", finishedWork ? `Ora ${PHASE_LABEL[next].toLowerCase()} di ${phaseMinutes(p, next)} minuti` : "Si riparte con la concentrazione");
     }
@@ -408,7 +421,12 @@ function FocusTask({ id, title }: { id: string; title: string }) {
   const unlink = () => setTimer((x) => ({ ...x, pomo: { ...x.pomo, taskId: null, taskTitle: "" } }));
   const done = () => {
     update((st) => ({ ...st, work: { ...st.work, tasks: st.work.tasks.map((t) => (t.id === id ? completeTask(t) : t)) } }));
-    unlink();
+    // chiusa durante la concentrazione: il pomodoro conta come concluso (minuti fatti sull'attività e nell'andamento)
+    const p = getTimer().pomo;
+    const total = phaseMinutes(p, "lavoro") * MIN;
+    const left = p.endAt ? p.endAt - Date.now() : p.left;
+    if (p.phase === "lavoro" && left > 0 && left < total) setTimer((x) => ({ ...x, pomo: { ...x.pomo, endAt: Date.now(), cut: (total - left) / MIN, release: true } }));
+    else unlink();
   };
   return (
     <div className="flex items-center gap-2 rounded-2xl bg-white/5 px-3 py-2 text-[0.9em]">
