@@ -202,6 +202,10 @@ const APPLE_TYPES: Record<string, string> = {
   "ore in piedi": "stand_h", "stand hours": "stand_h", "tempo in piedi": "stand_min", "stand time": "stand_min",
   "frequenza cardiaca a riposo": "resting_hr", "resting heart rate": "resting_hr",
   "frequenza cardiaca": "hr", "heart rate": "hr",
+  // statistiche del giorno calcolate dal Comando («Calculate Statistics»): evitano di mandare ogni singola misura
+  "heart rate average": "hr_avg", "frequenza cardiaca media": "hr_avg", "battito medio": "hr_avg",
+  "heart rate minimum": "hr_min", "frequenza cardiaca minima": "hr_min", "battito minimo": "hr_min",
+  "heart rate maximum": "hr_max", "frequenza cardiaca massima": "hr_max", "battito massimo": "hr_max",
   "frequenza cardiaca media camminando": "walking_hr", "media frequenza cardiaca camminando": "walking_hr", "walking heart rate average": "walking_hr", "walking average heart rate": "walking_hr",
   "variabilita della frequenza cardiaca": "hrv", "heart rate variability": "hrv", hrv: "hrv",
   "pressione sistolica": "bp_sys", "pressione sanguigna sistolica": "bp_sys", "blood pressure systolic": "bp_sys", "systolic": "bp_sys", "sistolica": "bp_sys", "systolic blood pressure": "bp_sys",
@@ -368,7 +372,7 @@ export function parseAppleLines(text: string, tz = "Europe/Rome"): { rows: Inges
 
 /** Valori plausibili (unità base): fuori da qui è quasi sempre un «Raggruppa per» che somma invece di fare la media. */
 const LIMITS: Record<string, [number, number]> = {
-  hr: [20, 250], resting_hr: [25, 150], walking_hr: [30, 220], hrv: [1, 300], spo2: [50, 100], resp_rate: [4, 60],
+  hr: [20, 250], hr_avg: [25, 220], hr_min: [20, 200], hr_max: [30, 250], resting_hr: [25, 150], walking_hr: [30, 220], hrv: [1, 300], spo2: [50, 100], resp_rate: [4, 60],
   vo2max: [5, 100], body_temp: [30, 45], skin_temp: [25, 45], weight: [2, 400], bmi: [8, 80], body_fat: [1, 80],
   bp_sys: [50, 260], bp_dia: [25, 180], active_kcal: [0, 15000], rest_kcal: [0, 10000], exercise_min: [0, 1440],
 };
@@ -398,7 +402,6 @@ export const APPLE_SHORTCUT_TYPES = [
   { it: "Energia a riposo", group: "Giorno" },
   { it: "Minuti di esercizio", group: "Giorno" },
   { it: "Piani saliti", group: "Giorno" },
-  { it: "Frequenza cardiaca", group: "—" },
   { it: "Frequenza cardiaca a riposo", group: "—" },
   { it: "Variabilità della frequenza cardiaca", group: "—" },
   { it: "Frequenza cardiaca media camminando", group: "—" },
