@@ -4,7 +4,7 @@
  */
 
 export type HealthSource = "apple" | "android" | "whoop" | "garmin" | "manuale";
-export type HealthGroup = "attivita" | "cuore" | "sonno" | "recupero" | "corpo" | "respiro" | "altro";
+export type HealthGroup = "attivita" | "cuore" | "sonno" | "recupero" | "corpo" | "respiro" | "cibo" | "altro";
 
 export interface MetricDef {
   id: string;
@@ -28,6 +28,7 @@ export const GROUPS: { id: HealthGroup; label: string; emoji: string }[] = [
   { id: "recupero", label: "Recupero e stress", emoji: "🔋" },
   { id: "corpo", label: "Corpo", emoji: "⚖️" },
   { id: "respiro", label: "Respiro e ossigeno", emoji: "🫁" },
+  { id: "cibo", label: "Alimentazione", emoji: "🍽️" },
   { id: "altro", label: "Altro", emoji: "➕" },
 ];
 
@@ -75,12 +76,19 @@ export const METRICS: MetricDef[] = [
 
   { id: "spo2", label: "Ossigeno nel sangue", group: "respiro", unit: "%", agg: "avg", digits: 0, better: "up" },
   { id: "resp_rate", label: "Respiri al minuto", group: "respiro", unit: "", agg: "avg", digits: 1 },
+
+  // scritte in Apple Salute / Health Connect dalle app dei pasti (Yazio, Cronometer, …)
+  { id: "food_kcal", label: "Calorie mangiate", group: "cibo", unit: "kcal", agg: "sum", digits: 0, hint: "Dall'app con cui registri i pasti (per esempio Yazio)." },
+  { id: "kcal_balance", label: "Bilancio calorie", group: "cibo", unit: "kcal", agg: "last", digits: 0, hint: "Calorie mangiate meno calorie bruciate in tutta la giornata: sotto zero vuol dire che ne hai bruciate più di quante ne hai mangiate." },
+  { id: "protein", label: "Proteine", group: "cibo", unit: "g", agg: "sum", digits: 0 },
+  { id: "carbs", label: "Carboidrati", group: "cibo", unit: "g", agg: "sum", digits: 0 },
+  { id: "fat", label: "Grassi", group: "cibo", unit: "g", agg: "sum", digits: 0 },
 ];
 
 export const METRIC = Object.fromEntries(METRICS.map((m) => [m.id, m])) as Record<string, MetricDef>;
 
 /** Le misure in primo piano nella pagina (se ci sono dati). */
-export const HEADLINE = ["steps", "sleep", "resting_hr", "hrv", "recovery", "body_battery", "active_kcal", "weight", "spo2", "strain"];
+export const HEADLINE = ["steps", "sleep", "resting_hr", "hrv", "recovery", "body_battery", "active_kcal", "food_kcal", "weight", "spo2", "strain"];
 
 export const SOURCES: Record<HealthSource, { label: string; color: string; short: string }> = {
   apple: { label: "Apple Salute", color: "#ff2d55", short: "Apple" },
@@ -98,6 +106,7 @@ const PREFER: Record<HealthGroup, HealthSource[]> = {
   recupero: ["whoop", "garmin", "apple", "android", "manuale"],
   corpo: ["manuale", "garmin", "apple", "android", "whoop"],
   respiro: ["whoop", "garmin", "apple", "android", "manuale"],
+  cibo: ["apple", "android", "manuale", "garmin", "whoop"],
   altro: ["manuale", "garmin", "whoop", "apple", "android"],
 };
 
@@ -153,6 +162,17 @@ export function bestByDay(rows: HealthRow[], prefs: Record<string, HealthSource>
     const cur = days.get(day);
     if (!cur || order.indexOf(source) < order.indexOf(cur.source)) days.set(day, { value: v, source });
   }
+  // bilancio del giorno: mangiate − bruciate (calorie totali, oppure attive + a riposo non disponibili → si salta)
+  const food = out.get("food_kcal");
+  const burned = out.get("total_kcal");
+  if (food && burned) {
+    const bal = new Map<string, { value: number; source: HealthSource }>();
+    for (const [day, f] of food) {
+      const b = burned.get(day);
+      if (b) bal.set(day, { value: f.value - b.value, source: f.source });
+    }
+    if (bal.size) out.set("kcal_balance", bal);
+  }
   return out;
 }
 
@@ -202,6 +222,10 @@ const APPLE_TYPES: Record<string, string> = {
   "ore in piedi": "stand_h", "stand hours": "stand_h", "tempo in piedi": "stand_min", "stand time": "stand_min",
   "frequenza cardiaca a riposo": "resting_hr", "resting heart rate": "resting_hr",
   "frequenza cardiaca": "hr", "heart rate": "hr",
+  // statistiche del giorno calcolate dal Comando («Calculate Statistics»): evitano di mandare ogni singola misura
+  "heart rate average": "hr_avg", "frequenza cardiaca media": "hr_avg", "battito medio": "hr_avg",
+  "heart rate minimum": "hr_min", "frequenza cardiaca minima": "hr_min", "battito minimo": "hr_min",
+  "heart rate maximum": "hr_max", "frequenza cardiaca massima": "hr_max", "battito massimo": "hr_max",
   "frequenza cardiaca media camminando": "walking_hr", "media frequenza cardiaca camminando": "walking_hr", "walking heart rate average": "walking_hr", "walking average heart rate": "walking_hr",
   "variabilita della frequenza cardiaca": "hrv", "heart rate variability": "hrv", hrv: "hrv",
   "pressione sistolica": "bp_sys", "pressione sanguigna sistolica": "bp_sys", "blood pressure systolic": "bp_sys", "systolic": "bp_sys", "sistolica": "bp_sys", "systolic blood pressure": "bp_sys",
@@ -218,6 +242,10 @@ const APPLE_TYPES: Record<string, string> = {
   acqua: "water", water: "water", "dietary water": "water",
   "saturazione dell'ossigeno": "spo2", "ossigeno nel sangue": "spo2", "livello di ossigeno nel sangue": "spo2", "oxygen saturation": "spo2", "blood oxygen": "spo2", "blood oxygen saturation": "spo2",
   "frequenza respiratoria": "resp_rate", "respiratory rate": "resp_rate",
+  "energia alimentare": "food_kcal", "energia assunta": "food_kcal", "calorie assunte": "food_kcal", "calorie alimentari": "food_kcal", "dietary energy": "food_kcal", "dietary energy consumed": "food_kcal", "dietary calories": "food_kcal",
+  proteine: "protein", protein: "protein", "dietary protein": "protein",
+  carboidrati: "carbs", "carboidrati totali": "carbs", carbohydrates: "carbs", "dietary carbohydrates": "carbs",
+  grassi: "fat", "grassi totali": "fat", "total fat": "fat", "dietary fat total": "fat", "fat total": "fat",
   "minuti di consapevolezza": "mindful_min", "mindful minutes": "mindful_min", "sessioni di consapevolezza": "mindful_min", "mindful session": "mindful_min",
 };
 
@@ -244,7 +272,8 @@ function toBase(metric: string, v: number, unit: string): number {
   const u = norm(unit);
   if (metric === "distance") return u === "km" ? v * 1000 : u === "mi" ? v * 1609.344 : u === "ft" ? v * 0.3048 : v;
   if (metric === "weight" || metric === "lean_mass") return u === "lb" ? v * 0.45359237 : u === "g" ? v / 1000 : v;
-  if (metric === "active_kcal" || metric === "rest_kcal") return u === "kj" ? v / 4.184 : u === "cal" ? v : v;
+  if (metric === "protein" || metric === "carbs" || metric === "fat") return u === "mg" ? v / 1000 : u === "oz" ? v * 28.3495 : v;
+  if (metric === "active_kcal" || metric === "rest_kcal" || metric === "food_kcal") return u === "kj" ? v / 4.184 : u === "cal" ? v : v;
   if (metric === "body_temp" || metric === "skin_temp") return u.includes("f") ? ((v - 32) * 5) / 9 : v;
   if (metric === "glucose") return u.includes("mmol") ? v * 18.016 : v;
   if (metric === "water") return u === "ml" ? v / 1000 : u === "cl" ? v / 100 : u.includes("oz") ? v * 0.0295735 : v;
@@ -368,9 +397,9 @@ export function parseAppleLines(text: string, tz = "Europe/Rome"): { rows: Inges
 
 /** Valori plausibili (unità base): fuori da qui è quasi sempre un «Raggruppa per» che somma invece di fare la media. */
 const LIMITS: Record<string, [number, number]> = {
-  hr: [20, 250], resting_hr: [25, 150], walking_hr: [30, 220], hrv: [1, 300], spo2: [50, 100], resp_rate: [4, 60],
+  hr: [20, 250], hr_avg: [25, 220], hr_min: [20, 200], hr_max: [30, 250], resting_hr: [25, 150], walking_hr: [30, 220], hrv: [1, 300], spo2: [50, 100], resp_rate: [4, 60],
   vo2max: [5, 100], body_temp: [30, 45], skin_temp: [25, 45], weight: [2, 400], bmi: [8, 80], body_fat: [1, 80],
-  bp_sys: [50, 260], bp_dia: [25, 180], active_kcal: [0, 15000], rest_kcal: [0, 10000], exercise_min: [0, 1440],
+  bp_sys: [50, 260], bp_dia: [25, 180], active_kcal: [0, 15000], rest_kcal: [0, 10000], food_kcal: [0, 20000], protein: [0, 1000], carbs: [0, 2000], fat: [0, 1000], exercise_min: [0, 1440],
 };
 
 /**
@@ -398,7 +427,6 @@ export const APPLE_SHORTCUT_TYPES = [
   { it: "Energia a riposo", group: "Giorno" },
   { it: "Minuti di esercizio", group: "Giorno" },
   { it: "Piani saliti", group: "Giorno" },
-  { it: "Frequenza cardiaca", group: "—" },
   { it: "Frequenza cardiaca a riposo", group: "—" },
   { it: "Variabilità della frequenza cardiaca", group: "—" },
   { it: "Frequenza cardiaca media camminando", group: "—" },
@@ -414,4 +442,8 @@ export const APPLE_SHORTCUT_TYPES = [
   { it: "Percentuale di grasso corporeo", group: "—" },
   { it: "Acqua", group: "Giorno" },
   { it: "Minuti di consapevolezza", group: "Giorno" },
+  { it: "Energia alimentare", group: "Giorno" },
+  { it: "Proteine", group: "Giorno" },
+  { it: "Carboidrati", group: "Giorno" },
+  { it: "Grassi totali", group: "Giorno" },
 ];
