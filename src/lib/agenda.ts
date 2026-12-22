@@ -176,7 +176,7 @@ export function agenda(state: HubState, from: Date, to: Date): AgendaItem[] {
 
   // attività con una data (le ripetute: tutte le occorrenze future)
   for (const t of state.work?.tasks ?? []) {
-    if (!t.due) continue;
+    if (!t.due || t.archived) continue;
     const dates: string[] = [];
     if (t.repeat === "no") dates.push(t.due);
     else {

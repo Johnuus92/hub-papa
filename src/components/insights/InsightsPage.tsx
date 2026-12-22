@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { CheckCheck, Flame, Timer, Zap } from "lucide-react";
 import { useHub } from "@/lib/store";
+import Link from "next/link";
+import { activeHabits, doneOn, scheduled, shift } from "@/lib/habits";
 import { activity, addDays, fmtH, isoDay, monday, streakDays, verdict, weekTotals } from "@/lib/insights";
 
 const WD = ["L", "M", "M", "G", "V", "S", "D"];
@@ -133,6 +135,8 @@ export default function InsightsPage() {
           Di più
         </div>
       </section>
+
+      <HabitsWeek start={isoDay(start)} today={isoDay(now)} />
     </div>
   );
 }
@@ -144,5 +148,44 @@ function Stat({ Icon, label, value, sub }: { Icon: typeof Timer; label: string; 
       <span className="text-[1.9em] font-semibold leading-tight tabular-nums">{value}</span>
       <span className="text-[0.82em] text-muted">{sub}</span>
     </div>
+  );
+}
+
+/** Abitudini nella settimana in corso: una riga per abitudine, un quadratino per giorno. */
+function HabitsWeek({ start, today }: { start: string; today: string }) {
+  const { state } = useHub();
+  const habits = activeHabits(state);
+  if (!habits.length) return null;
+  const days = Array.from({ length: 7 }, (_, i) => shift(start, i));
+  return (
+    <section className="card flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">Abitudini della settimana</h2>
+        <Link href="/abitudini" className="text-[0.9em] text-muted hover:text-foreground">Apri Abitudini</Link>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {habits.map((h) => {
+          const planned = days.filter((d) => d <= today && scheduled(h, d));
+          const n = planned.filter((d) => doneOn(h, d)).length;
+          return (
+            <li key={h.id} className="grid grid-cols-[minmax(0,1fr)_auto_3.5rem] items-center gap-3">
+              <span className="truncate">{h.title}</span>
+              <span className="flex gap-1">
+                {days.map((d, i) => (
+                  <span
+                    key={d}
+                    title={`${WD[i]} ${d.slice(8)}: ${doneOn(h, d) ? "fatta" : d > today ? "deve ancora venire" : scheduled(h, d) ? "non fatta" : "giorno libero"}`}
+                    className={`h-4 w-4 rounded-[4px] ${doneOn(h, d) ? "bg-primary" : d > today ? "bg-hover opacity-40" : scheduled(h, d) ? "bg-hover" : "border border-dashed border-line"}`}
+                  />
+                ))}
+              </span>
+              <span className="text-right text-[0.9em] tabular-nums text-muted">
+                {n}/{planned.length}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

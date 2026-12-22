@@ -69,8 +69,7 @@ export function writeDay(x: SummaryInput): string {
     const when = lastShift?.end ? (Number(lastShift.end.slice(0, 2)) >= 17 ? "Dopo il lavoro" : "Nel pomeriggio") : "Durante la giornata";
     out.push(`${when} potrai dedicarti a ${list(free.slice(0, 3).map((k) => q(k.title)))}${free.length > 3 ? ` e ad altre ${free.length - 3} cose` : ""}.`);
   }
-  const habits = x.tasks.filter((k) => k.habit && !k.history.includes(k.due ?? ""));
-  if (habits.length) out.push(`Non dimenticare ${habits.length === 1 ? "l'abitudine" : "le abitudini"} ${list(habits.map((h) => q(h.title)))}.`);
+  // le abitudini (da fare, serie, settimana) arrivano dalle frasi su misura (personal.ts)
 
   // 5. pacchi
   if (x.spedizioni.length === 1) {

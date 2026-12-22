@@ -36,6 +36,7 @@ export const TOURS: Tour[] = [
   { id: "benvenuto", label: "Benvenuto" },
   { id: "oggi", label: "Oggi", path: "/" },
   { id: "attivita", label: "Attività", path: "/attivita", nav: "/attivita" },
+  { id: "abitudini", label: "Abitudini", path: "/abitudini", nav: "/abitudini" },
   { id: "calendario", label: "Calendario", path: "/calendario", nav: "/calendario" },
   { id: "note", label: "Note", path: "/note", nav: "/note" },
   { id: "andamento", label: "Andamento", path: "/andamento", nav: "/andamento" },
@@ -83,6 +84,8 @@ export const TIPS: Tip[] = [
   t("oggi", "riquadri", dt("personalizza"), "I tuoi riquadri", "Più in basso ci sono i riquadri: mercati, meteo, squadre, radio… Con «Personalizza» scegli quali vedere e in che ordine."),
 
   // ——— Attività ———
+  t("abitudini", "nuova", dt("abitudini-nuova"), "Le tue abitudini", "Novità: scrivi un'abitudine (o tocca un'idea pronta) e scegli i giorni; senza giorni vale tutti i giorni. Poi spuntala ogni giorno nel cerchio: l'hub conta i giorni di fila e ne parla nel riassunto di Oggi.", "2026-12-22"),
+  t("abitudini", "griglia", '[aria-label="Le tue abitudini"]', "La settimana a colpo d'occhio", "I quadratini sono gli ultimi 7 giorni: se ti sei dimenticato di spuntare ieri, tocca il quadratino. Clicca il nome per vedere le ultime 12 settimane, cambiare giorni o metterla da parte.", "2026-12-22"),
   t("attivita", "nuova", '[aria-label="Nuova attività"]', "Scrivi come parli", "Prova «pagare il bollo venerdì» o «chiamare il medico domani alle 9»: data e ora le capisco da solo. Più cose insieme? Separale con una virgola."),
   t("attivita", "vista", dt("vista-attivita"), "Lista o colonne", "Puoi vedere le attività in un elenco oppure in colonne: da fare, in corso, fatte."),
   t("attivita", "pomodoro", 'button[aria-label^="Pomodoro su:"]', "Concentrati su un'attività", "Passando col mouse su un'attività compare il timer: avvia un pomodoro e il tempo resta segnato su quell'attività."),

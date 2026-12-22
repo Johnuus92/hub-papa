@@ -14,6 +14,7 @@ export const SECTION_COLOR: Record<string, string> = {
   "/": "#ff9500",
   "/calendario": "#ff3b30",
   "/attivita": "#007aff",
+  "/abitudini": "#ff9500",
   "/andamento": "#5856d6",
   "/salute": "#ff2d55",
   "/note": "#ffcc00",

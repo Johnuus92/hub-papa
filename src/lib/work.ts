@@ -49,7 +49,9 @@ export function nextDue(t: Task, from: string): string | null {
   const day = start.getDate();
   switch (t.repeat) {
     case "giornaliera":
-      d.setDate(d.getDate() + 1);
+      // abitudine solo in certi giorni: si salta ai giorni scelti
+      do d.setDate(d.getDate() + 1);
+      while (t.days?.length && !t.days.includes(d.getDay()));
       return iso(d);
     case "settimanale":
       d.setDate(d.getDate() + 7);
@@ -80,13 +82,19 @@ export function reopenTask(t: Task): Task {
 export function streak(t: Task, today = todayIso()): number {
   const set = new Set(t.history);
   const d = parse(today);
-  if (!set.has(today)) d.setDate(d.getDate() - 1);
-  let n = 0;
   const step = t.repeat === "settimanale" ? 7 : 1;
-  while (set.has(iso(d)) || (step === 7 && [...set].some((h) => Math.abs(parse(h).getTime() - d.getTime()) < 3.5 * 86400000))) {
+  // abitudine solo in certi giorni: i giorni liberi non interrompono la serie
+  const off = (x: Date) => step === 1 && !!t.days?.length && !t.days.includes(x.getDay());
+  if (!set.has(today)) d.setDate(d.getDate() - step);
+  let n = 0;
+  for (let guard = 0; guard < 2000; guard++) {
+    if (off(d) && !set.has(iso(d))) {
+      d.setDate(d.getDate() - 1);
+      continue;
+    }
+    if (!(set.has(iso(d)) || (step === 7 && [...set].some((h) => Math.abs(parse(h).getTime() - d.getTime()) < 3.5 * 86400000)))) break;
     n++;
     d.setDate(d.getDate() - step);
-    if (n > 1000) break;
   }
   return n;
 }

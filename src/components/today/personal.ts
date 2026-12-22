@@ -1,6 +1,8 @@
 import type { HubState } from "@/lib/types";
 import { usageOf } from "@/lib/usage";
 import { formatEur } from "@/lib/budget";
+import { activeHabits, dayProgress, doneOn, scheduled, shift } from "@/lib/habits";
+import { streak } from "@/lib/work";
 
 /** Frase «su misura»: compare solo se la persona usa davvero quella parte dell'hub. */
 export interface PersonalNote {
@@ -51,5 +53,51 @@ export function personalNotes(state: HubState, day: string, isToday: boolean, no
   if (usageOf(state, "giochi") >= 2 && !Object.keys(state.games.results).some((k) => k.endsWith(`:${day}`)))
     out.push({ tema: "giochi", testo: "Non hai ancora fatto i giochi del giorno." });
 
+  habitNotes(state, day, d, out);
   return out;
+}
+
+const q = (s: string) => `«${s}»`;
+const list = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} e ${xs[xs.length - 1]}`);
+
+/** Abitudini: quelle che restano oggi, la serie da non interrompere, il lunedì com'è andata la settimana. */
+function habitNotes(state: HubState, day: string, d: Date, out: PersonalNote[]) {
+  const habits = activeHabits(state);
+  if (!habits.length) return;
+  const { due, done } = dayProgress(habits, day);
+  const left = due.filter((h) => !doneOn(h, day));
+  if (due.length && !left.length) out.push({ tema: "abitudini", testo: due.length === 1 ? `Hai già fatto l'abitudine di oggi, ${q(due[0].title)}.` : `Hai già fatto tutte le ${due.length} abitudini di oggi: bel lavoro.` });
+  else if (left.length) {
+    // accanto al nome, la serie da non interrompere (da 3 giorni in su)
+    const name = (h: (typeof left)[number]) => {
+      const n = streak(h, day);
+      return n >= 3 ? `${q(h.title)} (sei a ${n} giorni di fila)` : q(h.title);
+    };
+    const names = `${list(left.slice(0, 4).map(name))}${left.length > 4 ? ` e altre ${left.length - 4}` : ""}`;
+    out.push({
+      tema: "abitudini",
+      testo: done.length
+        ? `Hai già fatto ${done.length === 1 ? "un'abitudine" : `${done.length} abitudini`}; ${left.length === 1 ? "resta" : "restano"} ${names}.`
+        : `Oggi ${left.length === 1 ? "c'è da fare l'abitudine" : "ci sono da fare le abitudini"} ${names}.`,
+    });
+  }
+  // il lunedì: com'è andata la settimana appena finita
+  if (d.getDay() === 1) {
+    const week = Array.from({ length: 7 }, (_, i) => shift(day, i - 7));
+    const stats = habits
+      .map((h) => {
+        const planned = week.filter((w) => scheduled(h, w));
+        return { h, planned: planned.length, done: planned.filter((w) => doneOn(h, w)).length };
+      })
+      .filter((x) => x.planned);
+    const planned = stats.reduce((n, x) => n + x.planned, 0);
+    const doneW = stats.reduce((n, x) => n + x.done, 0);
+    if (planned) {
+      const best = [...stats].sort((a, b) => b.done / b.planned - a.done / a.planned)[0];
+      out.push({
+        tema: "abitudini",
+        testo: `La settimana scorsa hai rispettato le abitudini ${Math.round((doneW / planned) * 100)} volte su 100${best && best.done ? `; la più costante è stata ${q(best.h.title)} (${best.done} su ${best.planned})` : ""}.`,
+      });
+    }
+  }
 }

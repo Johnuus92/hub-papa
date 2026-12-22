@@ -19,7 +19,7 @@ import { useNav } from "@m/nav/Navigator";
 import { openExternal } from "@m/system/device";
 
 const PAGES: [string, string][] = [
-  ["/", "Oggi"], ["/calendario", "Calendario"], ["/attivita", "Attività"], ["/andamento", "Andamento: com'è andata la settimana"], ["/note", "Note"], ["/notifiche", "Notifiche"],
+  ["/", "Oggi"], ["/calendario", "Calendario"], ["/attivita", "Attività"], ["/abitudini", "Abitudini da spuntare ogni giorno"], ["/andamento", "Andamento: com'è andata la settimana"], ["/note", "Note"], ["/notifiche", "Notifiche"],
   ["/borsa", "Borsa e analisi tecnica"], ["/portafogli", "Portafogli"], ["/budget", "Budget familiare"], ["/notizie", "Notizie"],
   ["/video", "Video"], ["/ascolta", "Podcast, audiolibri e Spotify"], ["/radio", "Radio"], ["/posta", "Posta"], ["/spesa", "Lista della spesa"], ["/spedizioni", "Spedizioni"], ["/salute", "Salute: passi, sonno, cuore"], ["/sport", "Sport: partite e dove vederle"], ["/giochi", "Giochi del giorno"], ["/giochi/scacchi", "Scacchi"], ["/chat", "Chat e WhatsApp"], ["/impostazioni", "Impostazioni"],
   ["/impostazioni/sezione?s=scadenze", "Impostazioni › Scadenze automatiche"], ["/impostazioni/sezione?s=riquadri", "Impostazioni › Pagina Oggi"], ["/impostazioni/sezione?s=schede", "Impostazioni › Barra in basso"],

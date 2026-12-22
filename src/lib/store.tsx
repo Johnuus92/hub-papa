@@ -63,8 +63,8 @@ function normalize(saved: Partial<HubState> | null): HubState {
   const layout = (base.layout ?? []).filter((s) => known.has(s.id)).map((s) => (s.id === "mercati" && hadClock ? { ...s, visible: true } : s));
   for (const id of Object.keys(MODULES)) {
     if (!layout.some((s) => s.id === id)) {
-      // «Le mie squadre» è nuovo e richiesto per la home: compare già acceso
-      layout.push({ id, visible: id === "squadre", size: MODULES[id].defaultSize });
+      // «Le mie squadre» e «Abitudini» sono nuovi e utili in home: compaiono già accesi (vuoti = solo un invito)
+      layout.push({ id, visible: id === "squadre" || id === "abitudini", size: MODULES[id].defaultSize });
     }
   }
   // pacchi segnati «Ritirato» dalle Notifiche prima del 21 dic: risultano consegnati anche in Spedizioni

@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Bell, BriefcaseBusiness, ChartLine, CloudSun, Dices, ListChecks, Mail, Newspaper, NotebookPen, SquarePlay, Star, Trophy, Wallet, type LucideIcon } from "lucide-react";
+import { Bell, BriefcaseBusiness, ChartLine, CloudSun, Dices, Flame, ListChecks, Mail, Newspaper, NotebookPen, SquarePlay, Star, Trophy, Wallet, type LucideIcon } from "lucide-react";
 import type { HubState, ModuleSize } from "@/lib/types";
 import LinkRapidi from "./LinkRapidi";
 import Promemoria from "./Promemoria";
@@ -14,6 +14,7 @@ import Scadenze from "./Scadenze";
 import Posta from "./Posta";
 import Giochi from "./Giochi";
 import Squadre from "./Squadre";
+import Abitudini from "./Abitudini";
 
 export interface ModuleDef {
   title: string;
@@ -46,6 +47,14 @@ export const MODULES: Record<string, ModuleDef> = {
     defaultSize: "grande",
     Component: Meteo,
     isEmpty: (s) => !s.settings.weatherCity,
+  },
+  abitudini: {
+    title: "Abitudini",
+    description: "Le abitudini di oggi da spuntare, con i giorni di fila",
+    icon: Flame,
+    defaultSize: "piccolo",
+    Component: Abitudini,
+    isEmpty: (s) => !s.work.tasks.some((t) => t.habit && !t.archived),
   },
   mercati: {
     title: "Mercati",

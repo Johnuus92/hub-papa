@@ -16,6 +16,7 @@ const SCREENS: Record<string, S> = {
   "/calendario/evento": lazy(() => import("./calendar/EventDetail")),
   "/attivita": lazy(() => import("./tasks/Tasks")),
   "/attivita/dettaglio": lazy(() => import("./tasks/TaskDetail")),
+  "/abitudini": lazy(() => import("./habits/Habits")),
   "/andamento": lazy(() => import("./insights/Insights")),
   "/salute": lazy(() => import("./health/Health")),
   "/note": lazy(() => import("./notes/Notes")),

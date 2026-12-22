@@ -39,6 +39,8 @@ export interface Task {
   time: string; // HH:MM o ""
   repeat: Repeat | "giornaliera";
   habit: boolean; // abitudine: si conta la serie di giorni
+  days?: number[]; // abitudine solo in certi giorni della settimana (0 = domenica … 6 = sabato); assente = ogni giorno
+  archived?: boolean; // abitudine messa da parte: resta la storia, non compare più fra quelle da fare
   history: string[]; // date (YYYY-MM-DD) in cui un'attività ripetuta è stata fatta
   tags: string[];
   subtasks: Subtask[];
