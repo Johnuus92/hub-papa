@@ -303,13 +303,17 @@ export async function GET(req: Request) {
       // e si tengono le partite che, in ora italiana, cadono proprio nel giorno scelto.
       const day = date.length === 8;
       const prev = day ? ymdShift(date, -1) : "";
-      const d = await get<{ leagues?: { logos?: { href?: string; rel?: string[] }[] }[]; events?: (EspnEvent & { status?: EspnStatus; competitions?: { status?: EspnStatus; competitors?: EspnCompetitor[] }[] })[] }>(
-        `${ESPN}/${l.sport}/${league}/scoreboard?dates=${day ? `${prev}-${date}` : date}&limit=1000`,
-        // il tabellone di un giorno si rilegge sempre fresco (con una memoria i risultati restavano indietro)
-        day ? 0 : 600,
-      );
+      type Board = { leagues?: { logos?: { href?: string; rel?: string[] }[] }[]; events?: (EspnEvent & { status?: EspnStatus; competitions?: { status?: EspnStatus; competitors?: EspnCompetitor[] }[] })[] };
+      // il tabellone di un giorno si rilegge sempre fresco (con una memoria i risultati restavano indietro);
+      // i due giorni si chiedono separati (l'intervallo «dates=A-B» di ESPN per l'NBA torna vuoto)
+      const boards = day
+        ? await Promise.all([prev, date].map((x) => get<Board>(`${ESPN}/${l.sport}/${league}/scoreboard?dates=${x}`, 0)))
+        : [await get<Board>(`${ESPN}/${l.sport}/${league}/scoreboard?dates=${date}&limit=1000`, 600)];
+      const d = boards.find((b) => b?.leagues?.length) ?? boards[0];
+      const seen = new Set<string>();
+      const events = boards.flatMap((b) => b?.events ?? []).filter((e) => !seen.has(e.id) && !!seen.add(e.id));
       const want = day ? `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}` : "";
-      const list = (d?.events ?? [])
+      const list = events
         .filter((e) => !day || romeDay(e.date) === want)
         .map((e) => toLive(e.id, e.date, league, e.competitions?.[0]?.status ?? e.status, e.competitions?.[0]?.competitors))
         .filter((x): x is LiveMatch => !!x)
