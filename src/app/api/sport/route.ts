@@ -298,12 +298,19 @@ export async function GET(req: Request) {
       const date = sp.get("date") ?? "";
       const l = leagueOf(league);
       if (!l || !/^(\d{8}(-\d{8})?|\d{4})$/.test(date)) throw new Error("Richiesta non valida");
+      // ESPN divide le partite per giorno americano: quelle della notte italiana (es. NBA alle 04:00 del 22)
+      // stanno nel tabellone del giorno prima. Per un giorno solo si chiedono anche quello precedente
+      // e si tengono le partite che, in ora italiana, cadono proprio nel giorno scelto.
+      const day = date.length === 8;
+      const prev = day ? ymdShift(date, -1) : "";
       const d = await get<{ leagues?: { logos?: { href?: string; rel?: string[] }[] }[]; events?: (EspnEvent & { status?: EspnStatus; competitions?: { status?: EspnStatus; competitors?: EspnCompetitor[] }[] })[] }>(
-        `${ESPN}/${l.sport}/${league}/scoreboard?dates=${date}${date.length !== 8 ? "&limit=1000" : ""}`,
+        `${ESPN}/${l.sport}/${league}/scoreboard?dates=${day ? `${prev}-${date}` : date}&limit=1000`,
         // il tabellone di un giorno si rilegge sempre fresco (con una memoria i risultati restavano indietro)
-        date.length === 8 ? 0 : 600,
+        day ? 0 : 600,
       );
+      const want = day ? `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}` : "";
       const list = (d?.events ?? [])
+        .filter((e) => !day || romeDay(e.date) === want)
         .map((e) => toLive(e.id, e.date, league, e.competitions?.[0]?.status ?? e.status, e.competitions?.[0]?.competitors))
         .filter((x): x is LiveMatch => !!x)
         .sort((a, b) => a.date.localeCompare(b.date));
@@ -479,4 +486,16 @@ export async function GET(req: Request) {
   } catch (e) {
     return fail(e, 502);
   }
+}
+
+/** Giorno (AAAA-MM-GG) di un istante, in ora italiana. */
+const ROME_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" });
+function romeDay(iso: string) {
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? "" : ROME_DAY.format(t);
+}
+/** AAAAMMGG spostato di n giorni. */
+function ymdShift(ymd: string, n: number) {
+  const t = Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8) + n);
+  return new Date(t).toISOString().slice(0, 10).replace(/-/g, "");
 }

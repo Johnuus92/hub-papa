@@ -66,8 +66,8 @@ export async function dayEvents(sportKey: string, date: string): Promise<DayResu
 export async function espnFresh(e: Ev): Promise<Ev> {
   const [, league, id] = e.id.split(":");
   if (!e.id.startsWith("e:") || !id) return e;
-  // il tabellone ESPN ragiona sul giorno di New York
-  const day = new Date(e.date).toLocaleDateString("en-CA", { timeZone: "America/New_York" }).replaceAll("-", "");
+  // il tabellone dell'hub è diviso per giorno italiano (anche le partite della notte americana)
+  const day = new Date(e.date).toLocaleDateString("en-CA", { timeZone: "Europe/Rome" }).replaceAll("-", "");
   const list = await json<LiveMatch[]>(`/api/sport?op=scoreboard&league=${league}&date=${day}`).catch(() => [] as LiveMatch[]);
   const m = list.find((x) => x.id === id);
   return m ? espnEv(m, e.sport) : e;
