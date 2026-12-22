@@ -58,7 +58,15 @@ export function personalNotes(state: HubState, day: string, isToday: boolean, no
 }
 
 const q = (s: string) => `«${s}»`;
-const list = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} e ${xs[xs.length - 1]}`);
+
+/** Frase d'incoraggiamento per le abitudini, varia col giorno per non ripetersi. */
+function cheer(done: number, left: number, streak: number, d: Date): string {
+  if (streak >= 3) return `non interrompere la serie di ${streak} giorni di fila, ormai è diventata un'abitudine vera!`;
+  const pick = (xs: string[]) => xs[(d.getDate() + d.getMonth()) % xs.length];
+  if (left === 1 && done) return pick(["manca solo l'ultima, il traguardo è a un passo!", "ne resta una sola: chiudi in bellezza!", "ancora uno sforzo e la giornata è completa!"]);
+  if (done) return pick(["sei sulla strada giusta, continua così!", "ottimo inizio, la costanza fa la differenza!", "un passo alla volta si arriva lontano!"]);
+  return pick(["ogni giorno conta, comincia dalla più facile!", "piccoli gesti ripetuti fanno grandi risultati!", "la costanza batte la fatica: si parte!"]);
+}
 
 /** Abitudini: quelle che restano oggi, la serie da non interrompere, il lunedì com'è andata la settimana. */
 function habitNotes(state: HubState, day: string, d: Date, out: PersonalNote[]) {
@@ -66,20 +74,16 @@ function habitNotes(state: HubState, day: string, d: Date, out: PersonalNote[]) 
   if (!habits.length) return;
   const { due, done } = dayProgress(habits, day);
   const left = due.filter((h) => !doneOn(h, day));
-  if (due.length && !left.length) out.push({ tema: "abitudini", testo: due.length === 1 ? `Hai già fatto l'abitudine di oggi, ${q(due[0].title)}.` : `Hai già fatto tutte le ${due.length} abitudini di oggi: bel lavoro.` });
+  if (due.length && !left.length)
+    out.push({ tema: "abitudini", testo: due.length === 1 ? `Hai già completato l'abitudine di oggi, ${q(due[0].title)}: ottimo lavoro!` : `Hai già completato tutte le ${due.length} abitudini di oggi: ottimo lavoro!` });
   else if (left.length) {
-    // accanto al nome, la serie da non interrompere (da 3 giorni in su)
-    const name = (h: (typeof left)[number]) => {
-      const n = streak(h, day);
-      return n >= 3 ? `${q(h.title)} (sei a ${n} giorni di fila)` : q(h.title);
-    };
-    const names = `${list(left.slice(0, 4).map(name))}${left.length > 4 ? ` e altre ${left.length - 4}` : ""}`;
-    out.push({
-      tema: "abitudini",
-      testo: done.length
-        ? `Hai già fatto ${done.length === 1 ? "un'abitudine" : `${done.length} abitudini`}; ${left.length === 1 ? "resta" : "restano"} ${names}.`
-        : `Oggi ${left.length === 1 ? "c'è da fare l'abitudine" : "ci sono da fare le abitudini"} ${names}.`,
-    });
+    // niente elenco delle mancanti: quante ne restano e una frase d'incoraggiamento
+    const best = Math.max(0, ...left.map((h) => streak(h, day)));
+    const n = done.length;
+    const start = n
+      ? `Hai già completato ${n === 1 ? "un'abitudine" : `${n} abitudini`} su ${due.length}`
+      : `Oggi hai ${due.length === 1 ? "un'abitudine" : `${due.length} abitudini`} da completare`;
+    out.push({ tema: "abitudini", testo: `${start}: ${cheer(n, left.length, best, d)}` });
   }
   // il lunedì: com'è andata la settimana appena finita
   if (d.getDay() === 1) {
