@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, FileSpreadsheet, Plus, Tags, Trash2, Wallet } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileSpreadsheet, Pencil, Plus, Tags, Trash2, Wallet } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { MONTHS, byCategory, formatEur, inMonth, inYear, isSubCategory, parseAmount, todayIso, totals } from "@/lib/budget";
-import { addTransaction, subNames } from "@/lib/payments";
+import { addTransaction, txnNames, updateTransaction } from "@/lib/payments";
 import type { BudgetCategory, Transaction, TxnKind } from "@/lib/types";
 import YearChart from "@/components/budget/YearChart";
 import CsvTools from "@/components/budget/CsvTools";
@@ -119,6 +119,9 @@ function TxnSections({ txns, onAdd }: { txns: Transaction[]; onAdd: () => void }
   const { state, update } = useHub();
   const names = new Map(state.budget.categories.map((c) => [c.id, c.name]));
   const [all, setAll] = useState(false);
+  const [editing, setEditing] = useState<{ t: Transaction; n: number } | null>(null); // n: ogni apertura riparte dai dati salvati
+  const [editOpen, setEditOpen] = useState(false);
+  const edit = (t: Transaction) => { setEditing((e) => ({ t, n: (e?.n ?? 0) + 1 })); setEditOpen(true); };
   const sorted = [...txns].sort((a, b) => b.date.localeCompare(a.date));
   const shown = all ? sorted : sorted.slice(0, 40);
   const days = new Map<string, Transaction[]>();
@@ -134,59 +137,66 @@ function TxnSections({ txns, onAdd }: { txns: Transaction[]; onAdd: () => void }
       {[...days].map(([d, list]) => (
         <Section key={d} header={`${new Date(d + "T12:00").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}${d > today ? " · in programma" : ""}`}>
           {list.map((t) => (
-            <SwipeRow key={t.id} right={[{ label: "Elimina", color: "var(--ios-red)", icon: Trash2, onPress: () => remove(t.id) }]}>
-              <Row title={names.get(t.categoryId) ?? "Senza categoria"} subtitle={[t.name, t.note].filter(Boolean).join(" · ") || undefined}
+            <SwipeRow key={t.id} right={[{ label: "Modifica", color: "var(--ios-gray)", icon: Pencil, onPress: () => edit(t) }, { label: "Elimina", color: "var(--ios-red)", icon: Trash2, onPress: () => remove(t.id) }]}>
+              <Row onPress={() => edit(t)} title={t.name || (names.get(t.categoryId) ?? "Senza categoria")} subtitle={[t.name && (names.get(t.categoryId) ?? "Senza categoria"), t.note].filter(Boolean).join(" · ") || undefined}
                 value={<span className={`tabular-nums font-medium ${t.kind === "entrata" ? "text-[#34c759]" : "text-ios-label"}`}>{t.kind === "spesa" ? "−" : "+"}{formatEur(t.amount)}</span>} />
             </SwipeRow>
           ))}
         </Section>
       ))}
       {sorted.length > 40 && <div className="mb-6 text-center"><button className="btn-plain" onClick={() => setAll((v) => !v)}>{all ? "Mostra meno" : `Mostra tutti (${sorted.length})`}</button></div>}
+      {editing && <NewTxnSheet key={editing.n} edit={editing.t} open={editOpen} onClose={() => setEditOpen(false)} />}
     </>
   );
 }
 
 const REMIND = [{ value: "-1", label: "Mai" }, { value: "0", label: "Il giorno stesso" }, { value: "1", label: "1 giorno prima" }, { value: "3", label: "3 giorni prima" }, { value: "7", label: "1 settimana prima" }];
 
-export function NewTxnSheet({ open, onClose, initialKind = "spesa" }: { open: boolean; onClose: () => void; initialKind?: TxnKind }) {
+/** Nuovo movimento o, con `edit`, modifica di uno esistente. */
+export function NewTxnSheet({ open, onClose, edit }: { open: boolean; onClose: () => void; edit?: Transaction }) {
   const { state, update } = useHub();
-  const [kind, setKind] = useState<TxnKind>(initialKind);
-  const [date, setDate] = useState(todayIso());
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
-  const [cat, setCat] = useState("");
-  const [name, setName] = useState("");
-  const [remind, setRemind] = useState("1");
+  const [kind, setKind] = useState<TxnKind>(edit?.kind ?? "spesa");
+  const [date, setDate] = useState(edit?.date ?? todayIso());
+  const [amount, setAmount] = useState(edit ? String(edit.amount).replace(".", ",") : "");
+  const [note, setNote] = useState(edit?.note ?? "");
+  const [cat, setCat] = useState(edit?.categoryId ?? "");
+  const [name, setName] = useState(edit?.name ?? "");
+  const [remind, setRemind] = useState(edit && edit.date > todayIso() ? String(edit.remindDays ?? -1) : "1");
   const cats = state.budget.categories.filter((c) => c.kind === kind);
   const validCat = cats.some((c) => c.id === cat) ? cat : cats[0]?.id ?? "";
   const n = parseAmount(amount);
   const isSub = isSubCategory(cats.find((c) => c.id === validCat));
-  const names = isSub ? subNames(state).slice(0, 12) : [];
+  const names = txnNames(state, validCat).slice(0, 12);
   const ok = Number.isFinite(n) && n > 0 && (!isSub || !!name.trim());
   const future = date > todayIso();
   function save() {
     if (!ok) return;
-    const id = newId();
-    update((s) => addTransaction(s, { id, date, kind, categoryId: validCat, amount: Math.round(n * 100) / 100, note: note.trim(), ...(isSub ? { name: name.trim() } : {}), remindDays: future && remind !== "-1" ? Number(remind) : null }));
+    const t: Transaction = { id: edit?.id ?? newId(), date, kind, categoryId: validCat, amount: Math.round(n * 100) / 100, note: note.trim(), ...(name.trim() ? { name: name.trim() } : {}), remindDays: future && remind !== "-1" ? Number(remind) : null };
+    update((s) => (edit ? updateTransaction(s, t) : addTransaction(s, t)));
+    if (edit) {
+      toast("Movimento modificato");
+      onClose();
+      return;
+    }
     toast(kind === "spesa" ? "Spesa registrata" : "Entrata registrata");
     setAmount(""); setNote(""); setName(""); setDate(todayIso());
     onClose();
   }
   return (
-    <Sheet open={open} onClose={onClose} title="Nuovo movimento" left={<button onClick={onClose}>Annulla</button>} right={<button className="font-semibold disabled:opacity-40" disabled={!ok} onClick={save}>Aggiungi</button>}>
+    <Sheet open={open} onClose={onClose} title={edit ? "Modifica movimento" : "Nuovo movimento"} left={<button onClick={onClose}>Annulla</button>} right={<button className="font-semibold disabled:opacity-40" disabled={!ok} onClick={save}>{edit ? "Salva" : "Aggiungi"}</button>}>
       <div className="px-4 pb-4 pt-4"><Segmented value={kind} onChange={setKind} options={[{ value: "spesa", label: "Spesa" }, { value: "entrata", label: "Entrata" }]} /></div>
       <div className="mb-6 flex items-baseline justify-center gap-1 px-4">
-        <input autoFocus inputMode="decimal" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Importo in euro"
+        <input autoFocus={!edit} inputMode="decimal" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Importo in euro"
           className={`w-full bg-transparent text-center text-[2.6rem] font-semibold tabular-nums outline-none ${kind === "entrata" ? "text-[#34c759]" : ""}`} />
         <span className="text-[1.6rem] text-ios-label2">€</span>
       </div>
       <Section>
         <SelectRow label="Categoria" value={validCat} options={cats.map((c) => ({ value: c.id, label: c.name }))} onChange={setCat} />
-        {isSub && <input className="row ios-field" placeholder="Nome dell'abbonamento (es. Netflix)" aria-label="Nome dell'abbonamento" value={name} onChange={(e) => setName(e.target.value)} />}
+        <input className="row ios-field" placeholder={isSub ? "Nome (es. Netflix)" : "Nome (facoltativo)"} aria-label="Nome" value={name} onChange={(e) => setName(e.target.value)} />
         <DateRow label="Data" value={date} onChange={(v) => setDate(v || todayIso())} />
         <input className="row ios-field" placeholder="Nota (facoltativa)" value={note} onChange={(e) => setNote(e.target.value)} />
       </Section>
-      {isSub && (
+      {names.length > 0 && (
         <div className="-mt-5 mb-6 flex flex-wrap gap-2 px-4" role="group" aria-label="Nomi già pronti">
           {names.map((x) => <button key={x} aria-pressed={name === x} onClick={() => setName(x)} className={`tap rounded-full px-3 py-1.5 t-sub ${name === x ? "bg-ios-label text-ios-bg" : "bg-ios-fill"}`}>{x}</button>)}
         </div>

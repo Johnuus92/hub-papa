@@ -1,23 +1,25 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { isSubCategory, parseAmount, todayIso } from "@/lib/budget";
-import { addTransaction, subNames } from "@/lib/payments";
-import type { TxnKind } from "@/lib/types";
+import { addTransaction, txnNames, updateTransaction } from "@/lib/payments";
+import type { Transaction, TxnKind } from "@/lib/types";
 
-export default function TxnForm() {
+/** Nuovo movimento o, con `edit`, modifica di uno esistente. */
+export default function TxnForm({ edit, onDone }: { edit?: Transaction; onDone?: () => void }) {
   const { state, update } = useHub();
-  const [kind, setKind] = useState<TxnKind>("spesa");
-  const [date, setDate] = useState(todayIso());
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
+  const [kind, setKind] = useState<TxnKind>(edit?.kind ?? "spesa");
+  const [date, setDate] = useState(edit?.date ?? todayIso());
+  const [amount, setAmount] = useState(edit ? String(edit.amount).replace(".", ",") : "");
+  const [note, setNote] = useState(edit?.note ?? "");
   const cats = state.budget.categories.filter((c) => c.kind === kind);
-  const [categoryId, setCategoryId] = useState(cats[0]?.id ?? "");
-  const [name, setName] = useState("");
+  const [categoryId, setCategoryId] = useState(edit?.categoryId ?? cats[0]?.id ?? "");
+  const [name, setName] = useState(edit?.name ?? "");
   const [error, setError] = useState("");
-  const [remind, setRemind] = useState<number | null>(1);
+  const [remind, setRemind] = useState<number | null>(edit && edit.date > todayIso() ? edit.remindDays ?? null : 1);
+  const listId = useId();
   const future = date > todayIso();
 
   const validCat = cats.some((c) => c.id === categoryId) ? categoryId : cats[0]?.id ?? "";
@@ -35,16 +37,22 @@ export default function TxnForm() {
       return;
     }
     setError("");
-    const id = newId();
-    update((s) => addTransaction(s, { id, date, kind, categoryId: validCat, amount: Math.round(n * 100) / 100, note: note.trim(), ...(isSub ? { name: name.trim() } : {}), remindDays: future ? remind : null }));
+    const id = edit?.id ?? newId();
+    const t: Transaction = { id, date, kind, categoryId: validCat, amount: Math.round(n * 100) / 100, note: note.trim(), ...(name.trim() ? { name: name.trim() } : {}), remindDays: future ? remind : null };
+    if (edit) {
+      update((s) => updateTransaction(s, t));
+      onDone?.();
+      return;
+    }
+    update((s) => addTransaction(s, t));
     setName("");
     setAmount("");
     setNote("");
   }
 
   return (
-    <form onSubmit={submit} className="card flex flex-col gap-3">
-      <h2 className="text-[1.15em] font-semibold">Nuovo movimento</h2>
+    <form onSubmit={submit} className={`flex flex-col gap-3 ${edit ? "py-2" : "card"}`} aria-label={edit ? "Modifica movimento" : "Nuovo movimento"}>
+      {!edit && <h2 className="text-[1.15em] font-semibold">Nuovo movimento</h2>}
       <div className="flex gap-2" role="radiogroup" aria-label="Tipo di movimento">
         {(["spesa", "entrata"] as const).map((k) => (
           <button
@@ -59,22 +67,18 @@ export default function TxnForm() {
           </button>
         ))}
       </div>
-      <div className={`grid grid-cols-1 gap-2 sm:grid-cols-2 ${isSub ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
+      <div className={`grid grid-cols-1 gap-2 sm:grid-cols-2 ${edit ? "lg:grid-cols-5" : "lg:grid-cols-6"}`}>
         <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Data" required />
         <select className="input" value={validCat} onChange={(e) => setCategoryId(e.target.value)} aria-label="Categoria">
           {cats.map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
         </select>
-        {isSub && (
-          <>
-            <input className="input" list="nomi-abbonamenti" placeholder="Nome (es. Netflix)" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome dell'abbonamento" />
-            <datalist id="nomi-abbonamenti">{subNames(state).map((n) => <option key={n} value={n} />)}</datalist>
-          </>
-        )}
+        <input className="input" list={listId} placeholder={isSub ? "Nome (es. Netflix)" : "Nome"} value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome" />
+        <datalist id={listId}>{txnNames(state, validCat).map((n) => <option key={n} value={n} />)}</datalist>
         <input className="input text-right tabular-nums" inputMode="decimal" placeholder="Importo €" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Importo in euro" required />
         <input className="input" placeholder="Nota (facoltativa)" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Nota" />
-        <button type="submit" className="btn btn-primary">Aggiungi</button>
+        {!edit && <button type="submit" className="btn btn-primary">Aggiungi</button>}
       </div>
       {future && (
         <label className="flex flex-wrap items-center gap-2">
@@ -90,6 +94,12 @@ export default function TxnForm() {
         </label>
       )}
       {error && <p className="text-red-700" role="alert">{error}</p>}
+      {edit && (
+        <div className="flex gap-2">
+          <button type="submit" className="btn btn-primary">Salva</button>
+          <button type="button" className="btn" onClick={onDone}>Annulla</button>
+        </div>
+      )}
     </form>
   );
 }

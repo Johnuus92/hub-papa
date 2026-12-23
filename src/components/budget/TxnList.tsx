@@ -4,11 +4,14 @@ import { useState } from "react";
 import { useHub } from "@/lib/store";
 import { formatEur } from "@/lib/budget";
 import type { Transaction } from "@/lib/types";
+import { Pencil } from "lucide-react";
+import TxnForm from "./TxnForm";
 
 export default function TxnList({ txns }: { txns: Transaction[] }) {
   const { state, update } = useHub();
   const names = new Map(state.budget.categories.map((c) => [c.id, c.name]));
   const [all, setAll] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const sorted = [...txns].sort((a, b) => b.date.localeCompare(a.date));
   const LIMIT = 25;
   const shown = all ? sorted : sorted.slice(0, LIMIT);
@@ -34,7 +37,9 @@ export default function TxnList({ txns }: { txns: Transaction[] }) {
           </tr>
         </thead>
         <tbody>
-          {shown.map((t) => (
+          {shown.map((t) => editing === t.id ? (
+            <tr key={t.id} className="border-b border-line last:border-0"><td colSpan={5}><TxnForm edit={t} onDone={() => setEditing(null)} /></td></tr>
+          ) : (
             <tr key={t.id} className="border-b border-line last:border-0">
               <td className="py-2 pr-3 tabular-nums">{new Date(t.date + "T12:00").toLocaleDateString("it-IT")}</td>
               <td className="py-2 pr-3">{names.get(t.categoryId) ?? "Senza categoria"}</td>
@@ -42,7 +47,8 @@ export default function TxnList({ txns }: { txns: Transaction[] }) {
               <td className="py-2 pr-3 text-right font-medium tabular-nums">
                 {t.kind === "spesa" ? "−" : "+"}{formatEur(t.amount)}
               </td>
-              <td className="py-2 text-right">
+              <td className="whitespace-nowrap py-2 text-right">
+                <button className="btn-icon mr-1.5" onClick={() => setEditing(t.id)} aria-label={`Modifica movimento del ${t.date}`} title="Modifica"><Pencil size={15} aria-hidden /></button>
                 <button className="btn-icon" onClick={() => remove(t.id)} aria-label={`Elimina movimento del ${t.date}`}>✕</button>
               </td>
             </tr>

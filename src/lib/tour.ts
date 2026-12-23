@@ -115,7 +115,8 @@ export const TIPS: Tip[] = [
   // ——— Budget ———
   t("budget", "vista", '[role="tablist"][aria-label="Vista"]', "Mese o anno", "Guarda entrate e spese del mese o di tutto l'anno."),
   t("budget", "calendario", dt("budget-calendario"), "Il calendario dei pagamenti", "Novità: qui vedi giorno per giorno abbonamenti, bollette e rate, e quanto ti costano al mese e all'anno. Tocca un servizio già pronto (Netflix, luce, mutuo…), metti importo e data: ti avviso io prima.", "2026-12-23"),
-  t("budget", "abbonamento", 'main [aria-label="Categoria"]', "Spese per abbonamenti", "Novità: scegli la categoria «Abbonamenti» e compare il campo per il nome, per esempio Netflix. Se è già nel calendario, lo segno pagato da solo.", "2026-12-23"),
+  t("budget", "abbonamento", 'main [aria-label="Nome"]', "Dai un nome alle spese", "Novità: ogni spesa o entrata può avere un nome, per esempio Netflix o Benzina. Se è già nel calendario dei pagamenti, lo segno pagato da solo.", "2026-12-23"),
+  t("budget", "modifica", '[aria-label^="Modifica movimento del"]', "Correggere un movimento", "Novità: con la matita cambi data, categoria, nome, importo o nota di una spesa o di un'entrata già inserita.", "2026-12-23"),
   t("budget", "veloce", '[aria-label="Cerca o crea qualsiasi cosa"]', "Una spesa al volo", "Da qui sopra scrivi «spesa 25 benzina» o «entrata 1500 stipendio»: la categoria la scelgo io."),
 
   // ——— Notizie ———
