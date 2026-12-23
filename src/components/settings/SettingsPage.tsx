@@ -16,6 +16,7 @@ import {
   Bell, BriefcaseBusiness, Lightbulb, ChartCandlestick, ChevronRight, CloudSun, HardDrive, LayoutGrid, Link2, Music, Newspaper, PanelLeft,
   MessageCircle, RefreshCw, Search, SquarePlay, Trophy, UserRound, Wand2, BellRing, type LucideIcon } from "lucide-react";
 import DriveSync from "./DriveSync";
+import Versions from "./Versions";
 import MenuSettings from "./MenuSettings";
 import JobSettings from "@/components/job/JobSettings";
 import SpotifySettings from "@/components/spotify/SpotifySettings";
@@ -77,7 +78,7 @@ const GROUPS: { title: string; items: SectionDef[] }[] = [
     items: [
       { id: "collegamenti", title: "Account Google", sub: "Gmail e Google Calendar", Icon: Link2, color: "#3b82f6" },
       { id: "sincronizzazione", title: "Sincronizzazione", sub: "Drive, iCloud, calendari", Icon: RefreshCw, color: "#06b6d4" },
-      { id: "dati", title: "Dati e backup", sub: "Salvataggio, backup e ripristino", Icon: HardDrive, color: "#475569" },
+      { id: "dati", title: "Dati e backup", sub: "Salvataggio, versioni precedenti, backup", Icon: HardDrive, color: "#475569" },
     ],
   },
 ];
@@ -290,6 +291,7 @@ export default function SettingsPage() {
         return (
           <>
             <Account />
+            <Versions />
             <Backup />
           </>
         );

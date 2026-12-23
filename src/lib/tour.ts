@@ -183,6 +183,7 @@ export const TIPS: Tip[] = [
 
   // ——— Impostazioni ———
   t("impostazioni", "cerca", '[aria-label="Cerca nelle impostazioni"]', "Trova un'impostazione", "Scrivi cosa vuoi cambiare, per esempio «testo» o «radio»."),
+  t("impostazioni", "versioni", "#dati", "Niente va perso", "Novità: in «Dati e backup» trovi le versioni precedenti dei tuoi dati. Se manca qualcosa, scegli una data e l'hub lo rimette al suo posto.", "2026-12-23"),
   t("impostazioni", "guida", dt("guida"), "La guida", "Da qui rivedi questi fumetti quando vuoi, sezione per sezione."),
 ];
 

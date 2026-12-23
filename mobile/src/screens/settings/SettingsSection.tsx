@@ -12,6 +12,7 @@ import SportSettings from "@/components/sport/SportSettings";
 import SpotifySettings from "@/components/spotify/SpotifySettings";
 import JobSettings from "@/components/job/JobSettings";
 import DriveSync from "@/components/settings/DriveSync";
+import Versions from "@/components/settings/Versions";
 import { ChannelAdder, MarketPicker, PodcastAdder } from "@/components/Onboarding";
 import { useGoogleStatus } from "@/lib/google-client";
 import type { Route } from "@m/nav/routes";
@@ -176,7 +177,7 @@ function Body({ id }: { id: string }) {
     case "sincronizzazione":
       return web(<DriveSync />, "Drive e iCloud si collegano dal computer; qui puoi vedere lo stato e sincronizzare.");
     case "dati":
-      return <Data />;
+      return <><Data />{web(<Versions />)}</>;
     default:
       return <Empty title="Voce non trovata" />;
   }

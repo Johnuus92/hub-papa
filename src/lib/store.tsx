@@ -16,6 +16,7 @@ import { ensurePresets } from "./scadenze-italia";
 import { migrateWork } from "./work";
 import { MODULES } from "@/modules/registry";
 import { supabase } from "./supabase";
+import { addMissing } from "./versions";
 import { mergeStates, sameContent } from "./sync-merge";
 import type { HubState } from "./types";
 
@@ -133,10 +134,19 @@ interface LocalCopy {
   base?: Partial<HubState>;
 }
 
+/**
+ * Riaprendo l'hub, da una copia vecchia non si accettano eliminazioni in massa: se a un elenco mancano almeno
+ * questi elementi rispetto al server, si tengono. Eliminare davvero tante cose resta possibile con l'hub aperto.
+ */
+const MASS = 3;
+
 function readCopy(uid: string): { state: HubState; base: Base | null } | null {
   const copy = readLocal<LocalCopy>(copyKey(uid));
   if (copy?.state) {
-    return { state: normalize(copy.state), base: copy.at ? { state: normalize(copy.base ?? copy.state), at: copy.at } : null };
+    const state = normalize(copy.state);
+    if (!copy.at) return { state, base: null };
+    const base = normalize(copy.base ?? copy.state);
+    return { state: addMissing(base, state, MASS).state, base: { state: base, at: copy.at } };
   }
   const state = readLocal(oldStateKey(uid));
   if (!state) return null;
@@ -144,9 +154,11 @@ function readCopy(uid: string): { state: HubState; base: Base | null } | null {
   if (!base) return { state: normalize(state), base: null };
   // due voci scritte in momenti diversi: se lo stato è più vecchio della copia del server, vale quest'ultima
   const torn = (state.updatedAt ?? 0) < (base.updatedAt ?? 0);
+  const from = normalize(base);
   return {
-    state: normalize(torn ? base : state),
-    base: { state: normalize(base), at: new Date(base.updatedAt ?? 0).toISOString() },
+    // da queste copie non ci si fida di nessuna eliminazione: nel dubbio si tiene
+    state: torn ? from : addMissing(from, normalize(state)).state,
+    base: { state: from, at: new Date(base.updatedAt ?? 0).toISOString() },
   };
 }
 
@@ -349,6 +361,12 @@ export function HubProvider({ children }: { children: ReactNode }) {
         if (ok) void save(); // ciò che non si era riusciti a salvare
       });
     };
+    // chiudendo l'hub o passando a un'altra app si salva subito, senza aspettare: l'altro dispositivo trova già tutto
+    const flush = () => {
+      if (document.visibilityState !== "hidden" || !baseRef.current || sameContent(stateRef.current, baseRef.current.state)) return;
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      void save();
+    };
     const ch = client
       .channel(`stato-${uid}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "hub_state", filter: `user_id=eq.${uid}` }, (p) => {
@@ -360,6 +378,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
       })
       .subscribe();
     document.addEventListener("visibilitychange", check);
+    document.addEventListener("visibilitychange", flush);
     window.addEventListener("focus", check);
     window.addEventListener("pageshow", check);
     window.addEventListener("online", check);
@@ -367,6 +386,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
     return () => {
       clearInterval(t);
       document.removeEventListener("visibilitychange", check);
+      document.removeEventListener("visibilitychange", flush);
       window.removeEventListener("focus", check);
       window.removeEventListener("pageshow", check);
       window.removeEventListener("online", check);

@@ -36,7 +36,7 @@ export const GROUPS: { title: string; items: SectionDef[] }[] = [
   { title: "Account e dati", items: [
     { id: "collegamenti", title: "Account Google", sub: "Gmail e Google Calendar", Icon: Link2, color: "#007aff" },
     { id: "sincronizzazione", title: "Sincronizzazione", sub: "Drive, iCloud, calendari", Icon: RefreshCw, color: "#32ade6" },
-    { id: "dati", title: "Dati e backup", sub: "Salvataggio, backup e ripristino", Icon: HardDrive, color: "#636366" },
+    { id: "dati", title: "Dati e backup", sub: "Salvataggio, versioni precedenti, backup", Icon: HardDrive, color: "#636366" },
   ] },
 ];
 
