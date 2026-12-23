@@ -2,7 +2,7 @@
 
 import { addTransaction, subOf } from "@/lib/payments";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Calculator, CalendarDays, CalendarPlus, Clock, Euro, FileText, Globe, ListChecks, type LucideIcon, MapPin, Mic, Newspaper, PlaySquare, Search, ShoppingCart, SquareCheckBig, StickyNote, Timer, TrendingUp, User, UserPlus, Wallet } from "lucide-react";
+import { Calculator, CalendarDays, CalendarPlus, Clock, Euro, FileText, Globe, ListChecks, type LucideIcon, MapPin, Mic, Newspaper, PiggyBank, PlaySquare, Search, ShoppingCart, SquareCheckBig, StickyNote, Timer, TrendingUp, User, UserPlus, Wallet } from "lucide-react";
 import { parseQuick, splitMany, type Quick, type QuickKind } from "@/lib/quick";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
@@ -11,7 +11,8 @@ import { webTargets } from "@/lib/websearch";
 import { useProfiles } from "@/lib/people";
 import { useShopping, type Shopping } from "@/lib/shopping/useShopping";
 import type { Profile } from "@/lib/chat";
-import type { HubState } from "@/lib/types";
+import { recorded } from "@/lib/budget";
+import type { HubState, TxnKind } from "@/lib/types";
 import type { Route } from "@m/nav/routes";
 import Screen from "@m/ui/Screen";
 import { Row as Cell, Section } from "@m/ui/kit";
@@ -29,7 +30,7 @@ const PAGES: [string, string][] = [
 ];
 const KIND: Record<QuickKind, { label: string; Icon: LucideIcon }> = {
   attivita: { label: "Attività", Icon: SquareCheckBig }, evento: { label: "Evento", Icon: CalendarPlus }, nota: { label: "Nota", Icon: StickyNote },
-  spesa: { label: "Spesa", Icon: Wallet }, entrata: { label: "Entrata", Icon: Wallet }, pagamento: { label: "Scadenza", Icon: CalendarPlus },
+  spesa: { label: "Spesa", Icon: Wallet }, entrata: { label: "Entrata", Icon: Wallet }, risparmio: { label: "Risparmio", Icon: PiggyBank }, pagamento: { label: "Scadenza", Icon: CalendarPlus },
   compra: { label: "Lista della spesa", Icon: ShoppingCart }, ferie: { label: "Ferie", Icon: CalendarPlus }, permesso: { label: "Permesso", Icon: CalendarPlus },
 };
 interface R { key: string; label: string; hint?: string; Icon: LucideIcon; run: () => void; create?: boolean; web?: boolean }
@@ -76,7 +77,7 @@ export default function QuickSearch({ route }: { route: Route }) {
       {found.length > 0 && <Section header={q.trim() ? "Nell'hub" : "Vai a"}>{found.map((r) => <Cell key={r.key} icon={r.Icon} iconBg="#8e8e93" title={r.label} value={r.hint} chevron onPress={r.run} />)}</Section>}
       {web.length > 0 && <Section header="Sul web">{web.map((r) => <Cell key={r.key} icon={r.Icon} iconBg="#007aff" title={r.label} onPress={r.run} />)}</Section>}
       {!q.trim() && (
-        <Section header="Esempi" footer="Inizia con attività, evento, nota, compra, spesa, entrata, scadenza, ferie o «cerca» (sul web). Per più cose insieme separale con il punto e virgola o dì «poi».">
+        <Section header="Esempi" footer="Inizia con attività, evento, nota, compra, spesa, entrata, risparmio, scadenza, ferie o «cerca» (sul web). Per più cose insieme separale con il punto e virgola o dì «poi».">
           {["dentista venerdì alle 10", "evento cena sabato dalle 20 alle 23 in via Roma 5", "compra latte, pane, 6 uova", "spesa 25 benzina", "ferie dal 27 al 30 dicembre"].map((x) => (
             <Cell key={x} title={<span className="text-tint">{x}</span>} onPress={() => setQ(x)} />
           ))}
@@ -177,6 +178,7 @@ function buildRows(q: string, p: Quick, state: HubState, { shop, update, go, don
     permesso: () => addLeave("permesso"),
     spesa: () => addTxn("spesa"),
     entrata: () => addTxn("entrata"),
+    risparmio: () => addTxn("risparmio"),
     pagamento: () => {
       const date = p.date ?? p.endDate ?? today;
       const id = newId();
@@ -189,7 +191,7 @@ function buildRows(q: string, p: Quick, state: HubState, { shop, update, go, don
     update((s) => ({ ...s, job: { ...s.job, enabled: true, leaves: true, entries: [...s.job.entries, { id: newId(), type, date, ...(p.endDate && p.endDate > date ? { endDate: p.endDate } : {}), ...(type === "permesso" && p.time && p.endTime ? { start: p.time, end: p.endTime } : {}), note: p.title }] } }));
     done(`${type === "ferie" ? "Ferie" : "Permesso"}: ${fmtDate(date)}${p.endDate ? ` → ${fmtDate(p.endDate)}` : ""}`, "/lavoro");
   }
-  function addTxn(kind: "spesa" | "entrata") {
+  function addTxn(kind: TxnKind) {
     if (p.amount == null) return;
     const cats = state.budget.categories.filter((c) => c.kind === kind);
     const n = norm(title);
@@ -198,7 +200,7 @@ function buildRows(q: string, p: Quick, state: HubState, { shop, update, go, don
     if (!cat) return;
     const id = newId();
     update((s) => addTransaction(s, { id, date: p.date ?? today, kind, categoryId: cat.id, amount: p.amount!, name: sub?.name ?? title, note: "" }));
-    done(`${kind === "spesa" ? "Spesa" : "Entrata"} registrata in «${cat.name}»`, "/budget");
+    done(`${recorded(kind)} in «${cat.name}»`, "/budget");
   }
   const verbish = (x: string) => /^(?:\S+(?:are|ere|ire)|pagare|bollo|ritirare)\b/i.test(x.trim()) || !!parseQuick(x).date;
   const split = splitMany(q);
@@ -222,14 +224,14 @@ function buildRows(q: string, p: Quick, state: HubState, { shop, update, go, don
   }
   if (p.kind) {
     const k = KIND[p.kind];
-    const needsAmount = (p.kind === "spesa" || p.kind === "entrata") && p.amount == null;
+    const needsAmount = (p.kind === "spesa" || p.kind === "entrata" || p.kind === "risparmio") && p.amount == null;
     if ((p.kind === "ferie" || p.kind === "permesso") && (p.date || p.endDate)) {
       rows.push({ key: "create", label: `Segna ${k.label.toLowerCase()}: ${fmtDate(p.date ?? today)}${p.endDate ? ` → ${fmtDate(p.endDate)}` : ""}${p.time && p.endTime ? ` ${p.time}–${p.endTime}` : ""}${p.title ? ` · ${p.title}` : ""}`, Icon: k.Icon, run: create[p.kind], create: true });
       return rows;
     }
     if (p.kind === "ferie" || p.kind === "permesso") { rows.push({ key: "help", label: "Scrivi quando, es. «ferie dal 27 al 30 dicembre»", Icon: k.Icon, run: () => {} }); return rows; }
     if (title && !needsAmount) rows.push({ key: "create", label: p.kind === "compra" ? `Aggiungi alla lista della spesa: ${title}` : `Crea ${k.label.toLowerCase()}: ${title}`, Icon: k.Icon, run: create[p.kind], create: true });
-    else rows.push({ key: "help", label: needsAmount ? "Scrivi anche l'importo, es. «spesa 25 benzina»" : "Scrivi il testo…", Icon: k.Icon, run: () => {} });
+    else rows.push({ key: "help", label: needsAmount ? `Scrivi anche l'importo, es. «${p.kind === "risparmio" ? "risparmio 200 PAC" : p.kind === "entrata" ? "entrata 1500 stipendio" : "spesa 25 benzina"}»` : "Scrivi il testo…", Icon: k.Icon, run: () => {} });
     return rows;
   }
   const term = norm(q.trim());

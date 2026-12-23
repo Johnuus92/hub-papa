@@ -1,3 +1,4 @@
+import { txnTitle } from "./budget";
 import { upcomingCoupons, positions } from "./finance";
 import type { Deadline, HubState, Repeat } from "./types";
 import { nextDue } from "./work";
@@ -140,11 +141,11 @@ export function agenda(state: HubState, from: Date, to: Date): AgendaItem[] {
     items.push({
       key: `b:${t.id}`,
       source: "budget",
-      title: t.name || t.note || cats.get(t.categoryId) || (t.kind === "spesa" ? "Spesa" : "Entrata"),
+      title: txnTitle(t, cats.get(t.categoryId)),
       date: t.date,
       time: "",
       amount: t.amount,
-      sign: t.kind === "spesa" ? -1 : 1,
+      sign: t.kind === "entrata" ? 1 : -1,
       remindDays: t.remindDays,
       note: cats.get(t.categoryId) ?? "",
       refId: t.id,

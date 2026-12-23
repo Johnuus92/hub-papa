@@ -41,8 +41,8 @@ export function personalNotes(state: HubState, day: string, isToday: boolean, no
   if (due.length) {
     const cat = (id: string) => state.budget.categories.find((c) => c.id === id)?.name ?? "";
     const first = due[0];
-    const what = first.name || first.note || cat(first.categoryId) || (first.kind === "entrata" ? "un'entrata" : "una spesa");
-    out.push({ tema: "budget", testo: `Oggi è previst${first.kind === "entrata" ? "a l'entrata" : "a la spesa"} «${what}» di ${formatEur(first.amount)}${due.length > 1 ? `, più altri ${due.length - 1} movimenti` : ""}.` });
+    const what = first.name || first.note || cat(first.categoryId) || (first.kind === "entrata" ? "un'entrata" : first.kind === "risparmio" ? "un risparmio" : "una spesa");
+    out.push({ tema: "budget", testo: `Oggi è previst${first.kind === "entrata" ? "a l'entrata" : first.kind === "risparmio" ? "o il versamento" : "a la spesa"} «${what}» di ${formatEur(first.amount)}${due.length > 1 ? `, più altri ${due.length - 1} movimenti` : ""}.` });
   }
 
   // lista della spesa, se la usa

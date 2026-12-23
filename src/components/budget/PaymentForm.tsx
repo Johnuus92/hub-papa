@@ -3,12 +3,12 @@
 import { useState, type FormEvent } from "react";
 import { useHub } from "@/lib/store";
 import { parseAmount, todayIso } from "@/lib/budget";
-import { COLORS, SERVICES, TYPE_CATEGORY, draftOf, emptyDraft, fromService, removePayment, saveDraft, type PayDraft, type PayType } from "@/lib/payments";
+import { COLORS, SERVICES, TYPE_CATEGORY, draftOf, emptyDraft, fromService, removePayment, saveDraft, typeKind, type PayDraft, type PayType } from "@/lib/payments";
 import { REMINDS, REPEATS } from "@/components/notifications/DeadlineForm";
 import type { Deadline, Repeat } from "@/lib/types";
 import PayMark from "./PayMark";
 
-const TYPES: [PayType, string][] = [["abbonamento", "Abbonamento"], ["pagamento", "Pagamento o rata"], ["entrata", "Entrata fissa"]];
+const TYPES: [PayType, string][] = [["abbonamento", "Abbonamento"], ["pagamento", "Pagamento o rata"], ["risparmio", "Risparmio"], ["entrata", "Entrata fissa"]];
 
 export default function PaymentForm({ edit, date, onDone }: { edit?: Deadline; date?: string; onDone: () => void }) {
   const { state, update } = useHub();
@@ -17,7 +17,7 @@ export default function PaymentForm({ edit, date, onDone }: { edit?: Deadline; d
   const [err, setErr] = useState("");
   const [sure, setSure] = useState(false);
   const set = (p: Partial<PayDraft>) => setF((x) => ({ ...x, ...p }));
-  const cats = state.budget.categories.filter((c) => c.kind === (f.type === "entrata" ? "entrata" : "spesa"));
+  const cats = state.budget.categories.filter((c) => c.kind === typeKind(f.type));
   const cat = cats.some((c) => c.id === f.categoryId) ? f.categoryId : cats[0]?.id ?? "";
 
   function submit(e: FormEvent) {
@@ -50,7 +50,7 @@ export default function PaymentForm({ edit, date, onDone }: { edit?: Deadline; d
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Nome"><input className="input w-full" placeholder="Es. Netflix, mutuo, palestra" value={f.title} onChange={(e) => set({ title: e.target.value })} /></Field>
         <Field label="Importo in euro"><input className="input w-full text-right tabular-nums" inputMode="decimal" placeholder="Vuoto se cambia ogni volta" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-        <Field label={f.type === "entrata" ? "Prossimo incasso" : "Prossimo pagamento"}><input type="date" required className="input w-full" value={f.date} onChange={(e) => set({ date: e.target.value })} /></Field>
+        <Field label={f.type === "entrata" ? "Prossimo incasso" : f.type === "risparmio" ? "Prossimo versamento" : "Prossimo pagamento"}><input type="date" required className="input w-full" value={f.date} onChange={(e) => set({ date: e.target.value })} /></Field>
         <Field label="Si ripete">
           <select className="input w-full" value={f.repeat} onChange={(e) => set({ repeat: e.target.value as Repeat })}>{REPEATS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </Field>
@@ -66,8 +66,8 @@ export default function PaymentForm({ edit, date, onDone }: { edit?: Deadline; d
       <label className="flex items-start gap-2">
         <input type="checkbox" className="mt-1.5 h-4 w-4 accent-[var(--primary)]" checked={f.auto && !!amount.trim()} disabled={!amount.trim()} onChange={(e) => set({ auto: e.target.checked })} />
         <span>
-          {f.type === "entrata" ? "Accredito automatico" : "Addebito automatico"}
-          <span className="block text-[0.85em] text-muted">{amount.trim() ? "Il giorno dopo lo registro da solo nei movimenti. Senza spunta, premi tu «Pagato»." : "Serve un importo fisso."}</span>
+          {f.type === "entrata" ? "Accredito automatico" : f.type === "risparmio" ? "Versamento automatico" : "Addebito automatico"}
+          <span className="block text-[0.85em] text-muted">{amount.trim() ? `Il giorno dopo lo registro da solo nei movimenti. Senza spunta, premi tu «${f.type === "entrata" ? "Ricevuto" : f.type === "risparmio" ? "Versato" : "Pagato"}».` : "Serve un importo fisso."}</span>
         </span>
       </label>
       {f.date < todayIso() && f.repeat !== "no" && <p className="text-[0.9em] text-muted">Le volte già passate risultano pagate, ma non le aggiungo ai movimenti.</p>}

@@ -3,7 +3,7 @@
 import { addTransaction, subOf } from "@/lib/payments";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Calculator, CalendarDays, ListChecks, Mic, CalendarPlus, Clock, Euro, FileText, Flame, Globe, type LucideIcon, MapPin, Newspaper, PlaySquare, Search, ShoppingCart, SquareCheckBig, StickyNote, Timer, TrendingUp, User, UserPlus, Wallet } from "lucide-react";
+import { Calculator, CalendarDays, ListChecks, Mic, CalendarPlus, Clock, Euro, FileText, Flame, Globe, type LucideIcon, MapPin, Newspaper, PiggyBank, PlaySquare, Search, ShoppingCart, SquareCheckBig, StickyNote, Timer, TrendingUp, User, UserPlus, Wallet } from "lucide-react";
 import { toggleCalculator } from "@/components/calc/CalcOverlay";
 import { toggleTimer } from "@/components/timer/TimerOverlay";
 import { parseQuick, splitMany, type Quick, type QuickKind, type SegType } from "@/lib/quick";
@@ -14,7 +14,8 @@ import { webTargets } from "@/lib/websearch";
 import { useProfiles } from "@/lib/people";
 import { useShopping, type Shopping } from "@/lib/shopping/useShopping";
 import type { Profile } from "@/lib/chat";
-import type { HubState } from "@/lib/types";
+import { recorded } from "@/lib/budget";
+import type { HubState, TxnKind } from "@/lib/types";
 
 const EVENT = "hub:launcher";
 export const openLauncher = () => window.dispatchEvent(new Event(EVENT));
@@ -35,6 +36,7 @@ const KIND_LABEL: Record<Kind, { label: string; Icon: LucideIcon }> = {
   nota: { label: "Nota", Icon: StickyNote },
   spesa: { label: "Spesa", Icon: Wallet },
   entrata: { label: "Entrata", Icon: Wallet },
+  risparmio: { label: "Risparmio", Icon: PiggyBank },
   pagamento: { label: "Scadenza", Icon: CalendarPlus },
   compra: { label: "Lista della spesa", Icon: ShoppingCart },
   ferie: { label: "Ferie", Icon: CalendarPlus },
@@ -197,7 +199,7 @@ export default function QuickLauncher() {
             ))}
           </ul>
           <div className="border-t border-frame-line px-4 py-2 text-[0.78em] text-frame-muted">
-            Inizia con <Mark type="comando">attività</Mark> <Mark type="comando">evento</Mark> <Mark type="comando">nota</Mark> <Mark type="comando">compra</Mark> <Mark type="comando">spesa</Mark> <Mark type="comando">entrata</Mark> <Mark type="comando">scadenza</Mark> <Mark type="comando">cerca</Mark> (sul web), poi il testo.
+            Inizia con <Mark type="comando">attività</Mark> <Mark type="comando">evento</Mark> <Mark type="comando">nota</Mark> <Mark type="comando">compra</Mark> <Mark type="comando">spesa</Mark> <Mark type="comando">entrata</Mark> <Mark type="comando">risparmio</Mark> <Mark type="comando">scadenza</Mark> <Mark type="comando">cerca</Mark> (sul web), poi il testo.
             Quando: <Mark type="data">domani</Mark> <Mark type="data">venerdì</Mark> <Mark type="data">12/1</Mark> <Mark type="fine">fino al 15</Mark> · ore: <Mark type="ora">alle 10</Mark> <Mark type="ora">dalle 20 alle 23</Mark> · dove: <Mark type="luogo">in via Roma 5</Mark> <Mark type="luogo">presso…</Mark> · chi: <Mark type="persona">@nome</Mark>
           </div>
         </div>
@@ -395,6 +397,7 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
     permesso: () => addLeave("permesso"),
     spesa: () => addTxn("spesa"),
     entrata: () => addTxn("entrata"),
+    risparmio: () => addTxn("risparmio"),
     pagamento: () => {
       const date = p.date ?? p.endDate ?? today;
       const id = newId();
@@ -421,7 +424,7 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
     }));
     open(`${type === "ferie" ? "Ferie" : "Permesso"}: ${fmtDate(date)}${p.endDate ? ` → ${fmtDate(p.endDate)}` : ""}`, "/lavoro");
   }
-  function addTxn(kind: "spesa" | "entrata") {
+  function addTxn(kind: TxnKind) {
     if (p.amount == null) return;
     const cats = state.budget.categories.filter((c) => c.kind === kind);
     const n = norm(title);
@@ -430,7 +433,7 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
     if (!cat) return;
     const id = newId();
     update((s) => addTransaction(s, { id, date: p.date ?? today, kind, categoryId: cat.id, amount: p.amount!, name: sub?.name ?? title, note: "" }));
-    open(`${kind === "spesa" ? "Spesa" : "Entrata"} registrata in «${cat.name}»`, "/budget");
+    open(`${recorded(kind)} in «${cat.name}»`, "/budget");
   }
 
   if (p.mention) return rows;
@@ -472,7 +475,7 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
   }
   if (p.kind) {
     const k = KIND_LABEL[p.kind];
-    const needsAmount = (p.kind === "spesa" || p.kind === "entrata") && p.amount == null;
+    const needsAmount = (p.kind === "spesa" || p.kind === "entrata" || p.kind === "risparmio") && p.amount == null;
     if ((p.kind === "ferie" || p.kind === "permesso") && (p.date || p.endDate)) {
       rows.push({ key: "create", label: `Segna ${k.label.toLowerCase()}: ${fmtDate(p.date ?? today)}${p.endDate ? ` → ${fmtDate(p.endDate)}` : ""}${p.time && p.endTime ? ` ${p.time}–${p.endTime}` : ""}${p.title ? ` · ${p.title}` : ""}`, hint: "Invio", Icon: k.Icon, run: create[p.kind], create: true });
       return rows;
@@ -482,7 +485,7 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
       return rows;
     }
     if (title && !needsAmount) rows.push({ key: "create", label: p.kind === "compra" ? `Aggiungi alla lista della spesa: ${title}` : `Crea ${k.label.toLowerCase()}: ${title}`, hint: "Invio", Icon: k.Icon, run: create[p.kind], create: true });
-    else rows.push({ key: "help", label: needsAmount ? "Scrivi anche l'importo, es. «spesa 25 benzina»" : "Scrivi il testo…", Icon: k.Icon, run: () => {} });
+    else rows.push({ key: "help", label: needsAmount ? `Scrivi anche l'importo, es. «${p.kind === "risparmio" ? "risparmio 200 PAC" : p.kind === "entrata" ? "entrata 1500 stipendio" : "spesa 25 benzina"}»` : "Scrivi il testo…", Icon: k.Icon, run: () => {} });
     return rows;
   }
 

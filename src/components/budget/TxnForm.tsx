@@ -3,7 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
-import { isSubCategory, parseAmount, todayIso } from "@/lib/budget";
+import { KINDS, KIND_LABEL, isSubCategory, parseAmount, todayIso } from "@/lib/budget";
 import { addTransaction, txnNames, updateTransaction } from "@/lib/payments";
 import type { Transaction, TxnKind } from "@/lib/types";
 
@@ -54,7 +54,7 @@ export default function TxnForm({ edit, onDone }: { edit?: Transaction; onDone?:
     <form onSubmit={submit} className={`flex flex-col gap-3 ${edit ? "py-2" : "card"}`} aria-label={edit ? "Modifica movimento" : "Nuovo movimento"}>
       {!edit && <h2 className="text-[1.15em] font-semibold">Nuovo movimento</h2>}
       <div className="flex gap-2" role="radiogroup" aria-label="Tipo di movimento">
-        {(["spesa", "entrata"] as const).map((k) => (
+        {KINDS.map((k) => (
           <button
             key={k}
             type="button"
@@ -63,7 +63,7 @@ export default function TxnForm({ edit, onDone }: { edit?: Transaction; onDone?:
             onClick={() => setKind(k)}
             className={`chip ${kind === k ? "chip-active" : ""}`}
           >
-            {k === "spesa" ? "Spesa" : "Entrata"}
+            {KIND_LABEL[k]}
           </button>
         ))}
       </div>
