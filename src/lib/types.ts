@@ -111,12 +111,14 @@ export interface Transaction {
   categoryId: string;
   amount: number; // sempre positivo
   note: string;
+  name?: string; // nome dell'abbonamento (categoria «Abbonamenti»)
   remindDays?: number | null; // per movimenti futuri: avviso N giorni prima
 }
 
 export interface BudgetData {
   categories: BudgetCategory[];
   transactions: Transaction[];
+  catVersion?: number; // categorie nuove già aggiunte (ensureCategories): se poi le togli non tornano
 }
 
 export interface NewsSource {

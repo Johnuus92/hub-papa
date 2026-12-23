@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
-import { parseAmount, todayIso } from "@/lib/budget";
+import { isSubCategory, parseAmount, todayIso } from "@/lib/budget";
+import { addTransaction, subNames } from "@/lib/payments";
 import type { TxnKind } from "@/lib/types";
 
 export default function TxnForm() {
@@ -14,11 +15,13 @@ export default function TxnForm() {
   const [note, setNote] = useState("");
   const cats = state.budget.categories.filter((c) => c.kind === kind);
   const [categoryId, setCategoryId] = useState(cats[0]?.id ?? "");
+  const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [remind, setRemind] = useState<number | null>(1);
   const future = date > todayIso();
 
   const validCat = cats.some((c) => c.id === categoryId) ? categoryId : cats[0]?.id ?? "";
+  const isSub = isSubCategory(cats.find((c) => c.id === validCat));
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -27,17 +30,14 @@ export default function TxnForm() {
       setError("Inserisci un importo valido, per esempio 45,90.");
       return;
     }
+    if (isSub && !name.trim()) {
+      setError("Scrivi il nome dell'abbonamento, per esempio «Netflix».");
+      return;
+    }
     setError("");
-    update((s) => ({
-      ...s,
-      budget: {
-        ...s.budget,
-        transactions: [
-          ...s.budget.transactions,
-          { id: newId(), date, kind, categoryId: validCat, amount: Math.round(n * 100) / 100, note: note.trim(), remindDays: future ? remind : null },
-        ],
-      },
-    }));
+    const id = newId();
+    update((s) => addTransaction(s, { id, date, kind, categoryId: validCat, amount: Math.round(n * 100) / 100, note: note.trim(), ...(isSub ? { name: name.trim() } : {}), remindDays: future ? remind : null }));
+    setName("");
     setAmount("");
     setNote("");
   }
@@ -59,13 +59,19 @@ export default function TxnForm() {
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+      <div className={`grid grid-cols-1 gap-2 sm:grid-cols-2 ${isSub ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
         <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Data" required />
         <select className="input" value={validCat} onChange={(e) => setCategoryId(e.target.value)} aria-label="Categoria">
           {cats.map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
         </select>
+        {isSub && (
+          <>
+            <input className="input" list="nomi-abbonamenti" placeholder="Nome (es. Netflix)" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome dell'abbonamento" />
+            <datalist id="nomi-abbonamenti">{subNames(state).map((n) => <option key={n} value={n} />)}</datalist>
+          </>
+        )}
         <input className="input text-right tabular-nums" inputMode="decimal" placeholder="Importo €" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Importo in euro" required />
         <input className="input" placeholder="Nota (facoltativa)" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Nota" />
         <button type="submit" className="btn btn-primary">Aggiungi</button>

@@ -1,4 +1,4 @@
-import type { BudgetData, Transaction, TxnKind } from "./types";
+import type { BudgetCategory, BudgetData, HubState, Transaction, TxnKind } from "./types";
 
 export const MONTHS = [
   "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
@@ -54,9 +54,34 @@ export function byCategory(data: BudgetData, txns: Transaction[], kind: TxnKind)
     .sort((a, b) => b.total - a.total);
 }
 
+/** Categoria degli abbonamenti: quella dell'hub o una creata a mano con quel nome. */
+export const isSubCategory = (c?: BudgetCategory) => !!c && c.kind === "spesa" && (c.id === "abbonamenti" || /^abbonament[oi]\b/i.test(c.name.trim()));
+
+/** Come chiamare un movimento: nome dell'abbonamento, nota o categoria. */
+export const txnTitle = (t: Transaction, category?: string) => t.name || t.note || category || (t.kind === "spesa" ? "Spesa" : "Entrata");
+
+/** Aggiunge «Abbonamenti» a chi usava già l'hub (una volta sola) e ci sposta gli abbonamenti del calendario. */
+export function ensureCategories(state: HubState): HubState {
+  const b = state.budget;
+  if ((b.catVersion ?? 0) >= 1) return state;
+  let cats = b.categories;
+  let sub = cats.find(isSubCategory);
+  if (!sub) {
+    sub = { id: "abbonamenti", name: "Abbonamenti", kind: "spesa", monthlyLimit: null };
+    const at = cats.findIndex((c) => c.id === "bollette") + 1 || cats.length;
+    cats = [...cats.slice(0, at), sub, ...cats.slice(at)];
+  }
+  const id = sub.id;
+  return {
+    ...state,
+    budget: { ...b, categories: cats, catVersion: 1 },
+    notifications: { ...state.notifications, deadlines: state.notifications.deadlines.map((d) => (d.plan?.type === "abbonamento" ? { ...d, plan: { ...d.plan, categoryId: id } } : d)) },
+  };
+}
+
 /* ---------- CSV ---------- */
 
-const HEADER = "data;tipo;categoria;importo;nota";
+const HEADER = "data;tipo;categoria;importo;nota;nome";
 
 function csvCell(v: string) {
   return /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
@@ -67,7 +92,7 @@ export function toCsv(data: BudgetData, txns: Transaction[]) {
   const rows = [...txns]
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((t) =>
-      [t.date, t.kind, names.get(t.categoryId) ?? "", t.amount.toFixed(2).replace(".", ","), t.note]
+      [t.date, t.kind, names.get(t.categoryId) ?? "", t.amount.toFixed(2).replace(".", ","), t.note, t.name ?? ""]
         .map(csvCell)
         .join(";"),
     );
@@ -117,10 +142,11 @@ export interface ImportRow {
   categoryName: string;
   amount: number;
   note: string;
+  name: string;
 }
 
 /**
- * Legge il CSV dell'hub (data;tipo;categoria;importo;nota).
+ * Legge il CSV dell'hub (data;tipo;categoria;importo;nota;nome).
  * Se manca la colonna tipo, un importo negativo è una spesa e uno positivo un'entrata.
  */
 export function parseCsv(text: string): { rows: ImportRow[]; skipped: number } {
@@ -134,6 +160,7 @@ export function parseCsv(text: string): { rows: ImportRow[]; skipped: number } {
   const iCat = col("categoria");
   const iAmt = col("importo", "ammontare", "amount");
   const iNote = col("nota", "descrizione", "causale");
+  const iName = head.indexOf("nome");
   if (iDate < 0 || iAmt < 0) return { rows: [], skipped: lines.length - 1 };
 
   const rows: ImportRow[] = [];
@@ -151,6 +178,7 @@ export function parseCsv(text: string): { rows: ImportRow[]; skipped: number } {
       categoryName: iCat >= 0 ? c[iCat] ?? "" : "",
       amount: Math.abs(amt),
       note: iNote >= 0 ? c[iNote] ?? "" : "",
+      name: iName >= 0 ? c[iName] ?? "" : "",
     });
   }
   return { rows, skipped };

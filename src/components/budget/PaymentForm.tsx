@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useHub } from "@/lib/store";
 import { parseAmount, todayIso } from "@/lib/budget";
-import { COLORS, SERVICES, draftOf, emptyDraft, fromService, removePayment, saveDraft, type PayDraft, type PayType } from "@/lib/payments";
+import { COLORS, SERVICES, TYPE_CATEGORY, draftOf, emptyDraft, fromService, removePayment, saveDraft, type PayDraft, type PayType } from "@/lib/payments";
 import { REMINDS, REPEATS } from "@/components/notifications/DeadlineForm";
 import type { Deadline, Repeat } from "@/lib/types";
 import PayMark from "./PayMark";
@@ -44,7 +44,7 @@ export default function PaymentForm({ edit, date, onDone }: { edit?: Deadline; d
       )}
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tipo">
         {TYPES.map(([k, l]) => (
-          <button key={k} type="button" role="radio" aria-checked={f.type === k} className={`chip ${f.type === k ? "chip-active" : ""}`} onClick={() => set({ type: k, color: Object.values(COLORS).includes(f.color) ? COLORS[k] : f.color })}>{l}</button>
+          <button key={k} type="button" role="radio" aria-checked={f.type === k} className={`chip ${f.type === k ? "chip-active" : ""}`} onClick={() => set({ type: k, categoryId: TYPE_CATEGORY[k], color: Object.values(COLORS).includes(f.color) ? COLORS[k] : f.color })}>{l}</button>
         ))}
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

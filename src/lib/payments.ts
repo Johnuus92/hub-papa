@@ -1,6 +1,6 @@
 import { agenda, iso, occurrences, parseIso } from "./agenda";
 import { newId } from "./defaults";
-import { todayIso } from "./budget";
+import { isSubCategory, todayIso, txnTitle } from "./budget";
 import type { Deadline, DeadlineCategory, HubState, PaymentPlan, Repeat, Transaction } from "./types";
 
 /**
@@ -35,15 +35,15 @@ export interface Service {
   category: string; // id di categoria predefinita
   repeat: Repeat;
 }
-const sub = (name: string, color: string, category = "svago", repeat: Repeat = "mensile"): Service => ({ name, color, type: "abbonamento", category, repeat });
+const sub = (name: string, color: string, category = "abbonamenti", repeat: Repeat = "mensile"): Service => ({ name, color, type: "abbonamento", category, repeat });
 const bill = (name: string, color: string, category: string, repeat: Repeat): Service => ({ name, color, type: "pagamento", category, repeat });
 
 /** Scelte comuni già pronte: manca solo l'importo (i prezzi cambiano, li mette la persona). */
 export const SERVICES: Service[] = [
-  sub("Netflix", "#e50914"), sub("Amazon Prime", "#1399d6", "svago", "annuale"), sub("Disney+", "#113ccf"), sub("DAZN", "#3f4a1c"),
+  sub("Netflix", "#e50914"), sub("Amazon Prime", "#1399d6", "abbonamenti", "annuale"), sub("Disney+", "#113ccf"), sub("DAZN", "#3f4a1c"),
   sub("Sky", "#7b2ff7"), sub("NOW", "#00818a"), sub("Spotify", "#1db954"), sub("YouTube Premium", "#c4302b"),
-  sub("iCloud+", "#3b82f6", "altre-spese"), sub("Google One", "#f2a600", "altre-spese"), sub("Audible", "#e88b00"), sub("Giornale", "#57534e"),
-  sub("Palestra", "#db2777", "salute"),
+  sub("iCloud+", "#3b82f6"), sub("Google One", "#f2a600"), sub("Audible", "#e88b00"), sub("Giornale", "#57534e"),
+  sub("Palestra", "#db2777"),
   bill("Telefonino", "#0891b2", "bollette", "mensile"), bill("Internet casa", "#2563eb", "bollette", "mensile"),
   bill("Bolletta luce", "#ca8a04", "bollette", "bimestrale"), bill("Bolletta gas", "#ea580c", "bollette", "bimestrale"),
   bill("Bolletta acqua", "#0284c7", "bollette", "quadrimestrale"), bill("Mutuo", "#6a4ce2", "casa", "mensile"),
@@ -53,6 +53,8 @@ export const SERVICES: Service[] = [
 ];
 
 export const COLORS: Record<PayType, string> = { abbonamento: "#6a4ce2", pagamento: "#f47230", entrata: "#008a17" };
+/** Categoria proposta quando si cambia tipo nel modulo. */
+export const TYPE_CATEGORY: Record<PayType, string> = { abbonamento: "abbonamenti", pagamento: "altre-spese", entrata: "altre-entrate" };
 const CAT_OF: Record<DeadlineCategory, string> = { fisco: "tasse", casa: "casa", bollette: "bollette", auto: "trasporti", salute: "salute", altro: "altre-spese" };
 
 export const payType = (d: Deadline): PayType => d.plan?.type ?? (d.kind === "incasso" ? "entrata" : "pagamento");
@@ -121,7 +123,7 @@ export function payItems(state: HubState, from: string, to: string, today = toda
     const d = m ? byId.get(m[1]) : undefined;
     if (m && d && occ(d, m[2], m[2]).length) continue;
     const income = t.kind === "entrata";
-    out.push({ key: t.id, date: t.date, title: t.note || cats.get(t.categoryId) || (income ? "Entrata" : "Spesa"), amount: t.amount, income, status: m ? "pagato" : "previsto", color: COLORS[income ? "entrata" : "pagamento"], source: "movimento", note: cats.get(t.categoryId) ?? "" });
+    out.push({ key: t.id, date: t.date, title: txnTitle(t, cats.get(t.categoryId)), amount: t.amount, income, status: m ? "pagato" : "previsto", color: COLORS[income ? "entrata" : "pagamento"], source: "movimento", note: cats.get(t.categoryId) ?? "" });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || (b.amount ?? 0) - (a.amount ?? 0));
 }
@@ -161,11 +163,54 @@ export function payOccurrence(state: HubState, id: string, date: string, amount?
   const s = patchDeadline(state, id, (x) => (x.done.includes(date) ? x : { ...x, done: [...x.done, date].slice(-200) }));
   const a = amount ?? d.amount;
   if (!a || a <= 0) return s;
+  const categoryId = payCategory(state, d);
+  const sub = isSubCategory(state.budget.categories.find((c) => c.id === categoryId));
   const t: Transaction = {
     id: txnId(id, date), date: date < today ? date : today, kind: d.kind === "incasso" ? "entrata" : "spesa",
-    categoryId: payCategory(state, d), amount: Math.round(a * 100) / 100, note: d.title, remindDays: null,
+    categoryId, amount: Math.round(a * 100) / 100, ...(sub ? { name: d.title, note: "" } : { note: d.title }), remindDays: null,
   };
   return { ...s, budget: { ...s.budget, transactions: [...s.budget.transactions.filter((x) => x.id !== t.id), t] } };
+}
+
+const fold = (x: string) => x.trim().toLowerCase();
+
+/** Nomi da proporre per un abbonamento: prima i propri, poi quelli comuni. */
+export function subNames(state: HubState): string[] {
+  const mine = [...payments(state).filter((d) => payType(d) === "abbonamento").map((d) => d.title), ...state.budget.transactions.flatMap((t) => (t.name ? [t.name] : []))];
+  const seen = new Set<string>();
+  return [...mine, ...SERVICES.filter((x) => x.type === "abbonamento").map((x) => x.name)].filter((x) => !seen.has(fold(x)) && !!seen.add(fold(x)));
+}
+
+/** Riconosce un abbonamento scritto al volo («netflix», «abbonamento palestra») e la categoria in cui va. */
+export function subOf(state: HubState, text: string): { categoryId: string; name: string } | null {
+  const cat = state.budget.categories.find(isSubCategory);
+  if (!cat) return null;
+  const words = (x: string) => ` ${fold(x).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  const t = words(text);
+  const known = subNames(state).find((n) => words(n).trim() && t.includes(words(n)));
+  if (known) return { categoryId: cat.id, name: known };
+  const m = /^\s*abbonamento\s+(.+)$/i.exec(text);
+  return m ? { categoryId: cat.id, name: m[1].trim() } : null;
+}
+
+/**
+ * Registra un movimento scritto a mano. Se è un abbonamento già nel calendario, con un pagamento ancora da segnare
+ * a meno di una settimana di distanza, vale come quel pagamento: altrimenti l'addebito automatico lo conterebbe due volte.
+ */
+export function addTransaction(state: HubState, t: Transaction, today = todayIso()): HubState {
+  if (t.name && t.kind === "spesa" && t.date <= today) {
+    const at = parseIso(t.date).getTime();
+    const gap = (x: string) => Math.abs(parseIso(x).getTime() - at);
+    for (const d of payments(state)) {
+      if (d.kind !== "pagamento" || fold(d.title) !== fold(t.name)) continue;
+      const date = occ(d, iso(new Date(at - 7 * 86400000)), iso(new Date(at + 7 * 86400000))).filter((x) => !d.done.includes(x) && !d.skip?.includes(x)).sort((a, b) => gap(a) - gap(b))[0];
+      if (!date) continue;
+      const s = payOccurrence(state, d.id, date, t.amount, today);
+      const id = txnId(d.id, date);
+      return { ...s, budget: { ...s.budget, transactions: s.budget.transactions.map((x) => (x.id === id ? { ...t, id, remindDays: null } : x)) } };
+    }
+  }
+  return { ...state, budget: { ...state.budget, transactions: [...state.budget.transactions, t] } };
 }
 
 /** Annulla «Pagato»: torna da pagare e il movimento sparisce dal budget. */
@@ -207,7 +252,7 @@ export function draftOf(state: HubState, d: Deadline, today = todayIso()): PayDr
 }
 
 export function emptyDraft(today = todayIso()): PayDraft {
-  return { type: "abbonamento", title: "", color: COLORS.abbonamento, amount: null, date: today, repeat: "mensile", remindDays: 1, categoryId: "svago", auto: true, until: "", note: "" };
+  return { type: "abbonamento", title: "", color: COLORS.abbonamento, amount: null, date: today, repeat: "mensile", remindDays: 1, categoryId: "abbonamenti", auto: true, until: "", note: "" };
 }
 
 /** Bozza da una scelta già pronta. Gli abbonamenti di solito si addebitano da soli; per quelli annuali avviso una settimana prima. */
