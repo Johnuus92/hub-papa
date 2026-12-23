@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AlarmClock, CalendarClock, Check, EyeOff, Headphones, Landmark, type LucideIcon, Package, Plus, Repeat, SquarePlay, Trash2, TriangleAlert, Wallet } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { formatEur } from "@/lib/budget";
+import { payOccurrence } from "@/lib/payments";
 import { timeAgo } from "@/lib/fetcher";
 import { isDue, parseIso, type AgendaItem } from "@/lib/agenda";
 import { completeTask } from "@/lib/work";
@@ -37,6 +38,7 @@ export default function Notifications() {
   const dismiss = (key: string) => update((s) => ({ ...s, notifications: { ...s.notifications, dismissed: [...s.notifications.dismissed, key].slice(-2000) } }));
   const markDone = (it: AgendaItem) => update((s) => {
     if (it.key.startsWith("t:")) return { ...s, work: { ...s.work, tasks: s.work.tasks.map((t) => (t.id === it.refId ? completeTask(t, it.date) : t)) } };
+    if (it.key.startsWith("s:") && s.notifications.deadlines.some((d) => d.id === it.refId && d.plan)) return payOccurrence(s, it.refId, it.date);
     if (it.key.startsWith("s:")) return { ...s, notifications: { ...s.notifications, deadlines: s.notifications.deadlines.map((d) => (d.id === it.refId ? { ...d, done: [...d.done, it.date].slice(-200) } : d)) } };
     return { ...s, notifications: { ...s.notifications, dismissed: [...s.notifications.dismissed, it.key].slice(-2000) } };
   });

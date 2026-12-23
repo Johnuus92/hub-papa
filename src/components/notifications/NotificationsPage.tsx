@@ -12,6 +12,7 @@ import DeadlineForm, { REPEATS } from "./DeadlineForm";
 import CasaFisco from "./CasaFisco";
 import { markParcelReceived } from "@/lib/shipments";
 import { completeTask } from "@/lib/work";
+import { payOccurrence } from "@/lib/payments";
 
 const ICON: Record<AgendaItem["source"], LucideIcon> = { scadenza: CalendarClock, budget: Wallet, cedola: Landmark, promemoria: AlarmClock };
 
@@ -35,6 +36,7 @@ export default function NotificationsPage() {
     update((s) => {
       if (it.key.startsWith("t:"))
         return { ...s, work: { ...s.work, tasks: s.work.tasks.map((t) => (t.id === it.refId ? completeTask(t, it.date) : t)) } };
+      if (it.key.startsWith("s:") && s.notifications.deadlines.some((d) => d.id === it.refId && d.plan)) return payOccurrence(s, it.refId, it.date);
       if (it.key.startsWith("s:"))
         return {
           ...s,

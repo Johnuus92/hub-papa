@@ -47,7 +47,7 @@ export function occurrences(d: Deadline, from: Date, to: Date): string[] {
       const last = new Date(cur.getFullYear(), cur.getMonth() + 1, 0).getDate();
       cur.setDate(Math.min(day, last));
     }
-    if (cur > to) break;
+    if (cur > to || (d.until && iso(cur) > d.until)) break;
     if (cur >= from) out.push(iso(cur));
   }
   return out;

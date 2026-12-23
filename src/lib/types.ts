@@ -284,6 +284,17 @@ export interface Deadline {
   location?: string; // indirizzo o luogo
   geo?: { lat: number; lon: number }; // coordinate del luogo, per la mappa
   skip?: string[]; // occorrenze tolte da un evento che si ripete
+  until?: string; // ultimo giorno in cui si ripete (abbonamento disdetto, ultima rata)
+  plan?: PaymentPlan; // abbonamento o pagamento fisso, dal calendario del Budget
+}
+
+/** Dati di budget di un abbonamento o pagamento fisso. */
+export interface PaymentPlan {
+  type: "abbonamento" | "pagamento" | "entrata";
+  color: string; // colore del segno nel calendario
+  categoryId: string; // categoria del budget in cui registrarlo
+  auto: boolean; // addebito automatico: il giorno dopo si registra da solo
+  since: string; // l'addebito automatico vale da questo giorno (YYYY-MM-DD), mai per il passato
 }
 
 /** Dati di una fornitura luce o gas, per confrontare le offerte del mercato libero. */
