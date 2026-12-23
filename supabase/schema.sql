@@ -419,3 +419,52 @@ begin
 end $$;
 drop trigger if exists hub_list_items_changed on public.hub_list_items;
 create trigger hub_list_items_changed before update on public.hub_list_items for each row execute function public.hub_list_items_changed();
+
+-- Copie di sicurezza dello stato: prima di ogni modifica si conserva la versione precedente,
+-- al massimo una ogni 15 minuti, e sempre quando un elenco importante perde 3 o più elementi.
+-- Si tengono tutte per 2 giorni, poi l'ultima di ogni giorno per 60 giorni.
+create table if not exists public.hub_state_history (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  state jsonb not null,
+  state_at timestamptz not null,
+  saved_at timestamptz not null default now(),
+  reason text not null default 'periodica'
+);
+create index if not exists hub_state_history_user on public.hub_state_history (user_id, saved_at desc);
+alter table public.hub_state_history enable row level security;
+revoke all on public.hub_state_history from anon, authenticated;
+grant select on public.hub_state_history to authenticated;
+drop policy if exists "Ognuno legge le proprie copie" on public.hub_state_history;
+create policy "Ognuno legge le proprie copie" on public.hub_state_history for select to authenticated using ((select auth.uid()) = user_id);
+
+create or replace function public.hub_state_keep() returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  p text[];
+  lost boolean := false;
+begin
+  if new.state is not distinct from old.state then return null; end if;
+  foreach p slice 1 in array array[['budget','transactions'],['notifications','deadlines'],['work','tasks'],['work','notes'],['portfolios','trades'],['pages','list']] loop
+    if jsonb_typeof(old.state #> p) = 'array' and
+       jsonb_array_length(old.state #> p) - (case when jsonb_typeof(new.state #> p) = 'array' then jsonb_array_length(new.state #> p) else 0 end) >= 3 then
+      lost := true;
+    end if;
+  end loop;
+  if lost or not exists (select 1 from public.hub_state_history h where h.user_id = old.user_id and h.saved_at > now() - interval '15 minutes') then
+    insert into public.hub_state_history (user_id, state, state_at, reason)
+    values (old.user_id, old.state, old.updated_at, case when lost then 'elementi tolti' else 'periodica' end);
+    delete from public.hub_state_history h
+    where h.user_id = old.user_id and (
+      h.saved_at < now() - interval '60 days'
+      or (h.saved_at < now() - interval '2 days' and exists (
+        select 1 from public.hub_state_history n
+        where n.user_id = h.user_id and n.id > h.id and (n.saved_at at time zone 'UTC')::date = (h.saved_at at time zone 'UTC')::date)));
+  end if;
+  return null;
+exception when others then
+  raise warning 'hub_state_keep: %', sqlerrm; -- una copia mancata non deve bloccare il salvataggio
+  return null;
+end $$;
+revoke all on function public.hub_state_keep() from public, anon, authenticated;
+drop trigger if exists hub_state_keep on public.hub_state;
+create trigger hub_state_keep after update on public.hub_state for each row execute function public.hub_state_keep();
