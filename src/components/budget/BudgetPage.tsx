@@ -100,8 +100,8 @@ export default function BudgetPage() {
           </div>
 
           <section className="card">
-            <h2 className="mb-3 text-[1.15em] font-semibold">Movimenti · {periodLabel}</h2>
-            <TxnList txns={txns} />
+            <h2 className="mb-3 text-[1.15em] font-semibold">Movimenti</h2>
+            <TxnList txns={txns} periodLabel={periodLabel} />
           </section>
 
           <section className="card">

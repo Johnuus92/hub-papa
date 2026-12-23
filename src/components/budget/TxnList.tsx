@@ -2,17 +2,24 @@
 
 import { useState } from "react";
 import { useHub } from "@/lib/store";
-import { formatEur } from "@/lib/budget";
-import type { Transaction } from "@/lib/types";
+import { formatEur, totals } from "@/lib/budget";
+import { NO_FILTER, countLabel, filterTxns, isFiltering, type TxnFilter } from "@/lib/txn-filter";
+import type { Transaction, TxnKind } from "@/lib/types";
 import { Pencil, PiggyBank } from "lucide-react";
+import TxnFilters from "./TxnFilters";
 import TxnForm from "./TxnForm";
 
-export default function TxnList({ txns }: { txns: Transaction[] }) {
+const TONE: Record<TxnKind, string> = { entrata: "text-positive", spesa: "text-critical", risparmio: "text-series-1" };
+
+export default function TxnList({ txns, periodLabel }: { txns: Transaction[]; periodLabel: string }) {
   const { state, update } = useHub();
   const names = new Map(state.budget.categories.map((c) => [c.id, c.name]));
   const [all, setAll] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const sorted = [...txns].sort((a, b) => b.date.localeCompare(a.date));
+  const [filter, setFilter] = useState<TxnFilter>(NO_FILTER);
+  const filtering = isFiltering(filter);
+  const sorted = filterTxns(state.budget, txns, filter);
+  const sum = totals(sorted);
   const LIMIT = 25;
   const shown = all ? sorted : sorted.slice(0, LIMIT);
 
@@ -22,9 +29,20 @@ export default function TxnList({ txns }: { txns: Transaction[] }) {
       budget: { ...s.budget, transactions: s.budget.transactions.filter((t) => t.id !== id) },
     }));
 
-  if (sorted.length === 0) return <p className="text-muted">Nessun movimento in questo periodo.</p>;
+  if (state.budget.transactions.length === 0) return <p className="text-muted">Ancora nessun movimento.</p>;
 
   return (
+    <>
+    <TxnFilters f={filter} onChange={setFilter} categories={state.budget.categories} periodLabel={periodLabel} />
+    {filtering && sorted.length > 0 && (
+      <p className="mb-2 flex flex-wrap gap-x-4 tabular-nums" role="status">
+        <span className="text-muted">{countLabel(sorted.length)}</span>
+        {sum.entrate > 0 && <span className={TONE.entrata}>+{formatEur(sum.entrate)}</span>}
+        {sum.spese > 0 && <span className={TONE.spesa}>−{formatEur(sum.spese)}</span>}
+        {sum.risparmi > 0 && <span className={TONE.risparmio}>−{formatEur(sum.risparmi)} messi da parte</span>}
+      </p>
+    )}
+    {sorted.length === 0 ? <p className="text-muted" role="status">{filtering ? "Nessun movimento con questi filtri." : "Nessun movimento in questo periodo."}</p> : (
     <div className="overflow-x-auto">
       <table className="w-full text-left">
         <thead className="text-muted">
@@ -44,7 +62,7 @@ export default function TxnList({ txns }: { txns: Transaction[] }) {
               <td className="py-2 pr-3 tabular-nums">{new Date(t.date + "T12:00").toLocaleDateString("it-IT")}</td>
               <td className="py-2 pr-3">{names.get(t.categoryId) ?? "Senza categoria"}{t.kind === "risparmio" && <span className="ml-2 whitespace-nowrap text-[0.85em] text-muted"><PiggyBank size={14} className="mr-1 inline align-[-2px]" aria-hidden />Risparmio</span>}</td>
               <td className="py-2 pr-3 text-muted">{t.name && <span className="font-medium text-foreground">{t.name}</span>}{t.name && t.note ? " · " : ""}{t.note}</td>
-              <td className="py-2 pr-3 text-right font-medium tabular-nums">
+              <td className={`whitespace-nowrap py-2 pr-3 text-right font-medium tabular-nums ${TONE[t.kind]}`}>
                 {t.kind === "entrata" ? "+" : "−"}{formatEur(t.amount)}
               </td>
               <td className="whitespace-nowrap py-2 text-right">
@@ -61,5 +79,7 @@ export default function TxnList({ txns }: { txns: Transaction[] }) {
         </button>
       )}
     </div>
+    )}
+    </>
   );
 }
