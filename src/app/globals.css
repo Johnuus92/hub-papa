@@ -22,6 +22,7 @@
   --series-2: #f47230;
   --series-3: #00b894;
   --critical: #e5372b;
+  --positive: #15803d;
 }
 
 [data-theme="scuro"] {
@@ -44,6 +45,7 @@
   --series-2: #e76624;
   --series-3: #00a888;
   --critical: #ff5a4f;
+  --positive: #3ecf74;
 }
 
 @theme inline {
@@ -59,6 +61,7 @@
   --color-series-2: var(--series-2);
   --color-series-3: var(--series-3);
   --color-critical: var(--critical);
+  --color-positive: var(--positive);
   --color-frame: var(--frame);
   --color-frame-fg: var(--frame-fg);
   --color-frame-muted: var(--frame-muted);

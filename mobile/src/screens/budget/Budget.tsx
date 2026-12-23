@@ -1,23 +1,25 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, FileSpreadsheet, Pencil, Plus, Tags, Trash2, Wallet } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileSpreadsheet, Pencil, Plus, SearchX, SlidersHorizontal, Tags, Trash2, Wallet } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { KINDS, KIND_LABEL, KIND_PLURAL, MONTHS, byCategory, formatEur, inMonth, inYear, isSubCategory, parseAmount, percent, recorded, todayIso, totals } from "@/lib/budget";
 import { addTransaction, txnNames, updateTransaction } from "@/lib/payments";
+import { NO_FILTER, activeFilters, countLabel, filterTxns, isFiltering, type TxnFilter } from "@/lib/txn-filter";
 import type { BudgetCategory, Transaction, TxnKind } from "@/lib/types";
 import YearChart from "@/components/budget/YearChart";
 import CsvTools from "@/components/budget/CsvTools";
 import Screen from "@m/ui/Screen";
 import Payments from "./Payments";
 import Sheet from "@m/ui/Sheet";
-import { BarButton, DateRow, Empty, Row, Section, Segmented, SelectRow } from "@m/ui/kit";
+import { BarButton, DateRow, Empty, FieldRow, Row, SearchField, Section, Segmented, SelectRow } from "@m/ui/kit";
 import { actionSheet, confirm, prompt, SwipeRow, toast } from "@m/ui/overlays";
 
 type View = "mese" | "anno" | "pagamenti" | "categorie";
 
 const SAVE = "#0a84ff"; // risparmi: blu, per non confonderli con le entrate
+const TONE: Record<TxnKind, string> = { entrata: "#34c759", spesa: "var(--ios-red)", risparmio: SAVE };
 
 function shiftMonth(ym: string, delta: number) {
   const [y, m] = ym.split("-").map(Number);
@@ -71,7 +73,7 @@ export default function Budget() {
           <Breakdown header="Spese per categoria" rows={byCategory(data, txns, "spesa")} months={view === "anno" ? 12 : 1} limits />
           <Breakdown header="Entrate per categoria" rows={byCategory(data, txns, "entrata")} months={1} />
           <Breakdown header="Risparmi per categoria" rows={byCategory(data, txns, "risparmio")} months={1} color={SAVE} />
-          <TxnSections txns={txns} onAdd={() => setAdding(true)} />
+          <TxnSections txns={txns} periodLabel={label} onAdd={() => setAdding(true)} />
           </>
           )}
         </>
@@ -118,14 +120,19 @@ function Breakdown({ header, rows, months, limits, color = "#34c759" }: { header
   );
 }
 
-function TxnSections({ txns, onAdd }: { txns: Transaction[]; onAdd: () => void }) {
+function TxnSections({ txns, periodLabel, onAdd }: { txns: Transaction[]; periodLabel: string; onAdd: () => void }) {
   const { state, update } = useHub();
   const names = new Map(state.budget.categories.map((c) => [c.id, c.name]));
   const [all, setAll] = useState(false);
   const [editing, setEditing] = useState<{ t: Transaction; n: number } | null>(null); // n: ogni apertura riparte dai dati salvati
   const [editOpen, setEditOpen] = useState(false);
   const edit = (t: Transaction) => { setEditing((e) => ({ t, n: (e?.n ?? 0) + 1 })); setEditOpen(true); };
-  const sorted = [...txns].sort((a, b) => b.date.localeCompare(a.date));
+  const [filter, setFilter] = useState<TxnFilter>(NO_FILTER);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filtering = isFiltering(filter);
+  const active = activeFilters(filter);
+  const sorted = filterTxns(state.budget, txns, filter);
+  const sum = totals(sorted);
   const shown = all ? sorted : sorted.slice(0, 40);
   const days = new Map<string, Transaction[]>();
   for (const t of shown) days.set(t.date, [...(days.get(t.date) ?? []), t]);
@@ -133,24 +140,73 @@ function TxnSections({ txns, onAdd }: { txns: Transaction[]; onAdd: () => void }
     update((s) => ({ ...s, budget: { ...s.budget, transactions: s.budget.transactions.filter((t) => t.id !== id) } }));
     toast("Movimento eliminato", Trash2);
   };
-  if (!sorted.length) return <Section header="Movimenti"><div className="row-wrap"><Empty icon={Wallet} title="Nessun movimento" text="Registra spese, entrate e risparmi per vedere il bilancio." action={<button className="btn-tinted" onClick={onAdd}><Plus size={16} /> Aggiungi</button>} /></div></Section>;
+  if (!state.budget.transactions.length) return <Section header="Movimenti"><div className="row-wrap"><Empty icon={Wallet} title="Nessun movimento" text="Registra spese, entrate e risparmi per vedere il bilancio." action={<button className="btn-tinted" onClick={onAdd}><Plus size={16} /> Aggiungi</button>} /></div></Section>;
   const today = todayIso();
   return (
     <>
+      <div className="mb-3 flex items-center gap-1 px-4" role="search" aria-label="Filtra i movimenti">
+        <div className="min-w-0 flex-1"><SearchField value={filter.q} onChange={(q) => setFilter((f) => ({ ...f, q }))} placeholder="Cerca nei movimenti" /></div>
+        <BarButton icon={SlidersHorizontal} label={active ? `Filtri: ${active} attivi` : "Filtri"} badge={active || undefined} onPress={() => setFilterOpen(true)} />
+      </div>
+      {filtering && sorted.length > 0 && (
+        <div className="mb-4 flex flex-wrap gap-x-3 px-8 t-sub tabular-nums" role="status">
+          <span className="text-ios-label2">{countLabel(sorted.length)}</span>
+          {sum.entrate > 0 && <span style={{ color: TONE.entrata }}>+{formatEur(sum.entrate)}</span>}
+          {sum.spese > 0 && <span style={{ color: TONE.spesa }}>−{formatEur(sum.spese)}</span>}
+          {sum.risparmi > 0 && <span style={{ color: TONE.risparmio }}>−{formatEur(sum.risparmi)}</span>}
+        </div>
+      )}
+      {!sorted.length && (
+        <Section><div className="row-wrap">{filtering
+          ? <Empty icon={SearchX} title="Nessun risultato" text="Nessun movimento con questi filtri." action={<button className="btn-tinted" onClick={() => setFilter(NO_FILTER)}>Togli i filtri</button>} />
+          : <Empty icon={Wallet} title="Nessun movimento" text="Niente in questo periodo." action={<button className="btn-tinted" onClick={onAdd}><Plus size={16} /> Aggiungi</button>} />}</div></Section>
+      )}
       {[...days].map(([d, list]) => (
-        <Section key={d} header={`${new Date(d + "T12:00").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}${d > today ? " · in programma" : ""}`}>
+        <Section key={d} header={`${new Date(d + "T12:00").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", ...(d.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}) })}${d > today ? " · in programma" : ""}`}>
           {list.map((t) => (
             <SwipeRow key={t.id} right={[{ label: "Modifica", color: "var(--ios-gray)", icon: Pencil, onPress: () => edit(t) }, { label: "Elimina", color: "var(--ios-red)", icon: Trash2, onPress: () => remove(t.id) }]}>
               <Row onPress={() => edit(t)} title={t.name || (names.get(t.categoryId) ?? "Senza categoria")} subtitle={[t.name && (names.get(t.categoryId) ?? "Senza categoria"), t.kind === "risparmio" && "Risparmio", t.note].filter(Boolean).join(" · ") || undefined}
-                value={<span className={`tabular-nums font-medium ${t.kind === "entrata" ? "text-[#34c759]" : t.kind === "risparmio" ? "text-[#0a84ff]" : "text-ios-label"}`}>{t.kind === "entrata" ? "+" : "−"}{formatEur(t.amount)}</span>} />
+                value={<span className="tabular-nums font-medium" style={{ color: TONE[t.kind] }}>{t.kind === "entrata" ? "+" : "−"}{formatEur(t.amount)}</span>} />
             </SwipeRow>
           ))}
         </Section>
       ))}
       {sorted.length > 40 && <div className="mb-6 text-center"><button className="btn-plain" onClick={() => setAll((v) => !v)}>{all ? "Mostra meno" : `Mostra tutti (${sorted.length})`}</button></div>}
+      <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} f={filter} onChange={setFilter} periodLabel={periodLabel} count={sorted.length} />
       {editing && <NewTxnSheet key={editing.n} edit={editing.t} open={editOpen} onClose={() => setEditOpen(false)} />}
     </>
   );
+}
+
+const RANGE: TxnFilter["range"][] = ["periodo", "tutto", "date"];
+
+function FilterSheet({ open, onClose, f, onChange, periodLabel, count }: { open: boolean; onClose: () => void; f: TxnFilter; onChange: (f: TxnFilter) => void; periodLabel: string; count: number }) {
+  const { state } = useHub();
+  const set = (p: Partial<TxnFilter>) => onChange({ ...f, ...p });
+  const cats = state.budget.categories.filter((c) => !f.kind || c.kind === f.kind);
+  return (
+    <Sheet open={open} onClose={onClose} title="Filtri" left={<button className="disabled:opacity-40" disabled={!activeFilters(f)} onClick={() => onChange({ ...NO_FILTER, q: f.q })}>Azzera</button>} right={<button className="font-semibold" onClick={onClose}>Fine</button>}>
+      <div className="px-4 pb-4 pt-4"><Segmented value={f.kind || "tutti"} onChange={(v) => { const kind = v === "tutti" ? "" : v; set({ kind, categoryId: kind && state.budget.categories.find((c) => c.id === f.categoryId)?.kind !== kind ? "" : f.categoryId }); }} options={[{ value: "tutti", label: "Tutti" }, ...KINDS.map((k) => ({ value: k, label: KIND_PLURAL[k] }))]} /></div>
+      <Section>
+        <SelectRow label="Categoria" value={f.categoryId} options={[{ value: "", label: "Tutte" }, ...cats.map((c) => ({ value: c.id, label: c.name }))]} onChange={(categoryId) => set({ categoryId })} />
+        <SelectRow label="Periodo" value={f.range} options={RANGE.map((value) => ({ value, label: value === "periodo" ? `Solo ${periodLabel}` : value === "tutto" ? "Tutti" : "Scegli le date" }))} onChange={(range) => set({ range })} />
+        {f.range === "date" && <DateRow label="Dal" value={f.from} onChange={(from) => set({ from })} clearable />}
+        {f.range === "date" && <DateRow label="Al" value={f.to} onChange={(to) => set({ to })} clearable />}
+      </Section>
+      <Section header="Importo" footer={count ? `Trovati: ${countLabel(count)}.` : "Nessun movimento con questi filtri."}>
+        <AmountRow label="Da €" value={f.min} onChange={(min) => set({ min })} />
+        <AmountRow label="A €" value={f.max} onChange={(max) => set({ max })} />
+      </Section>
+    </Sheet>
+  );
+}
+
+/** Importo facoltativo: tiene il testo scritto e passa il numero solo se è valido. */
+function AmountRow({ label, value, onChange }: { label: string; value: number | null; onChange: (v: number | null) => void }) {
+  const [text, setText] = useState(value === null ? "" : String(value).replace(".", ","));
+  const parse = (v: string) => { const n = v.trim() ? parseAmount(v) : NaN; return Number.isFinite(n) && n >= 0 ? n : null; };
+  const shown = value === null && parse(text) !== null ? "" : text; // «Azzera»
+  return <FieldRow label={label} value={shown} inputMode="decimal" placeholder="Qualsiasi" onChange={(v) => { setText(v); onChange(parse(v)); }} />;
 }
 
 const REMIND = [{ value: "-1", label: "Mai" }, { value: "0", label: "Il giorno stesso" }, { value: "1", label: "1 giorno prima" }, { value: "3", label: "3 giorni prima" }, { value: "7", label: "1 settimana prima" }];
