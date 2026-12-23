@@ -429,7 +429,7 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
     const cat = cats.find((c) => c.id === sub?.categoryId) ?? cats.find((c) => n.includes(norm(c.name)) || norm(c.name).split(/\s+/).some((w) => w.length > 3 && n.includes(w))) ?? cats.find((c) => /altr/i.test(c.name)) ?? cats[0];
     if (!cat) return;
     const id = newId();
-    update((s) => addTransaction(s, { id, date: p.date ?? today, kind, categoryId: cat.id, amount: p.amount!, ...(sub ? { name: sub.name, note: "" } : { note: title }) }));
+    update((s) => addTransaction(s, { id, date: p.date ?? today, kind, categoryId: cat.id, amount: p.amount!, name: sub?.name ?? title, note: "" }));
     open(`${kind === "spesa" ? "Spesa" : "Entrata"} registrata in «${cat.name}»`, "/budget");
   }
 

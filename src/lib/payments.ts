@@ -164,10 +164,9 @@ export function payOccurrence(state: HubState, id: string, date: string, amount?
   const a = amount ?? d.amount;
   if (!a || a <= 0) return s;
   const categoryId = payCategory(state, d);
-  const sub = isSubCategory(state.budget.categories.find((c) => c.id === categoryId));
   const t: Transaction = {
     id: txnId(id, date), date: date < today ? date : today, kind: d.kind === "incasso" ? "entrata" : "spesa",
-    categoryId, amount: Math.round(a * 100) / 100, ...(sub ? { name: d.title, note: "" } : { note: d.title }), remindDays: null,
+    categoryId, amount: Math.round(a * 100) / 100, name: d.title, note: "", remindDays: null,
   };
   return { ...s, budget: { ...s.budget, transactions: [...s.budget.transactions.filter((x) => x.id !== t.id), t] } };
 }
@@ -179,6 +178,15 @@ export function subNames(state: HubState): string[] {
   const mine = [...payments(state).filter((d) => payType(d) === "abbonamento").map((d) => d.title), ...state.budget.transactions.flatMap((t) => (t.name ? [t.name] : []))];
   const seen = new Set<string>();
   return [...mine, ...SERVICES.filter((x) => x.type === "abbonamento").map((x) => x.name)].filter((x) => !seen.has(fold(x)) && !!seen.add(fold(x)));
+}
+
+/** Nomi da proporre in una categoria: quelli già usati lì, i pagamenti fissi e, per gli abbonamenti, i servizi comuni. */
+export function txnNames(state: HubState, categoryId: string): string[] {
+  const cat = state.budget.categories.find((c) => c.id === categoryId);
+  if (isSubCategory(cat)) return subNames(state);
+  const used = state.budget.transactions.filter((t) => t.name && t.categoryId === categoryId).sort((a, b) => b.date.localeCompare(a.date)).map((t) => t.name!);
+  const seen = new Set<string>();
+  return [...payments(state).filter((d) => payCategory(state, d) === categoryId).map((d) => d.title), ...used].filter((x) => !seen.has(fold(x)) && !!seen.add(fold(x)));
 }
 
 /** Riconosce un abbonamento scritto al volo («netflix», «abbonamento palestra») e la categoria in cui va. */
@@ -194,15 +202,15 @@ export function subOf(state: HubState, text: string): { categoryId: string; name
 }
 
 /**
- * Registra un movimento scritto a mano. Se è un abbonamento già nel calendario, con un pagamento ancora da segnare
+ * Registra un movimento scritto a mano. Se ha il nome di un abbonamento o pagamento già nel calendario, con un pagamento ancora da segnare
  * a meno di una settimana di distanza, vale come quel pagamento: altrimenti l'addebito automatico lo conterebbe due volte.
  */
 export function addTransaction(state: HubState, t: Transaction, today = todayIso()): HubState {
-  if (t.name && t.kind === "spesa" && t.date <= today) {
+  if (t.name && t.date <= today) {
     const at = parseIso(t.date).getTime();
     const gap = (x: string) => Math.abs(parseIso(x).getTime() - at);
     for (const d of payments(state)) {
-      if (d.kind !== "pagamento" || fold(d.title) !== fold(t.name)) continue;
+      if (d.kind !== (t.kind === "spesa" ? "pagamento" : "incasso") || fold(d.title) !== fold(t.name)) continue;
       const date = occ(d, iso(new Date(at - 7 * 86400000)), iso(new Date(at + 7 * 86400000))).filter((x) => !d.done.includes(x) && !d.skip?.includes(x)).sort((a, b) => gap(a) - gap(b))[0];
       if (!date) continue;
       const s = payOccurrence(state, d.id, date, t.amount, today);
@@ -211,6 +219,18 @@ export function addTransaction(state: HubState, t: Transaction, today = todayIso
     }
   }
   return { ...state, budget: { ...state.budget, transactions: [...state.budget.transactions, t] } };
+}
+
+/** Salva le modifiche a un movimento (l'id resta: se viene dal calendario, lì l'importo si aggiorna). */
+export function updateTransaction(state: HubState, t: Transaction): HubState {
+  const old = state.budget.transactions.find((x) => x.id === t.id);
+  if (!old) return state;
+  const s = { ...state, budget: { ...state.budget, transactions: state.budget.transactions.map((x) => (x.id === t.id ? t : x)) } };
+  if (old.date === t.date && old.remindDays === t.remindDays) return s;
+  // data o avviso cambiati: l'avviso già dato valeva per quelli di prima
+  const key = `b:${t.id}`;
+  const n = state.notifications;
+  return { ...s, notifications: { ...n, notified: n.notified.filter((x) => x !== key), dismissed: n.dismissed.filter((x) => x !== key) } };
 }
 
 /** Annulla «Pagato»: torna da pagare e il movimento sparisce dal budget. */

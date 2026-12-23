@@ -197,7 +197,7 @@ function buildRows(q: string, p: Quick, state: HubState, { shop, update, go, don
     const cat = cats.find((c) => c.id === sub?.categoryId) ?? cats.find((c) => n.includes(norm(c.name)) || norm(c.name).split(/\s+/).some((w) => w.length > 3 && n.includes(w))) ?? cats.find((c) => /altr/i.test(c.name)) ?? cats[0];
     if (!cat) return;
     const id = newId();
-    update((s) => addTransaction(s, { id, date: p.date ?? today, kind, categoryId: cat.id, amount: p.amount!, ...(sub ? { name: sub.name, note: "" } : { note: title }) }));
+    update((s) => addTransaction(s, { id, date: p.date ?? today, kind, categoryId: cat.id, amount: p.amount!, name: sub?.name ?? title, note: "" }));
     done(`${kind === "spesa" ? "Spesa" : "Entrata"} registrata in «${cat.name}»`, "/budget");
   }
   const verbish = (x: string) => /^(?:\S+(?:are|ere|ire)|pagare|bollo|ritirare)\b/i.test(x.trim()) || !!parseQuick(x).date;

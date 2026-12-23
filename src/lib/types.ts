@@ -111,7 +111,7 @@ export interface Transaction {
   categoryId: string;
   amount: number; // sempre positivo
   note: string;
-  name?: string; // nome dell'abbonamento (categoria «Abbonamenti»)
+  name?: string; // come si chiama (es. Netflix, Benzina); obbligatorio solo per gli abbonamenti
   remindDays?: number | null; // per movimenti futuri: avviso N giorni prima
 }
 
