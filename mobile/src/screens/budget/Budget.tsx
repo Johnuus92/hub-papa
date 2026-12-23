@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, FileSpreadsheet, Pencil, Plus, Tags, Trash2, Wallet } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
-import { MONTHS, byCategory, formatEur, inMonth, inYear, isSubCategory, parseAmount, todayIso, totals } from "@/lib/budget";
+import { KINDS, KIND_LABEL, KIND_PLURAL, MONTHS, byCategory, formatEur, inMonth, inYear, isSubCategory, parseAmount, percent, recorded, todayIso, totals } from "@/lib/budget";
 import { addTransaction, txnNames, updateTransaction } from "@/lib/payments";
 import type { BudgetCategory, Transaction, TxnKind } from "@/lib/types";
 import YearChart from "@/components/budget/YearChart";
@@ -16,6 +16,8 @@ import { BarButton, DateRow, Empty, Row, Section, Segmented, SelectRow } from "@
 import { actionSheet, confirm, prompt, SwipeRow, toast } from "@m/ui/overlays";
 
 type View = "mese" | "anno" | "pagamenti" | "categorie";
+
+const SAVE = "#0a84ff"; // risparmi: blu, per non confonderli con le entrate
 
 function shiftMonth(ym: string, delta: number) {
   const [y, m] = ym.split("-").map(Number);
@@ -61,13 +63,14 @@ export default function Budget() {
             <div className="mt-3 grid grid-cols-3 gap-2 tabular-nums">
               <Stat label="Entrate" v={formatEur(t.entrate)} p={formatEur(pt.entrate)} color="#34c759" />
               <Stat label="Spese" v={formatEur(t.spese)} p={formatEur(pt.spese)} color="var(--ios-red)" />
-              <Stat label="Risparmio" v={t.risparmio == null ? "–" : `${t.risparmio.toLocaleString("it-IT", { maximumFractionDigits: 1 })}%`} p={pt.risparmio == null ? "–" : `${pt.risparmio.toLocaleString("it-IT", { maximumFractionDigits: 1 })}%`} />
+              <Stat label="Risparmi" v={formatEur(t.risparmi)} p={formatEur(pt.risparmi)} color={SAVE} />
             </div>
-            <div className="mt-2 t-cap text-ios-label2">Sotto: {view === "anno" ? year - 1 : "mese prima"}</div>
+            <div className="mt-2 t-cap text-ios-label2">Sotto: {view === "anno" ? year - 1 : "mese prima"}{t.risparmi > 0 && t.quota !== null ? `. Metti da parte il ${percent(t.quota)} delle entrate.` : ""}</div>
           </div>
           {view === "anno" && <div className="m-card reused mx-4 mb-6 p-3"><YearChart months={monthly} /></div>}
           <Breakdown header="Spese per categoria" rows={byCategory(data, txns, "spesa")} months={view === "anno" ? 12 : 1} limits />
           <Breakdown header="Entrate per categoria" rows={byCategory(data, txns, "entrata")} months={1} />
+          <Breakdown header="Risparmi per categoria" rows={byCategory(data, txns, "risparmio")} months={1} color={SAVE} />
           <TxnSections txns={txns} onAdd={() => setAdding(true)} />
           </>
           )}
@@ -91,7 +94,7 @@ function Stat({ label, v, p, color }: { label: string; v: string; p: string; col
   );
 }
 
-function Breakdown({ header, rows, months, limits }: { header: string; rows: { category: BudgetCategory; total: number }[]; months: number; limits?: boolean }) {
+function Breakdown({ header, rows, months, limits, color = "#34c759" }: { header: string; rows: { category: BudgetCategory; total: number }[]; months: number; limits?: boolean; color?: string }) {
   if (!rows.length) return null;
   const max = Math.max(...rows.map((r) => Math.max(r.total, (limits && r.category.monthlyLimit ? r.category.monthlyLimit * months : 0))), 1);
   return (
@@ -106,7 +109,7 @@ function Breakdown({ header, rows, months, limits }: { header: string; rows: { c
               <span className={`tabular-nums ${over ? "text-ios-red font-semibold" : ""}`}>{formatEur(total)}{lim != null && <span className="text-ios-label2 font-normal"> / {formatEur(lim)}</span>}</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-ios-fill">
-              <div className="h-full rounded-full" style={{ width: `${Math.min(100, (total / (lim ?? max)) * 100)}%`, background: over ? "var(--ios-red)" : limits ? "var(--ios-tint)" : "#34c759" }} />
+              <div className="h-full rounded-full" style={{ width: `${Math.min(100, (total / (lim ?? max)) * 100)}%`, background: over ? "var(--ios-red)" : limits ? "var(--ios-tint)" : color }} />
             </div>
           </div>
         );
@@ -130,7 +133,7 @@ function TxnSections({ txns, onAdd }: { txns: Transaction[]; onAdd: () => void }
     update((s) => ({ ...s, budget: { ...s.budget, transactions: s.budget.transactions.filter((t) => t.id !== id) } }));
     toast("Movimento eliminato", Trash2);
   };
-  if (!sorted.length) return <Section header="Movimenti"><div className="row-wrap"><Empty icon={Wallet} title="Nessun movimento" text="Registra spese ed entrate per vedere il bilancio." action={<button className="btn-tinted" onClick={onAdd}><Plus size={16} /> Aggiungi</button>} /></div></Section>;
+  if (!sorted.length) return <Section header="Movimenti"><div className="row-wrap"><Empty icon={Wallet} title="Nessun movimento" text="Registra spese, entrate e risparmi per vedere il bilancio." action={<button className="btn-tinted" onClick={onAdd}><Plus size={16} /> Aggiungi</button>} /></div></Section>;
   const today = todayIso();
   return (
     <>
@@ -138,8 +141,8 @@ function TxnSections({ txns, onAdd }: { txns: Transaction[]; onAdd: () => void }
         <Section key={d} header={`${new Date(d + "T12:00").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}${d > today ? " · in programma" : ""}`}>
           {list.map((t) => (
             <SwipeRow key={t.id} right={[{ label: "Modifica", color: "var(--ios-gray)", icon: Pencil, onPress: () => edit(t) }, { label: "Elimina", color: "var(--ios-red)", icon: Trash2, onPress: () => remove(t.id) }]}>
-              <Row onPress={() => edit(t)} title={t.name || (names.get(t.categoryId) ?? "Senza categoria")} subtitle={[t.name && (names.get(t.categoryId) ?? "Senza categoria"), t.note].filter(Boolean).join(" · ") || undefined}
-                value={<span className={`tabular-nums font-medium ${t.kind === "entrata" ? "text-[#34c759]" : "text-ios-label"}`}>{t.kind === "spesa" ? "−" : "+"}{formatEur(t.amount)}</span>} />
+              <Row onPress={() => edit(t)} title={t.name || (names.get(t.categoryId) ?? "Senza categoria")} subtitle={[t.name && (names.get(t.categoryId) ?? "Senza categoria"), t.kind === "risparmio" && "Risparmio", t.note].filter(Boolean).join(" · ") || undefined}
+                value={<span className={`tabular-nums font-medium ${t.kind === "entrata" ? "text-[#34c759]" : t.kind === "risparmio" ? "text-[#0a84ff]" : "text-ios-label"}`}>{t.kind === "entrata" ? "+" : "−"}{formatEur(t.amount)}</span>} />
             </SwipeRow>
           ))}
         </Section>
@@ -178,16 +181,16 @@ export function NewTxnSheet({ open, onClose, edit }: { open: boolean; onClose: (
       onClose();
       return;
     }
-    toast(kind === "spesa" ? "Spesa registrata" : "Entrata registrata");
+    toast(recorded(kind));
     setAmount(""); setNote(""); setName(""); setDate(todayIso());
     onClose();
   }
   return (
     <Sheet open={open} onClose={onClose} title={edit ? "Modifica movimento" : "Nuovo movimento"} left={<button onClick={onClose}>Annulla</button>} right={<button className="font-semibold disabled:opacity-40" disabled={!ok} onClick={save}>{edit ? "Salva" : "Aggiungi"}</button>}>
-      <div className="px-4 pb-4 pt-4"><Segmented value={kind} onChange={setKind} options={[{ value: "spesa", label: "Spesa" }, { value: "entrata", label: "Entrata" }]} /></div>
+      <div className="px-4 pb-4 pt-4"><Segmented value={kind} onChange={setKind} options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} /></div>
       <div className="mb-6 flex items-baseline justify-center gap-1 px-4">
         <input autoFocus={!edit} inputMode="decimal" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Importo in euro"
-          className={`w-full bg-transparent text-center text-[2.6rem] font-semibold tabular-nums outline-none ${kind === "entrata" ? "text-[#34c759]" : ""}`} />
+          className={`w-full bg-transparent text-center text-[2.6rem] font-semibold tabular-nums outline-none ${kind === "entrata" ? "text-[#34c759]" : kind === "risparmio" ? "text-[#0a84ff]" : ""}`} />
         <span className="text-[1.6rem] text-ios-label2">€</span>
       </div>
       <Section>
@@ -215,7 +218,7 @@ function Categories() {
   const used = new Set(state.budget.transactions.map((t) => t.categoryId));
   const patch = (id: string, p: Partial<BudgetCategory>) => update((s) => ({ ...s, budget: { ...s.budget, categories: s.budget.categories.map((c) => (c.id === id ? { ...c, ...p } : c)) } }));
   async function add(kind: TxnKind) {
-    const name = await prompt({ title: kind === "spesa" ? "Nuova categoria di spesa" : "Nuova categoria di entrata", placeholder: "Nome", ok: "Aggiungi" });
+    const name = await prompt({ title: `Nuova categoria di ${KIND_LABEL[kind].toLowerCase()}`, placeholder: "Nome", ok: "Aggiungi" });
     if (name?.trim()) update((s) => ({ ...s, budget: { ...s.budget, categories: [...s.budget.categories, { id: newId(), name: name.trim(), kind, monthlyLimit: null }] } }));
   }
   function edit(c: BudgetCategory) {
@@ -237,10 +240,10 @@ function Categories() {
   }
   return (
     <>
-      {(["spesa", "entrata"] as const).map((k) => (
-        <Section key={k} header={k === "spesa" ? "Spese" : "Entrate"} footer={k === "spesa" ? "Tocca una categoria per rinominarla o darle un limite al mese: la barra diventa rossa se lo superi." : undefined}>
+      {KINDS.map((k) => (
+        <Section key={k} header={KIND_PLURAL[k]} footer={k === "spesa" ? "Tocca una categoria per rinominarla o darle un limite al mese: la barra diventa rossa se lo superi." : undefined}>
           {state.budget.categories.filter((c) => c.kind === k).map((c) => (
-            <Row key={c.id} title={c.name} icon={Tags} iconBg={k === "spesa" ? "#ff9500" : "#34c759"} value={c.monthlyLimit ? `${formatEur(c.monthlyLimit)} al mese` : undefined} chevron onPress={() => edit(c)} />
+            <Row key={c.id} title={c.name} icon={Tags} iconBg={k === "spesa" ? "#ff9500" : k === "risparmio" ? SAVE : "#34c759"} value={c.monthlyLimit ? `${formatEur(c.monthlyLimit)} al mese` : undefined} chevron onPress={() => edit(c)} />
           ))}
           <Row title={<span className="text-tint">Aggiungi categoria</span>} leading={<Plus size={20} className="text-tint" />} onPress={() => add(k)} />
         </Section>

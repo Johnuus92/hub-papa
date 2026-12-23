@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
-import { parseAmount } from "@/lib/budget";
+import { KINDS, KIND_LABEL, KIND_PLURAL, parseAmount } from "@/lib/budget";
 import type { BudgetCategory, TxnKind } from "@/lib/types";
 
 export default function CategoryManager() {
@@ -33,7 +33,7 @@ export default function CategoryManager() {
 
   const section = (k: TxnKind) => (
     <div>
-      <h3 className="mb-2 font-semibold">{k === "spesa" ? "Spese" : "Entrate"}</h3>
+      <h3 className="mb-2 font-semibold">{KIND_PLURAL[k]}</h3>
       <ul className="flex flex-col gap-2">
         {state.budget.categories.filter((c) => c.kind === k).map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-2">
@@ -68,15 +68,15 @@ export default function CategoryManager() {
   return (
     <div className="flex flex-col gap-6">
       <p className="text-muted">Il limite mensile serve per gli avvisi quando una categoria di spesa lo supera.</p>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-3">
         {section("spesa")}
         {section("entrata")}
+        {section("risparmio")}
       </div>
       <form onSubmit={add} className="flex flex-wrap gap-2">
         <input className="input flex-1" placeholder="Nuova categoria" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome nuova categoria" />
         <select className="input w-auto" value={kind} onChange={(e) => setKind(e.target.value as TxnKind)} aria-label="Tipo">
-          <option value="spesa">Spesa</option>
-          <option value="entrata">Entrata</option>
+          {KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
         </select>
         <button className="btn btn-primary" type="submit">Aggiungi</button>
       </form>

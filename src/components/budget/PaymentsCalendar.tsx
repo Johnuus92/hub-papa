@@ -5,7 +5,7 @@ import { Check, Plus, RefreshCw, TriangleAlert, Undo2 } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { iso, parseIso } from "@/lib/agenda";
 import { MONTHS, formatEur, parseAmount, todayIso } from "@/lib/budget";
-import { ended, monthRange, monthTotals, nextDate, overdue, payColor, payItems, payOccurrence, payType, payments, resumePayment, stopPayment, unpayOccurrence, yearly, type PayItem, type PayType } from "@/lib/payments";
+import { doneWord, ended, monthRange, monthTotals, nextDate, overdue, payColor, payItems, payOccurrence, payType, payments, resumePayment, stopPayment, unpayOccurrence, yearly, type PayItem, type PayType } from "@/lib/payments";
 import { REPEATS } from "@/components/notifications/DeadlineForm";
 import type { Deadline } from "@/lib/types";
 import PayMark from "./PayMark";
@@ -34,8 +34,8 @@ export default function PaymentsCalendar({ ym }: { ym: string }) {
   const dayItems = day ? items.filter((i) => i.date === day) : [];
 
   const tiles = [
-    { label: `Da pagare a ${MONTHS[month].toLowerCase()}`, value: formatEur(tot.due), hint: tot.unknown ? `più ${tot.unknown} senza importo` : "" },
-    { label: "Già pagato", value: formatEur(tot.paid), hint: "" },
+    { label: `Da pagare a ${MONTHS[month].toLowerCase()}`, value: formatEur(tot.due), hint: [tot.toSave && `più ${formatEur(tot.toSave)} da mettere da parte`, tot.unknown && `più ${tot.unknown} senza importo`].filter(Boolean).join(", ") },
+    { label: "Già pagato", value: formatEur(tot.paid), hint: tot.saved ? `più ${formatEur(tot.saved)} messi da parte` : "" },
     { label: "Entrate del mese", value: formatEur(tot.income), hint: "" },
     { label: "I tuoi abbonamenti", value: `${formatEur(subsYear / 12)} al mese`, hint: subsYear ? `${formatEur(subsYear)} all'anno` : "" },
   ];
@@ -103,7 +103,7 @@ function MonthGrid({ ym, items, today, selected, onSelect }: { ym: string; items
         {days.map((d, n) => {
           const list = items.filter((i) => i.date === d);
           const out = list.reduce((s, i) => s + (i.income ? 0 : i.amount ?? 0), 0);
-          const label = `${dayLong(d)}: ${list.length ? list.map((i) => `${i.title} ${signed(i)}${i.status === "pagato" ? (i.income ? " ricevuto" : " pagato") : ""}`).join(", ") : "nessun pagamento"}`;
+          const label = `${dayLong(d)}: ${list.length ? list.map((i) => `${i.title} ${signed(i)}${i.status === "pagato" ? ` ${doneWord(i).toLowerCase()}` : ""}`).join(", ") : "nessun pagamento"}`;
           return (
             <button key={d} onClick={() => onSelect(d)} aria-label={label} aria-pressed={selected === d} style={n === 0 ? { gridColumnStart: lead + 1 } : undefined}
               className={`flex min-h-[6.6rem] min-w-0 flex-col gap-1 rounded-xl border p-1.5 text-left transition-colors ${selected === d ? "border-primary bg-primary/10" : "border-line bg-background hover:bg-hover"}`}>
@@ -143,7 +143,7 @@ function PayRow({ i, hideDate }: { i: PayItem; hideDate?: boolean }) {
     update((s) => payOccurrence(s, i.deadlineId!, i.date, a));
     setAsking(false);
   };
-  const info = [hideDate ? "" : dayShort(i.date), paid ? (i.income ? "ricevuto" : "pagato") : i.auto ? (i.income ? "accredito automatico" : "addebito automatico") : "", i.discreet ? "solo se ti riguarda" : "", i.source !== "scadenza" ? i.note : ""].filter(Boolean).join(" · ");
+  const info = [hideDate ? "" : dayShort(i.date), paid ? doneWord(i).toLowerCase() : i.auto ? `${i.income ? "accredito" : i.saving ? "versamento" : "addebito"} automatico` : "", i.discreet ? "solo se ti riguarda" : "", i.source !== "scadenza" ? i.note : ""].filter(Boolean).join(" · ");
   return (
     <li className="flex flex-wrap items-center gap-3 py-2.5">
       <PayMark title={i.title} color={i.color} />
@@ -153,9 +153,9 @@ function PayRow({ i, hideDate }: { i: PayItem; hideDate?: boolean }) {
       </div>
       <span className={`font-semibold tabular-nums ${paid ? "text-muted" : ""}`}>{signed(i)}</span>
       {i.deadlineId && (paid ? (
-        <button className="btn-icon" onClick={() => update((s) => unpayOccurrence(s, i.deadlineId!, i.date))} aria-label={`Annulla: ${i.title} non è ancora pagato`} title="Annulla «Pagato»"><Undo2 size={15} aria-hidden /></button>
+        <button className="btn-icon" onClick={() => update((s) => unpayOccurrence(s, i.deadlineId!, i.date))} aria-label={`Annulla: ${i.title} non è ancora ${doneWord(i).toLowerCase()}`} title={`Annulla «${doneWord(i)}»`}><Undo2 size={15} aria-hidden /></button>
       ) : !asking && (
-        <button className="btn py-1" onClick={pay} title="Lo registra nei movimenti del budget">{i.income ? "Ricevuto" : "Pagato"}</button>
+        <button className="btn py-1" onClick={pay} title="Lo registra nei movimenti del budget">{doneWord(i)}</button>
       ))}
       {asking && !paid && (
         <form className="flex w-full items-center gap-2" onSubmit={(e) => { e.preventDefault(); pay(); }}>
@@ -169,7 +169,7 @@ function PayRow({ i, hideDate }: { i: PayItem; hideDate?: boolean }) {
   );
 }
 
-const GROUPS: [PayType, string][] = [["abbonamento", "Abbonamenti"], ["pagamento", "Pagamenti e rate"], ["entrata", "Entrate"]];
+const GROUPS: [PayType, string][] = [["abbonamento", "Abbonamenti"], ["pagamento", "Pagamenti e rate"], ["risparmio", "Risparmi"], ["entrata", "Entrate"]];
 
 function Plans({ list, today, onEdit }: { list: Deadline[]; today: string; onEdit: (d: Deadline) => void }) {
   const { update } = useHub();
@@ -193,7 +193,7 @@ function Plans({ list, today, onEdit }: { list: Deadline[]; today: string; onEdi
         {stopped ? <button className="btn py-1" onClick={() => update((s) => resumePayment(s, d.id))}>Riattiva</button> : (
           <div className="flex shrink-0 gap-1.5">
             <button className="btn px-3 py-1" onClick={() => onEdit(d)}>Modifica</button>
-            {payType(d) === "abbonamento" && d.repeat !== "no" && <button className="btn px-3 py-1" onClick={() => update((s) => stopPayment(s, d.id))} title="Non compare più nei prossimi mesi; lo storico resta">Disdetto</button>}
+            {(payType(d) === "abbonamento" || payType(d) === "risparmio") && d.repeat !== "no" && <button className="btn px-3 py-1" onClick={() => update((s) => stopPayment(s, d.id))} title="Non compare più nei prossimi mesi; lo storico resta">{payType(d) === "risparmio" ? "Interrotto" : "Disdetto"}</button>}
           </div>
         )}
       </li>

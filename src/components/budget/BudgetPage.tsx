@@ -84,7 +84,7 @@ export default function BudgetPage() {
             </section>
           )}
 
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid items-start gap-5 lg:grid-cols-2 xl:grid-cols-3">
             <section className="card">
               <h2 className="mb-3 text-[1.15em] font-semibold">Spese per categoria</h2>
               <CategoryBreakdown rows={byCategory(data, txns, "spesa")} months={view === "anno" ? 12 : 1} showLimits />
@@ -92,6 +92,10 @@ export default function BudgetPage() {
             <section className="card">
               <h2 className="mb-3 text-[1.15em] font-semibold">Entrate per categoria</h2>
               <CategoryBreakdown rows={byCategory(data, txns, "entrata")} months={1} showLimits={false} />
+            </section>
+            <section className="card">
+              <h2 className="mb-3 text-[1.15em] font-semibold">Risparmi per categoria</h2>
+              <CategoryBreakdown rows={byCategory(data, txns, "risparmio")} months={1} showLimits={false} />
             </section>
           </div>
 

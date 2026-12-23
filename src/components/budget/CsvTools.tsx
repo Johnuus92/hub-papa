@@ -31,7 +31,7 @@ export default function CsvTools({ periodTxns, periodLabel }: { periodTxns: Tran
     update((s) => {
       const cats: BudgetCategory[] = [...s.budget.categories];
       const find = (name: string, kind: Transaction["kind"]) => {
-        const n = name.trim() || (kind === "spesa" ? "Altre spese" : "Altre entrate");
+        const n = name.trim() || { spesa: "Altre spese", entrata: "Altre entrate", risparmio: "Altri risparmi" }[kind];
         let c = cats.find((x) => x.kind === kind && x.name.toLowerCase() === n.toLowerCase());
         if (!c) {
           c = { id: newId(), name: n, kind, monthlyLimit: null };
@@ -64,8 +64,8 @@ export default function CsvTools({ periodTxns, periodLabel }: { periodTxns: Tran
         </label>
       </div>
       <p className="text-[0.9em] text-muted">
-        Il CSV si apre in Excel. Per importare servono le colonne <em>data</em> e <em>importo</em>; <em>tipo</em>, <em>categoria</em>, <em>nota</em> e <em>nome</em> (dell&apos;abbonamento) sono facoltative.
-        Senza la colonna tipo, gli importi negativi diventano spese.
+        Il CSV si apre in Excel. Per importare servono le colonne <em>data</em> e <em>importo</em>; <em>tipo</em>, <em>categoria</em>, <em>nota</em> e <em>nome</em> sono facoltative.
+        Il tipo può essere spesa, entrata o risparmio. Senza la colonna tipo, gli importi negativi diventano spese.
       </p>
       {msg && <p role="status">{msg}</p>}
     </div>

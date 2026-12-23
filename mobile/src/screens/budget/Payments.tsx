@@ -5,7 +5,7 @@ import { CalendarClock, CircleCheck, Plus, Trash2, Undo2 } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { iso, parseIso } from "@/lib/agenda";
 import { formatEur, parseAmount, todayIso } from "@/lib/budget";
-import { SERVICES, TYPE_CATEGORY, draftOf, emptyDraft, ended, fromService, monthRange, monthTotals, nextDate, overdue, payColor, payItems, payOccurrence, payType, payments, removePayment, resumePayment, saveDraft, stopPayment, unpayOccurrence, yearly, type PayDraft, type PayItem, type PayType } from "@/lib/payments";
+import { SERVICES, TYPE_CATEGORY, doneWord, draftOf, emptyDraft, ended, fromService, monthRange, monthTotals, nextDate, overdue, payColor, payItems, payOccurrence, payType, payments, removePayment, resumePayment, saveDraft, stopPayment, typeKind, unpayOccurrence, yearly, type PayDraft, type PayItem, type PayType } from "@/lib/payments";
 import { REMINDS, REPEATS } from "@/components/notifications/DeadlineForm";
 import PayMark from "@/components/budget/PayMark";
 import type { Deadline, Repeat } from "@/lib/types";
@@ -37,7 +37,7 @@ export default function Payments({ ym, adding, setAdding }: { ym: string; adding
     if (!i.deadlineId) return;
     const id = i.deadlineId;
     if (i.status === "pagato") {
-      actionSheet({ title: i.title, actions: [{ label: "Non è ancora pagato", icon: Undo2, onPress: () => update((s) => unpayOccurrence(s, id, i.date)) }] });
+      actionSheet({ title: i.title, actions: [{ label: `Non è ancora ${doneWord(i).toLowerCase()}`, icon: Undo2, onPress: () => update((s) => unpayOccurrence(s, id, i.date)) }] });
       return;
     }
     let amount = i.amount;
@@ -46,14 +46,14 @@ export default function Payments({ ym, adding, setAdding }: { ym: string; adding
       if (v == null) return;
       amount = parseAmount(v);
       if (!(Number.isFinite(amount) && amount > 0)) return void notice("Importo non valido", "Scrivi per esempio 84,20.");
-    } else if (!(await confirm({ title: i.income ? `${i.title}: ricevuto?` : `${i.title}: pagato?`, message: `${formatEur(amount)} vanno nei movimenti del budget.`, ok: i.income ? "Ricevuto" : "Pagato" }))) return;
+    } else if (!(await confirm({ title: `${i.title}: ${doneWord(i).toLowerCase()}?`, message: `${formatEur(amount)} vanno nei movimenti del budget.`, ok: doneWord(i) }))) return;
     update((s) => payOccurrence(s, id, i.date, amount));
     toast("Registrato nel budget", CircleCheck);
   }
 
   const payRow = (i: PayItem, hideDate?: boolean) => (
     <Row key={i.key} multiline title={i.title} leading={<PayMark title={i.title} color={i.color} size={30} />} onPress={i.deadlineId ? () => press(i) : undefined}
-      subtitle={[hideDate ? "" : short(i.date), i.status === "pagato" ? (i.income ? "Ricevuto" : "Pagato") : i.auto ? "Automatico" : i.deadlineId ? (i.income ? "Tocca quando lo ricevi" : "Tocca quando lo paghi") : "", i.discreet ? "solo se ti riguarda" : ""].filter(Boolean).join(" · ") || undefined}
+      subtitle={[hideDate ? "" : short(i.date), i.status === "pagato" ? doneWord(i) : i.auto ? "Automatico" : i.deadlineId ? (i.income ? "Tocca quando lo ricevi" : i.saving ? "Tocca quando lo versi" : "Tocca quando lo paghi") : "", i.discreet ? "solo se ti riguarda" : ""].filter(Boolean).join(" · ") || undefined}
       value={i.amount != null ? <span className={`tabular-nums font-medium ${i.status === "pagato" ? "" : i.income ? "text-[#34c759]" : "text-ios-label"}`}>{i.income ? "+" : "−"}{formatEur(i.amount)}</span> : undefined} />
   );
 
@@ -63,7 +63,7 @@ export default function Payments({ ym, adding, setAdding }: { ym: string; adding
       title: d.title,
       actions: [
         ...(stopped ? [{ label: "Riattiva", onPress: () => update((s) => resumePayment(s, d.id)) }] : [{ label: "Modifica", onPress: () => setEdit(d) }]),
-        ...(!stopped && payType(d) === "abbonamento" && d.repeat !== "no" ? [{ label: "Disdetto", onPress: () => { update((s) => stopPayment(s, d.id)); toast("Non comparirà più nei prossimi mesi"); } }] : []),
+        ...(!stopped && (payType(d) === "abbonamento" || payType(d) === "risparmio") && d.repeat !== "no" ? [{ label: payType(d) === "risparmio" ? "Interrotto" : "Disdetto", onPress: () => { update((s) => stopPayment(s, d.id)); toast("Non comparirà più nei prossimi mesi"); } }] : []),
         { label: "Elimina", destructive: true, icon: Trash2, onPress: async () => { if (await confirm({ title: `Eliminare “${d.title}”?`, message: "I pagamenti già registrati restano nel budget.", ok: "Elimina", destructive: true })) update((s) => removePayment(s, d.id)); } },
       ],
     });
@@ -83,6 +83,7 @@ export default function Payments({ ym, adding, setAdding }: { ym: string; adding
           <div><div className="t-cap text-ios-label2">Già pagato</div><div className="t-headline">{formatEur(tot.paid)}</div></div>
           <div><div className="t-cap text-ios-label2">Abbonamenti al mese</div><div className="t-headline">{formatEur(subsYear / 12)}</div></div>
         </div>
+        {tot.saved + tot.toSave > 0 && <div className="mt-2 t-cap text-ios-label2">Risparmi del mese: {formatEur(tot.saved + tot.toSave)}</div>}
         {tot.unknown > 0 && <div className="mt-2 t-cap text-ios-label2">Più {tot.unknown} senza importo</div>}
       </div>
 
@@ -114,7 +115,7 @@ export default function Payments({ ym, adding, setAdding }: { ym: string; adding
       ) : null}
 
       {mine.length === 0 && <Section header="I tuoi pagamenti"><Empty icon={CalendarClock} title="Ancora nessuno" text="Aggiungi abbonamenti, bollette e rate: ti avviso prima di ogni pagamento." action={<button className="btn-tinted" onClick={() => setAdding(true)}><Plus size={16} /> Aggiungi</button>} /></Section>}
-      {([["abbonamento", "Abbonamenti"], ["pagamento", "Pagamenti e rate"], ["entrata", "Entrate"]] as [PayType, string][]).map(([k, label]) => {
+      {([["abbonamento", "Abbonamenti"], ["pagamento", "Pagamenti e rate"], ["risparmio", "Risparmi"], ["entrata", "Entrate"]] as [PayType, string][]).map(([k, label]) => {
         const l = active.filter((d) => payType(d) === k).sort((a, b) => yearly(b) - yearly(a));
         return l.length ? (
           <Section key={k} header={label} footer={k === "abbonamento" && subsYear ? `In un anno: ${formatEur(subsYear)}` : undefined}>
@@ -137,7 +138,7 @@ function PlanSheet({ open, edit, onClose }: { open: boolean; edit?: Deadline; on
   const [f, setF] = useState<PayDraft>(() => (edit ? draftOf(state, edit) : emptyDraft()));
   const [amount, setAmount] = useState(edit?.amount != null ? String(edit.amount).replace(".", ",") : "");
   const set = (p: Partial<PayDraft>) => setF((x) => ({ ...x, ...p }));
-  const cats = state.budget.categories.filter((c) => c.kind === (f.type === "entrata" ? "entrata" : "spesa"));
+  const cats = state.budget.categories.filter((c) => c.kind === typeKind(f.type));
   const cat = cats.some((c) => c.id === f.categoryId) ? f.categoryId : cats[0]?.id ?? "";
   const a = amount.trim() ? parseAmount(amount) : null;
   const ok = !!f.title.trim() && !!f.date && (a === null || (Number.isFinite(a) && a > 0)) && (!f.until || f.until >= f.date);
@@ -150,7 +151,7 @@ function PlanSheet({ open, edit, onClose }: { open: boolean; edit?: Deadline; on
   }
   return (
     <Sheet open={open} onClose={onClose} title={edit ? "Modifica" : "Nuovo pagamento"} left={<button onClick={onClose}>Annulla</button>} right={<button className="font-semibold disabled:opacity-40" disabled={!ok} onClick={save}>{edit ? "Salva" : "Aggiungi"}</button>}>
-      <div className="px-4 pb-4 pt-4"><Segmented value={f.type} onChange={(type) => set({ type, categoryId: TYPE_CATEGORY[type] })} options={[{ value: "abbonamento", label: "Abbonamento" }, { value: "pagamento", label: "Pagamento" }, { value: "entrata", label: "Entrata" }]} /></div>
+      <div className="px-4 pb-4 pt-4"><Segmented value={f.type} onChange={(type) => set({ type, categoryId: TYPE_CATEGORY[type] })} options={[{ value: "abbonamento", label: "Abbonamento" }, { value: "pagamento", label: "Pagamento" }, { value: "risparmio", label: "Risparmio" }, { value: "entrata", label: "Entrata" }]} /></div>
       {!edit && f.type !== "entrata" && (
         <div className="mb-5 flex flex-wrap gap-2 px-4" role="group" aria-label="Scelte già pronte">
           {SERVICES.filter((x) => x.type === f.type).map((x) => (
@@ -161,12 +162,12 @@ function PlanSheet({ open, edit, onClose }: { open: boolean; edit?: Deadline; on
       <Section footer={f.date < todayIso() && f.repeat !== "no" ? "Le volte già passate risultano pagate, ma non le aggiungo ai movimenti." : "Lascia vuoto l'importo se cambia ogni volta, come le bollette."}>
         <FieldRow label="Nome" value={f.title} onChange={(title) => set({ title })} placeholder="Es. Netflix" />
         <FieldRow label="Importo €" value={amount} onChange={setAmount} inputMode="decimal" placeholder="Variabile" />
-        <DateRow label={f.type === "entrata" ? "Prossimo incasso" : "Prossimo pagamento"} value={f.date} onChange={(v) => set({ date: v || todayIso() })} />
+        <DateRow label={f.type === "entrata" ? "Prossimo incasso" : f.type === "risparmio" ? "Prossimo versamento" : "Prossimo pagamento"} value={f.date} onChange={(v) => set({ date: v || todayIso() })} />
         <SelectRow<Repeat> label="Si ripete" value={f.repeat} options={REPEATS.map(([value, label]) => ({ value, label }))} onChange={(repeat) => set({ repeat })} />
         {f.repeat !== "no" && <DateRow label="Ultima volta" value={f.until} onChange={(until) => set({ until })} clearable />}
       </Section>
       <Section footer={a ? "Il giorno dopo lo registro da solo nei movimenti." : "Per registrarlo da solo serve un importo fisso."}>
-        <ToggleRow title={f.type === "entrata" ? "Accredito automatico" : "Addebito automatico"} checked={f.auto && !!a} onChange={(auto) => a && set({ auto })} />
+        <ToggleRow title={f.type === "entrata" ? "Accredito automatico" : f.type === "risparmio" ? "Versamento automatico" : "Addebito automatico"} checked={f.auto && !!a} onChange={(auto) => a && set({ auto })} />
         <SelectRow label="Avvisami" value={String(f.remindDays)} options={REMINDS.map(([v, label]) => ({ value: String(v), label }))} onChange={(v) => set({ remindDays: Number(v) })} />
         <SelectRow label="Categoria" value={cat} options={cats.map((c) => ({ value: c.id, label: c.name }))} onChange={(categoryId) => set({ categoryId })} />
       </Section>

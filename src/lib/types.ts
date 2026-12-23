@@ -95,7 +95,7 @@ export interface Workspace {
   migrated: boolean; // promemoria e appunti vecchi già convertiti
 }
 
-export type TxnKind = "entrata" | "spesa";
+export type TxnKind = "entrata" | "spesa" | "risparmio"; // risparmio = soldi messi da parte (investimenti, PAC, fondo pensione…)
 
 export interface BudgetCategory {
   id: string;
@@ -292,7 +292,7 @@ export interface Deadline {
 
 /** Dati di budget di un abbonamento o pagamento fisso. */
 export interface PaymentPlan {
-  type: "abbonamento" | "pagamento" | "entrata";
+  type: "abbonamento" | "pagamento" | "risparmio" | "entrata";
   color: string; // colore del segno nel calendario
   categoryId: string; // categoria del budget in cui registrarlo
   auto: boolean; // addebito automatico: il giorno dopo si registra da solo

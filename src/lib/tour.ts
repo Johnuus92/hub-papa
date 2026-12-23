@@ -117,7 +117,8 @@ export const TIPS: Tip[] = [
   t("budget", "calendario", dt("budget-calendario"), "Il calendario dei pagamenti", "Novità: qui vedi giorno per giorno abbonamenti, bollette e rate, e quanto ti costano al mese e all'anno. Tocca un servizio già pronto (Netflix, luce, mutuo…), metti importo e data: ti avviso io prima.", "2026-12-23"),
   t("budget", "abbonamento", 'main [aria-label="Nome"]', "Dai un nome alle spese", "Novità: ogni spesa o entrata può avere un nome, per esempio Netflix o Benzina. Se è già nel calendario dei pagamenti, lo segno pagato da solo.", "2026-12-23"),
   t("budget", "modifica", '[aria-label^="Modifica movimento del"]', "Correggere un movimento", "Novità: con la matita cambi data, categoria, nome, importo o nota di una spesa o di un'entrata già inserita.", "2026-12-23"),
-  t("budget", "veloce", '[aria-label="Cerca o crea qualsiasi cosa"]', "Una spesa al volo", "Da qui sopra scrivi «spesa 25 benzina» o «entrata 1500 stipendio»: la categoria la scelgo io."),
+  t("budget", "risparmio", '[aria-label="Tipo di movimento"]', "Segna anche i risparmi", "Novità: accanto a Spesa ed Entrata c'è Risparmio, per investimenti, PAC, fondo pensione e conto deposito. Non contano come spese: vedi a parte quanto metti via.", "2026-12-23"),
+  t("budget", "veloce", '[aria-label="Cerca o crea qualsiasi cosa"]', "Una spesa al volo", "Da qui sopra scrivi «spesa 25 benzina» o «entrata 1500 stipendio» o «risparmio 200 PAC»: la categoria la scelgo io."),
 
   // ——— Notizie ———
   t("notizie", "schede", 'main [role="tablist"]', "Notizie, salvate e fonti", "Nella scheda «Fonti» scegli i giornali da seguire; le notizie salvate le ritrovi in «Salvate»."),

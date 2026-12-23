@@ -5,7 +5,7 @@
  * più i pezzi di testo riconosciuti (per evidenziarli mentre si scrive).
  */
 
-export type QuickKind = "attivita" | "evento" | "nota" | "spesa" | "entrata" | "pagamento" | "compra" | "ferie" | "permesso";
+export type QuickKind = "attivita" | "evento" | "nota" | "spesa" | "entrata" | "risparmio" | "pagamento" | "compra" | "ferie" | "permesso";
 export type SegType = "comando" | "data" | "ora" | "fine" | "persona" | "importo" | "luogo";
 export interface Seg {
   start: number;
@@ -38,6 +38,7 @@ const COMMANDS: [RegExp, QuickKind][] = [
   [/^(compra(re)?|lista(\s+(della\s+)?spesa)?|da\s+comprare)\s/, "compra"],
   [/^(nuova\s+)?spesa\s/, "spesa"],
   [/^(nuova\s+)?entrata\s/, "entrata"],
+  [/^(nuovo\s+)?(risparmio|risparmi|investimento)\s/, "risparmio"],
   [/^(nuova\s+)?(scadenza|pagamento|bolletta)\s/, "pagamento"],
   [/^(giorn[oi]\s+di\s+)?ferie(\s|$)/, "ferie"],
   [/^permesso(\s|$)/, "permesso"],
@@ -223,7 +224,7 @@ export function parseQuick(input: string, profiles: Person[] = [], now = new Dat
 
   // 3. importo (solo per i movimenti)
   let amount: number | null = null;
-  if (kind === "spesa" || kind === "entrata" || kind === "pagamento") {
+  if (kind === "spesa" || kind === "entrata" || kind === "risparmio" || kind === "pagamento") {
     const m = new RegExp(`${B}(?:€\\s?)?(\\d{1,3}(?:\\.\\d{3})+|\\d+)(?:,(\\d{1,2}))?\\s?(?:€|euro)?${E}`).exec(low);
     if (m && !/[:/]/.test(low[m.index + m[0].length] ?? "")) {
       amount = Number(m[1].replace(/\./g, "") + (m[2] ? "." + m[2] : ""));
@@ -326,7 +327,7 @@ export function parseQuick(input: string, profiles: Person[] = [], now = new Dat
 
   // 6. luogo: «in via Roma 5, Milano», «presso lo studio Bianchi», «luogo: …», «📍 …»
   let place = "";
-  if (kind !== "spesa" && kind !== "entrata" && kind !== "compra") {
+  if (kind !== "spesa" && kind !== "entrata" && kind !== "risparmio" && kind !== "compra") {
     const m =
       new RegExp(`${B}(?:in\\s|a\\s|al\\s|alla\\s|da\\s)?((?:via|viale|v\\.le|piazza|p\\.zza|piazzale|corso|c\\.so|largo|vicolo|strada|lungomare|lungotevere|localita|loc\\.|contrada)\\s[^\\u0001@]+)`).exec(low) ??
       new RegExp(`${B}(?:presso|c/o)\\s([^\\u0001@]+)`).exec(low) ??

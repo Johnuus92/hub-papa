@@ -36,6 +36,16 @@ const cat = (id: string, name: string, kind: BudgetCategory["kind"]): BudgetCate
   monthlyLimit: null,
 });
 
+/** Dove si mettono i soldi da parte. */
+export const SAVING_CATEGORIES: BudgetCategory[] = [
+  cat("investimenti", "Investimenti", "risparmio"),
+  cat("pac", "PAC", "risparmio"),
+  cat("fondo-pensione", "Fondo pensione", "risparmio"),
+  cat("conto-deposito", "Conto deposito", "risparmio"),
+  cat("polizze-vita", "Polizze vita", "risparmio"),
+  cat("altri-risparmi", "Altri risparmi", "risparmio"),
+];
+
 export const DEFAULT_CATEGORIES: BudgetCategory[] = [
   cat("pensione", "Stipendio o pensione", "entrata"),
   cat("cedole", "Cedole e dividendi", "entrata"),
@@ -53,6 +63,7 @@ export const DEFAULT_CATEGORIES: BudgetCategory[] = [
   cat("abbigliamento", "Abbigliamento", "spesa"),
   cat("regali", "Regali", "spesa"),
   cat("altre-spese", "Altre spese", "spesa"),
+  ...SAVING_CATEGORIES,
 ];
 
 export const DEFAULT_STATE: HubState = {

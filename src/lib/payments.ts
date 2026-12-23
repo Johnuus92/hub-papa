@@ -1,7 +1,7 @@
 import { agenda, iso, occurrences, parseIso } from "./agenda";
 import { newId } from "./defaults";
 import { isSubCategory, todayIso, txnTitle } from "./budget";
-import type { Deadline, DeadlineCategory, HubState, PaymentPlan, Repeat, Transaction } from "./types";
+import type { Deadline, DeadlineCategory, HubState, PaymentPlan, Repeat, Transaction, TxnKind } from "./types";
 
 /**
  * Calendario di abbonamenti e pagamenti del Budget.
@@ -19,6 +19,7 @@ export interface PayItem {
   title: string;
   amount: number | null; // euro; null = non noto (o in altra valuta)
   income: boolean;
+  saving: boolean; // soldi messi da parte, non una spesa
   status: PayStatus;
   color: string;
   source: "scadenza" | "movimento" | "cedola";
@@ -38,6 +39,8 @@ export interface Service {
 const sub = (name: string, color: string, category = "abbonamenti", repeat: Repeat = "mensile"): Service => ({ name, color, type: "abbonamento", category, repeat });
 const bill = (name: string, color: string, category: string, repeat: Repeat): Service => ({ name, color, type: "pagamento", category, repeat });
 
+const save = (name: string, color: string, category: string): Service => ({ name, color, type: "risparmio", category, repeat: "mensile" });
+
 /** Scelte comuni già pronte: manca solo l'importo (i prezzi cambiano, li mette la persona). */
 export const SERVICES: Service[] = [
   sub("Netflix", "#e50914"), sub("Amazon Prime", "#1399d6", "abbonamenti", "annuale"), sub("Disney+", "#113ccf"), sub("DAZN", "#3f4a1c"),
@@ -50,20 +53,25 @@ export const SERVICES: Service[] = [
   bill("Affitto", "#7c3aed", "casa", "mensile"), bill("Condominio", "#a16207", "casa", "trimestrale"),
   bill("Assicurazione auto", "#0f766e", "assicurazioni", "annuale"), bill("Bollo auto", "#475569", "trasporti", "annuale"),
   bill("TARI", "#4d7c0f", "tasse", "annuale"),
+  save("PAC", "#0d9488", "pac"), save("Fondo pensione", "#1d4ed8", "fondo-pensione"), save("Conto deposito", "#b45309", "conto-deposito"), save("Polizza vita", "#be185d", "polizze-vita"),
 ];
 
-export const COLORS: Record<PayType, string> = { abbonamento: "#6a4ce2", pagamento: "#f47230", entrata: "#008a17" };
+export const COLORS: Record<PayType, string> = { abbonamento: "#6a4ce2", pagamento: "#f47230", risparmio: "#0d9488", entrata: "#008a17" };
 /** Categoria proposta quando si cambia tipo nel modulo. */
-export const TYPE_CATEGORY: Record<PayType, string> = { abbonamento: "abbonamenti", pagamento: "altre-spese", entrata: "altre-entrate" };
+export const TYPE_CATEGORY: Record<PayType, string> = { abbonamento: "abbonamenti", pagamento: "altre-spese", risparmio: "investimenti", entrata: "altre-entrate" };
 const CAT_OF: Record<DeadlineCategory, string> = { fisco: "tasse", casa: "casa", bollette: "bollette", auto: "trasporti", salute: "salute", altro: "altre-spese" };
 
 export const payType = (d: Deadline): PayType => d.plan?.type ?? (d.kind === "incasso" ? "entrata" : "pagamento");
+/** Che movimento diventa nel budget. */
+export const payKind = (d: Pick<Deadline, "kind" | "plan">): TxnKind => (d.kind === "incasso" ? "entrata" : d.plan?.type === "risparmio" ? "risparmio" : "spesa");
+export const typeKind = (t: PayType): TxnKind => (t === "entrata" || t === "risparmio" ? t : "spesa");
 export const payColor = (d: Deadline) => d.plan?.color ?? COLORS[payType(d)];
 
 /** Categoria in cui registrare la spesa: quella scelta, se esiste ancora, o la più vicina. */
 export function payCategory(state: HubState, d: Pick<Deadline, "kind" | "category" | "plan">): string {
-  const cats = state.budget.categories.filter((c) => c.kind === (d.kind === "incasso" ? "entrata" : "spesa"));
-  for (const id of [d.plan?.categoryId, d.category && CAT_OF[d.category], d.kind === "incasso" ? "altre-entrate" : "altre-spese"]) if (id && cats.some((c) => c.id === id)) return id;
+  const kind = payKind(d);
+  const cats = state.budget.categories.filter((c) => c.kind === kind);
+  for (const id of [d.plan?.categoryId, d.category && CAT_OF[d.category], kind === "entrata" ? "altre-entrate" : kind === "risparmio" ? "altri-risparmi" : "altre-spese"]) if (id && cats.some((c) => c.id === id)) return id;
   return cats[0]?.id ?? "";
 }
 
@@ -101,7 +109,7 @@ export function payItems(state: HubState, from: string, to: string, today = toda
     if (i.source === "cedola") {
       const asset = state.portfolios.assets.find((a) => a.id === i.refId);
       const eur = !asset || asset.currency === "EUR";
-      out.push({ key: i.key, date: i.date, title: i.title, amount: eur ? i.amount : null, income: true, status: i.date < today ? "pagato" : "previsto", color: "#008a17", source: "cedola", note: eur ? "Lorda" : `Lorda, in ${asset!.currency}` });
+      out.push({ key: i.key, date: i.date, title: i.title, amount: eur ? i.amount : null, income: true, saving: false, status: i.date < today ? "pagato" : "previsto", color: "#008a17", source: "cedola", note: eur ? "Lorda" : `Lorda, in ${asset!.currency}` });
       continue;
     }
     const d = i.key.startsWith("s:") ? byId.get(i.refId) : undefined;
@@ -109,7 +117,7 @@ export function payItems(state: HubState, from: string, to: string, today = toda
     const t = txns.get(txnId(d.id, i.date));
     if (t) used.add(t.id);
     out.push({
-      key: i.key, date: i.date, title: d.title, amount: t?.amount ?? d.amount, income: d.kind === "incasso",
+      key: i.key, date: i.date, title: d.title, amount: t?.amount ?? d.amount, income: d.kind === "incasso", saving: (t?.kind ?? payKind(d)) === "risparmio",
       status: i.done ? "pagato" : i.date < today ? "scaduto" : "previsto",
       color: payColor(d), source: "scadenza", deadlineId: d.id, auto: d.plan?.auto, discreet: !!d.preset, note: d.note,
     });
@@ -123,7 +131,7 @@ export function payItems(state: HubState, from: string, to: string, today = toda
     const d = m ? byId.get(m[1]) : undefined;
     if (m && d && occ(d, m[2], m[2]).length) continue;
     const income = t.kind === "entrata";
-    out.push({ key: t.id, date: t.date, title: txnTitle(t, cats.get(t.categoryId)), amount: t.amount, income, status: m ? "pagato" : "previsto", color: COLORS[income ? "entrata" : "pagamento"], source: "movimento", note: cats.get(t.categoryId) ?? "" });
+    out.push({ key: t.id, date: t.date, title: txnTitle(t, cats.get(t.categoryId)), amount: t.amount, income, saving: t.kind === "risparmio", status: m ? "pagato" : "previsto", color: COLORS[t.kind === "spesa" ? "pagamento" : t.kind], source: "movimento", note: cats.get(t.categoryId) ?? "" });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || (b.amount ?? 0) - (a.amount ?? 0));
 }
@@ -139,12 +147,17 @@ export function overdue(state: HubState, today = todayIso()): PayItem[] {
   return payItems(state, iso(new Date(t.getTime() - 30 * 86400000)), dayBefore(today), today).filter((i) => i.status === "scaduto" && !i.discreet && !i.auto);
 }
 
+/** «Pagato», «Ricevuto» o «Versato». */
+export const doneWord = (i: Pick<PayItem, "income" | "saving">) => (i.income ? "Ricevuto" : i.saving ? "Versato" : "Pagato");
+
+/** Totali del mese; i risparmi stanno a parte, perché non sono spese. */
 export function monthTotals(items: PayItem[]) {
-  const out = { paid: 0, due: 0, income: 0, unknown: 0 };
+  const out = { paid: 0, due: 0, income: 0, saved: 0, toSave: 0, unknown: 0 };
   for (const i of items) {
     if (i.discreet && i.amount == null) continue;
     if (i.amount == null) out.unknown += i.income ? 0 : 1;
     else if (i.income) out.income += i.amount;
+    else if (i.saving) out[i.status === "pagato" ? "saved" : "toSave"] += i.amount;
     else if (i.status === "pagato") out.paid += i.amount;
     else out.due += i.amount;
   }
@@ -165,7 +178,7 @@ export function payOccurrence(state: HubState, id: string, date: string, amount?
   if (!a || a <= 0) return s;
   const categoryId = payCategory(state, d);
   const t: Transaction = {
-    id: txnId(id, date), date: date < today ? date : today, kind: d.kind === "incasso" ? "entrata" : "spesa",
+    id: txnId(id, date), date: date < today ? date : today, kind: payKind(d),
     categoryId, amount: Math.round(a * 100) / 100, name: d.title, note: "", remindDays: null,
   };
   return { ...s, budget: { ...s.budget, transactions: [...s.budget.transactions.filter((x) => x.id !== t.id), t] } };
@@ -175,7 +188,8 @@ const fold = (x: string) => x.trim().toLowerCase();
 
 /** Nomi da proporre per un abbonamento: prima i propri, poi quelli comuni. */
 export function subNames(state: HubState): string[] {
-  const mine = [...payments(state).filter((d) => payType(d) === "abbonamento").map((d) => d.title), ...state.budget.transactions.flatMap((t) => (t.name ? [t.name] : []))];
+  const subs = new Set(state.budget.categories.filter(isSubCategory).map((c) => c.id));
+  const mine = [...payments(state).filter((d) => payType(d) === "abbonamento").map((d) => d.title), ...state.budget.transactions.flatMap((t) => (t.name && subs.has(t.categoryId) ? [t.name] : []))];
   const seen = new Set<string>();
   return [...mine, ...SERVICES.filter((x) => x.type === "abbonamento").map((x) => x.name)].filter((x) => !seen.has(fold(x)) && !!seen.add(fold(x)));
 }
@@ -210,7 +224,7 @@ export function addTransaction(state: HubState, t: Transaction, today = todayIso
     const at = parseIso(t.date).getTime();
     const gap = (x: string) => Math.abs(parseIso(x).getTime() - at);
     for (const d of payments(state)) {
-      if (d.kind !== (t.kind === "spesa" ? "pagamento" : "incasso") || fold(d.title) !== fold(t.name)) continue;
+      if ((d.kind === "incasso") !== (t.kind === "entrata") || fold(d.title) !== fold(t.name)) continue;
       const date = occ(d, iso(new Date(at - 7 * 86400000)), iso(new Date(at + 7 * 86400000))).filter((x) => !d.done.includes(x) && !d.skip?.includes(x)).sort((a, b) => gap(a) - gap(b))[0];
       if (!date) continue;
       const s = payOccurrence(state, d.id, date, t.amount, today);
@@ -275,8 +289,8 @@ export function emptyDraft(today = todayIso()): PayDraft {
   return { type: "abbonamento", title: "", color: COLORS.abbonamento, amount: null, date: today, repeat: "mensile", remindDays: 1, categoryId: "abbonamenti", auto: true, until: "", note: "" };
 }
 
-/** Bozza da una scelta già pronta. Gli abbonamenti di solito si addebitano da soli; per quelli annuali avviso una settimana prima. */
-export const fromService = (x: Service, prev: PayDraft): PayDraft => ({ ...prev, type: x.type, title: x.name, color: x.color, categoryId: x.category, repeat: x.repeat, remindDays: x.repeat === "annuale" ? 7 : x.type === "abbonamento" ? 1 : 3, auto: x.type === "abbonamento" });
+/** Bozza da una scelta già pronta. Gli abbonamenti e i versamenti di solito si addebitano da soli; per quelli annuali avviso una settimana prima. */
+export const fromService = (x: Service, prev: PayDraft): PayDraft => ({ ...prev, type: x.type, title: x.name, color: x.color, categoryId: x.category, repeat: x.repeat, remindDays: x.repeat === "annuale" ? 7 : x.type === "abbonamento" ? 1 : 3, auto: x.type !== "pagamento" });
 
 export function saveDraft(state: HubState, f: PayDraft, edit?: Deadline, today = todayIso()): HubState {
   const kind: Deadline["kind"] = f.type === "entrata" ? "incasso" : "pagamento";
