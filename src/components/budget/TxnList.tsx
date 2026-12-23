@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useHub } from "@/lib/store";
 import { formatEur, totals } from "@/lib/budget";
-import { NO_FILTER, countLabel, filterTxns, isFiltering, type TxnFilter } from "@/lib/txn-filter";
+import { NO_FILTER, countLabel, filterNames, filterTxns, isFiltering, type TxnFilter } from "@/lib/txn-filter";
 import type { Transaction, TxnKind } from "@/lib/types";
 import { Pencil, PiggyBank } from "lucide-react";
 import TxnFilters from "./TxnFilters";
@@ -33,7 +33,7 @@ export default function TxnList({ txns, periodLabel }: { txns: Transaction[]; pe
 
   return (
     <>
-    <TxnFilters f={filter} onChange={setFilter} categories={state.budget.categories} periodLabel={periodLabel} />
+    <TxnFilters f={filter} onChange={setFilter} categories={state.budget.categories} names={filterNames(state.budget, txns, filter)} periodLabel={periodLabel} />
     {filtering && sorted.length > 0 && (
       <p className="mb-2 flex flex-wrap gap-x-4 tabular-nums" role="status">
         <span className="text-muted">{countLabel(sorted.length)}</span>

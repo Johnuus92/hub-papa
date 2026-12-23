@@ -12,7 +12,7 @@ const euro = (v: string) => {
 };
 
 /** Ricerca e filtri sopra l'elenco dei movimenti. */
-export default function TxnFilters({ f, onChange, categories, periodLabel }: { f: TxnFilter; onChange: (f: TxnFilter) => void; categories: BudgetCategory[]; periodLabel: string }) {
+export default function TxnFilters({ f, onChange, categories, names, periodLabel }: { f: TxnFilter; onChange: (f: TxnFilter) => void; categories: BudgetCategory[]; names: string[]; periodLabel: string }) {
   const set = (p: Partial<TxnFilter>) => onChange({ ...f, ...p });
   const [round, setRound] = useState(0); // «Togli i filtri» svuota anche i campi importo
   const kinds = KINDS.filter((k) => !f.kind || k === f.kind);
@@ -23,18 +23,22 @@ export default function TxnFilters({ f, onChange, categories, periodLabel }: { f
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Mostra">
           {(["", ...KINDS] as const).map((k) => (
             <button key={k} type="button" role="radio" aria-checked={f.kind === k} className={`chip ${f.kind === k ? "chip-active" : ""}`}
-              onClick={() => set({ kind: k, categoryId: k && categories.find((c) => c.id === f.categoryId)?.kind !== k ? "" : f.categoryId })}>{k ? KIND_PLURAL[k] : "Tutti"}</button>
+              onClick={() => set({ kind: k, name: "", categoryId: k && categories.find((c) => c.id === f.categoryId)?.kind !== k ? "" : f.categoryId })}>{k ? KIND_PLURAL[k] : "Tutti"}</button>
           ))}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <select className="input w-auto max-w-full" value={f.categoryId} onChange={(e) => set({ categoryId: e.target.value })} aria-label="Filtra per categoria">
+        <select className="input w-auto max-w-full" value={f.categoryId} onChange={(e) => set({ categoryId: e.target.value, name: "" })} aria-label="Filtra per categoria">
           <option value="">Tutte le categorie</option>
           {kinds.map((k) => (
             <optgroup key={k} label={KIND_PLURAL[k]}>
               {categories.filter((c) => c.kind === k).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </optgroup>
           ))}
+        </select>
+        <select className="input w-auto max-w-60" value={f.name} onChange={(e) => set({ name: e.target.value })} disabled={!names.length} aria-label="Filtra per nome">
+          <option value="">Tutti i nomi</option>
+          {names.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
         <select className="input w-auto" value={f.range} onChange={(e) => set({ range: e.target.value as TxnFilter["range"] })} aria-label="Periodo in cui cercare">
           <option value="periodo">Solo {periodLabel}</option>

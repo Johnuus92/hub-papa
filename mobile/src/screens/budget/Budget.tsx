@@ -6,7 +6,7 @@ import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
 import { KINDS, KIND_LABEL, KIND_PLURAL, MONTHS, byCategory, formatEur, inMonth, inYear, isSubCategory, parseAmount, percent, recorded, todayIso, totals } from "@/lib/budget";
 import { addTransaction, txnNames, updateTransaction } from "@/lib/payments";
-import { NO_FILTER, activeFilters, countLabel, filterTxns, isFiltering, type TxnFilter } from "@/lib/txn-filter";
+import { NO_FILTER, activeFilters, countLabel, filterNames, filterTxns, isFiltering, type TxnFilter } from "@/lib/txn-filter";
 import type { BudgetCategory, Transaction, TxnKind } from "@/lib/types";
 import YearChart from "@/components/budget/YearChart";
 import CsvTools from "@/components/budget/CsvTools";
@@ -172,7 +172,7 @@ function TxnSections({ txns, periodLabel, onAdd }: { txns: Transaction[]; period
         </Section>
       ))}
       {sorted.length > 40 && <div className="mb-6 text-center"><button className="btn-plain" onClick={() => setAll((v) => !v)}>{all ? "Mostra meno" : `Mostra tutti (${sorted.length})`}</button></div>}
-      <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} f={filter} onChange={setFilter} periodLabel={periodLabel} count={sorted.length} />
+      <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} f={filter} onChange={setFilter} periodLabel={periodLabel} names={filterOpen ? filterNames(state.budget, txns, filter) : []} count={sorted.length} />
       {editing && <NewTxnSheet key={editing.n} edit={editing.t} open={editOpen} onClose={() => setEditOpen(false)} />}
     </>
   );
@@ -180,15 +180,16 @@ function TxnSections({ txns, periodLabel, onAdd }: { txns: Transaction[]; period
 
 const RANGE: TxnFilter["range"][] = ["periodo", "tutto", "date"];
 
-function FilterSheet({ open, onClose, f, onChange, periodLabel, count }: { open: boolean; onClose: () => void; f: TxnFilter; onChange: (f: TxnFilter) => void; periodLabel: string; count: number }) {
+function FilterSheet({ open, onClose, f, onChange, periodLabel, names, count }: { open: boolean; onClose: () => void; f: TxnFilter; onChange: (f: TxnFilter) => void; periodLabel: string; names: string[]; count: number }) {
   const { state } = useHub();
   const set = (p: Partial<TxnFilter>) => onChange({ ...f, ...p });
   const cats = state.budget.categories.filter((c) => !f.kind || c.kind === f.kind);
   return (
     <Sheet open={open} onClose={onClose} title="Filtri" left={<button className="disabled:opacity-40" disabled={!activeFilters(f)} onClick={() => onChange({ ...NO_FILTER, q: f.q })}>Azzera</button>} right={<button className="font-semibold" onClick={onClose}>Fine</button>}>
-      <div className="px-4 pb-4 pt-4"><Segmented value={f.kind || "tutti"} onChange={(v) => { const kind = v === "tutti" ? "" : v; set({ kind, categoryId: kind && state.budget.categories.find((c) => c.id === f.categoryId)?.kind !== kind ? "" : f.categoryId }); }} options={[{ value: "tutti", label: "Tutti" }, ...KINDS.map((k) => ({ value: k, label: KIND_PLURAL[k] }))]} /></div>
+      <div className="px-4 pb-4 pt-4"><Segmented value={f.kind || "tutti"} onChange={(v) => { const kind = v === "tutti" ? "" : v; set({ kind, name: "", categoryId: kind && state.budget.categories.find((c) => c.id === f.categoryId)?.kind !== kind ? "" : f.categoryId }); }} options={[{ value: "tutti", label: "Tutti" }, ...KINDS.map((k) => ({ value: k, label: KIND_PLURAL[k] }))]} /></div>
       <Section>
-        <SelectRow label="Categoria" value={f.categoryId} options={[{ value: "", label: "Tutte" }, ...cats.map((c) => ({ value: c.id, label: c.name }))]} onChange={(categoryId) => set({ categoryId })} />
+        <SelectRow label="Categoria" value={f.categoryId} options={[{ value: "", label: "Tutte" }, ...cats.map((c) => ({ value: c.id, label: c.name }))]} onChange={(categoryId) => set({ categoryId, name: "" })} />
+        <SelectRow label="Nome" value={f.name} options={[{ value: "", label: "Tutti" }, ...names.map((n) => ({ value: n, label: n }))]} onChange={(name) => set({ name })} />
         <SelectRow label="Periodo" value={f.range} options={RANGE.map((value) => ({ value, label: value === "periodo" ? `Solo ${periodLabel}` : value === "tutto" ? "Tutti" : "Scegli le date" }))} onChange={(range) => set({ range })} />
         {f.range === "date" && <DateRow label="Dal" value={f.from} onChange={(from) => set({ from })} clearable />}
         {f.range === "date" && <DateRow label="Al" value={f.to} onChange={(to) => set({ to })} clearable />}
