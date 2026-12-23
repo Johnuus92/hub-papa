@@ -43,6 +43,7 @@ export const DEFAULT_CATEGORIES: BudgetCategory[] = [
   cat("altre-entrate", "Altre entrate", "entrata"),
   cat("casa", "Casa e mutuo", "spesa"),
   cat("bollette", "Bollette", "spesa"),
+  cat("abbonamenti", "Abbonamenti", "spesa"),
   cat("alimentari", "Spesa alimentare", "spesa"),
   cat("trasporti", "Auto e trasporti", "spesa"),
   cat("salute", "Salute", "spesa"),

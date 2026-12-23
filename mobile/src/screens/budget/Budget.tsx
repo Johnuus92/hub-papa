@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, FileSpreadsheet, Plus, Tags, Trash2, Wallet } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { newId } from "@/lib/defaults";
-import { MONTHS, byCategory, formatEur, inMonth, inYear, parseAmount, todayIso, totals } from "@/lib/budget";
+import { MONTHS, byCategory, formatEur, inMonth, inYear, isSubCategory, parseAmount, todayIso, totals } from "@/lib/budget";
+import { addTransaction, subNames } from "@/lib/payments";
 import type { BudgetCategory, Transaction, TxnKind } from "@/lib/types";
 import YearChart from "@/components/budget/YearChart";
 import CsvTools from "@/components/budget/CsvTools";
@@ -134,7 +135,7 @@ function TxnSections({ txns, onAdd }: { txns: Transaction[]; onAdd: () => void }
         <Section key={d} header={`${new Date(d + "T12:00").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}${d > today ? " · in programma" : ""}`}>
           {list.map((t) => (
             <SwipeRow key={t.id} right={[{ label: "Elimina", color: "var(--ios-red)", icon: Trash2, onPress: () => remove(t.id) }]}>
-              <Row title={names.get(t.categoryId) ?? "Senza categoria"} subtitle={t.note || undefined}
+              <Row title={names.get(t.categoryId) ?? "Senza categoria"} subtitle={[t.name, t.note].filter(Boolean).join(" · ") || undefined}
                 value={<span className={`tabular-nums font-medium ${t.kind === "entrata" ? "text-[#34c759]" : "text-ios-label"}`}>{t.kind === "spesa" ? "−" : "+"}{formatEur(t.amount)}</span>} />
             </SwipeRow>
           ))}
@@ -154,17 +155,21 @@ export function NewTxnSheet({ open, onClose, initialKind = "spesa" }: { open: bo
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [cat, setCat] = useState("");
+  const [name, setName] = useState("");
   const [remind, setRemind] = useState("1");
   const cats = state.budget.categories.filter((c) => c.kind === kind);
   const validCat = cats.some((c) => c.id === cat) ? cat : cats[0]?.id ?? "";
   const n = parseAmount(amount);
-  const ok = Number.isFinite(n) && n > 0;
+  const isSub = isSubCategory(cats.find((c) => c.id === validCat));
+  const names = isSub ? subNames(state).slice(0, 12) : [];
+  const ok = Number.isFinite(n) && n > 0 && (!isSub || !!name.trim());
   const future = date > todayIso();
   function save() {
     if (!ok) return;
-    update((s) => ({ ...s, budget: { ...s.budget, transactions: [...s.budget.transactions, { id: newId(), date, kind, categoryId: validCat, amount: Math.round(n * 100) / 100, note: note.trim(), remindDays: future && remind !== "-1" ? Number(remind) : null }] } }));
+    const id = newId();
+    update((s) => addTransaction(s, { id, date, kind, categoryId: validCat, amount: Math.round(n * 100) / 100, note: note.trim(), ...(isSub ? { name: name.trim() } : {}), remindDays: future && remind !== "-1" ? Number(remind) : null }));
     toast(kind === "spesa" ? "Spesa registrata" : "Entrata registrata");
-    setAmount(""); setNote(""); setDate(todayIso());
+    setAmount(""); setNote(""); setName(""); setDate(todayIso());
     onClose();
   }
   return (
@@ -177,9 +182,15 @@ export function NewTxnSheet({ open, onClose, initialKind = "spesa" }: { open: bo
       </div>
       <Section>
         <SelectRow label="Categoria" value={validCat} options={cats.map((c) => ({ value: c.id, label: c.name }))} onChange={setCat} />
+        {isSub && <input className="row ios-field" placeholder="Nome dell'abbonamento (es. Netflix)" aria-label="Nome dell'abbonamento" value={name} onChange={(e) => setName(e.target.value)} />}
         <DateRow label="Data" value={date} onChange={(v) => setDate(v || todayIso())} />
         <input className="row ios-field" placeholder="Nota (facoltativa)" value={note} onChange={(e) => setNote(e.target.value)} />
       </Section>
+      {isSub && (
+        <div className="-mt-5 mb-6 flex flex-wrap gap-2 px-4" role="group" aria-label="Nomi già pronti">
+          {names.map((x) => <button key={x} aria-pressed={name === x} onClick={() => setName(x)} className={`tap rounded-full px-3 py-1.5 t-sub ${name === x ? "bg-ios-label text-ios-bg" : "bg-ios-fill"}`}>{x}</button>)}
+        </div>
+      )}
       {future && (
         <Section footer="Comparirà nelle notifiche e nel calendario.">
           <SelectRow label="Avvisami" value={remind} options={REMIND} onChange={setRemind} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { addTransaction, subOf } from "@/lib/payments";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Calculator, CalendarDays, ListChecks, Mic, CalendarPlus, Clock, Euro, FileText, Flame, Globe, type LucideIcon, MapPin, Newspaper, PlaySquare, Search, ShoppingCart, SquareCheckBig, StickyNote, Timer, TrendingUp, User, UserPlus, Wallet } from "lucide-react";
@@ -424,12 +425,11 @@ function buildRows(q: string, p: Parsed, state: HubState, { shop, update, router
     if (p.amount == null) return;
     const cats = state.budget.categories.filter((c) => c.kind === kind);
     const n = norm(title);
-    const cat = cats.find((c) => n.includes(norm(c.name)) || norm(c.name).split(/\s+/).some((w) => w.length > 3 && n.includes(w))) ?? cats.find((c) => /altr/i.test(c.name)) ?? cats[0];
+    const sub = kind === "spesa" ? subOf(state, title) : null;
+    const cat = cats.find((c) => c.id === sub?.categoryId) ?? cats.find((c) => n.includes(norm(c.name)) || norm(c.name).split(/\s+/).some((w) => w.length > 3 && n.includes(w))) ?? cats.find((c) => /altr/i.test(c.name)) ?? cats[0];
     if (!cat) return;
-    update((s) => ({
-      ...s,
-      budget: { ...s.budget, transactions: [...s.budget.transactions, { id: newId(), date: p.date ?? today, kind, categoryId: cat.id, amount: p.amount!, note: title }] },
-    }));
+    const id = newId();
+    update((s) => addTransaction(s, { id, date: p.date ?? today, kind, categoryId: cat.id, amount: p.amount!, ...(sub ? { name: sub.name, note: "" } : { note: title }) }));
     open(`${kind === "spesa" ? "Spesa" : "Entrata"} registrata in «${cat.name}»`, "/budget");
   }
 

@@ -46,8 +46,9 @@ export default function CsvTools({ periodTxns, periodLabel }: { periodTxns: Tran
         categoryId: find(r.categoryName, r.kind),
         amount: r.amount,
         note: r.note,
+        ...(r.name ? { name: r.name } : {}),
       }));
-      return { ...s, budget: { categories: cats, transactions: [...s.budget.transactions, ...added] } };
+      return { ...s, budget: { ...s.budget, categories: cats, transactions: [...s.budget.transactions, ...added] } };
     });
     setMsg(`Importati ${rows.length} movimenti${skipped ? `, ${skipped} righe ignorate` : ""}.`);
   }
@@ -63,7 +64,7 @@ export default function CsvTools({ periodTxns, periodLabel }: { periodTxns: Tran
         </label>
       </div>
       <p className="text-[0.9em] text-muted">
-        Il CSV si apre in Excel. Per importare servono le colonne <em>data</em> e <em>importo</em>; <em>tipo</em>, <em>categoria</em> e <em>nota</em> sono facoltative.
+        Il CSV si apre in Excel. Per importare servono le colonne <em>data</em> e <em>importo</em>; <em>tipo</em>, <em>categoria</em>, <em>nota</em> e <em>nome</em> (dell&apos;abbonamento) sono facoltative.
         Senza la colonna tipo, gli importi negativi diventano spese.
       </p>
       {msg && <p role="status">{msg}</p>}

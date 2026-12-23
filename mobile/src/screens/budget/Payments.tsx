@@ -5,7 +5,7 @@ import { CalendarClock, CircleCheck, Plus, Trash2, Undo2 } from "lucide-react";
 import { useHub } from "@/lib/store";
 import { iso, parseIso } from "@/lib/agenda";
 import { formatEur, parseAmount, todayIso } from "@/lib/budget";
-import { SERVICES, draftOf, emptyDraft, ended, fromService, monthRange, monthTotals, nextDate, overdue, payColor, payItems, payOccurrence, payType, payments, removePayment, resumePayment, saveDraft, stopPayment, unpayOccurrence, yearly, type PayDraft, type PayItem, type PayType } from "@/lib/payments";
+import { SERVICES, TYPE_CATEGORY, draftOf, emptyDraft, ended, fromService, monthRange, monthTotals, nextDate, overdue, payColor, payItems, payOccurrence, payType, payments, removePayment, resumePayment, saveDraft, stopPayment, unpayOccurrence, yearly, type PayDraft, type PayItem, type PayType } from "@/lib/payments";
 import { REMINDS, REPEATS } from "@/components/notifications/DeadlineForm";
 import PayMark from "@/components/budget/PayMark";
 import type { Deadline, Repeat } from "@/lib/types";
@@ -150,7 +150,7 @@ function PlanSheet({ open, edit, onClose }: { open: boolean; edit?: Deadline; on
   }
   return (
     <Sheet open={open} onClose={onClose} title={edit ? "Modifica" : "Nuovo pagamento"} left={<button onClick={onClose}>Annulla</button>} right={<button className="font-semibold disabled:opacity-40" disabled={!ok} onClick={save}>{edit ? "Salva" : "Aggiungi"}</button>}>
-      <div className="px-4 pb-4 pt-4"><Segmented value={f.type} onChange={(type) => set({ type })} options={[{ value: "abbonamento", label: "Abbonamento" }, { value: "pagamento", label: "Pagamento" }, { value: "entrata", label: "Entrata" }]} /></div>
+      <div className="px-4 pb-4 pt-4"><Segmented value={f.type} onChange={(type) => set({ type, categoryId: TYPE_CATEGORY[type] })} options={[{ value: "abbonamento", label: "Abbonamento" }, { value: "pagamento", label: "Pagamento" }, { value: "entrata", label: "Entrata" }]} /></div>
       {!edit && f.type !== "entrata" && (
         <div className="mb-5 flex flex-wrap gap-2 px-4" role="group" aria-label="Scelte già pronte">
           {SERVICES.filter((x) => x.type === f.type).map((x) => (

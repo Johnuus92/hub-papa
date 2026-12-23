@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { ensureCategories } from "./budget";
 import { DEFAULT_LINKS, DEFAULT_STATE } from "./defaults";
 import { ensurePresets } from "./scadenze-italia";
 import { migrateWork } from "./work";
@@ -32,6 +33,7 @@ function normalize(saved: Partial<HubState> | null): HubState {
     budget: {
       categories: saved?.budget?.categories ?? DEFAULT_STATE.budget.categories,
       transactions: saved?.budget?.transactions ?? [],
+      catVersion: saved?.budget?.catVersion,
     },
     news: { ...DEFAULT_STATE.news, ...(saved?.news ?? {}) },
     media: { ...DEFAULT_STATE.media, ...(saved?.media ?? {}) },
@@ -78,7 +80,7 @@ function normalize(saved: Partial<HubState> | null): HubState {
     }
   }
   const parcels = fixed ? { ...base.parcels, edits } : base.parcels;
-  return migrateWork(ensurePresets({ ...base, parcels, layout }));
+  return migrateWork(ensureCategories(ensurePresets({ ...base, parcels, layout })));
 }
 
 type AuthStatus = "verifica" | "ospite" | "connesso" | "locale";

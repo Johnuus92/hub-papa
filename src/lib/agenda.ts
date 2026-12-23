@@ -140,7 +140,7 @@ export function agenda(state: HubState, from: Date, to: Date): AgendaItem[] {
     items.push({
       key: `b:${t.id}`,
       source: "budget",
-      title: t.note || cats.get(t.categoryId) || (t.kind === "spesa" ? "Spesa" : "Entrata"),
+      title: t.name || t.note || cats.get(t.categoryId) || (t.kind === "spesa" ? "Spesa" : "Entrata"),
       date: t.date,
       time: "",
       amount: t.amount,
