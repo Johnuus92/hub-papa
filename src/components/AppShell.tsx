@@ -25,6 +25,7 @@ import Onboarding from "./Onboarding";
 import UserMenu from "./UserMenu";
 import QuickLauncher, { openLauncher } from "./launcher/QuickLauncher";
 import DeadlineWatcher from "./notifications/DeadlineWatcher";
+import PaymentsWatcher from "./budget/PaymentsWatcher";
 import GoogleCalendarSync from "./calendar/GoogleCalendarSync";
 import ICloudCalendarSync from "./calendar/ICloudCalendarSync";
 import SportWatcher from "./sport/SportWatcher";
@@ -150,6 +151,7 @@ function Shell({ children }: { children: ReactNode }) {
 
       {ready && <MediaWatcher />}
       {ready && <DeadlineWatcher />}
+      {ready && <PaymentsWatcher />}
       {ready && <ChatWatcher />}
       {ready && <CallHost />}
       {ready && <SportWatcher />}

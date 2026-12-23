@@ -9,11 +9,12 @@ import type { BudgetCategory, Transaction, TxnKind } from "@/lib/types";
 import YearChart from "@/components/budget/YearChart";
 import CsvTools from "@/components/budget/CsvTools";
 import Screen from "@m/ui/Screen";
+import Payments from "./Payments";
 import Sheet from "@m/ui/Sheet";
 import { BarButton, DateRow, Empty, Row, Section, Segmented, SelectRow } from "@m/ui/kit";
 import { actionSheet, confirm, prompt, SwipeRow, toast } from "@m/ui/overlays";
 
-type View = "mese" | "anno" | "categorie";
+type View = "mese" | "anno" | "pagamenti" | "categorie";
 
 function shiftMonth(ym: string, delta: number) {
   const [y, m] = ym.split("-").map(Number);
@@ -27,6 +28,7 @@ export default function Budget() {
   const [view, setView] = useState<View>("mese");
   const [ym, setYm] = useState(() => todayIso().slice(0, 7));
   const [adding, setAdding] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const [csv, setCsv] = useState(false);
   const year = Number(ym.slice(0, 4));
   const [y, m] = ym.split("-").map(Number);
@@ -39,9 +41,9 @@ export default function Budget() {
   const step = view === "anno" ? 12 : 1;
 
   return (
-    <Screen title="Budget" large right={<div className="flex"><BarButton icon={FileSpreadsheet} label="Excel e CSV" onPress={() => setCsv(true)} /><BarButton icon={Plus} label="Nuovo movimento" onPress={() => setAdding(true)} /></div>}>
+    <Screen title="Budget" large right={<div className="flex"><BarButton icon={FileSpreadsheet} label="Excel e CSV" onPress={() => setCsv(true)} /><BarButton icon={Plus} label={view === "pagamenti" ? "Nuovo abbonamento o pagamento" : "Nuovo movimento"} onPress={() => (view === "pagamenti" ? setPlanning(true) : setAdding(true))} /></div>}>
       <div className="px-4 pb-4">
-        <Segmented value={view} onChange={setView} options={[{ value: "mese", label: "Mese" }, { value: "anno", label: "Anno" }, { value: "categorie", label: "Categorie" }]} />
+        <Segmented value={view} onChange={setView} options={[{ value: "mese", label: "Mese" }, { value: "anno", label: "Anno" }, { value: "pagamenti", label: "Pagamenti" }, { value: "categorie", label: "Categorie" }]} />
       </div>
       {view === "categorie" ? <Categories /> : (
         <>
@@ -50,6 +52,8 @@ export default function Budget() {
             <button className="t-title3 font-semibold capitalize" onClick={() => setYm(todayIso().slice(0, 7))}>{label}</button>
             <button className="tap p-2 text-tint" aria-label="Periodo successivo" onClick={() => setYm(shiftMonth(ym, step))}><ChevronRight /></button>
           </div>
+          {view === "pagamenti" ? <Payments ym={ym} adding={planning} setAdding={setPlanning} /> : (
+          <>
           <div className="m-card mx-4 mb-6 p-4">
             <div className="t-sub text-ios-label2">Saldo</div>
             <div className={`t-large tabular-nums ${t.saldo < 0 ? "text-ios-red" : ""}`}>{formatEur(t.saldo)}</div>
@@ -64,6 +68,8 @@ export default function Budget() {
           <Breakdown header="Spese per categoria" rows={byCategory(data, txns, "spesa")} months={view === "anno" ? 12 : 1} limits />
           <Breakdown header="Entrate per categoria" rows={byCategory(data, txns, "entrata")} months={1} />
           <TxnSections txns={txns} onAdd={() => setAdding(true)} />
+          </>
+          )}
         </>
       )}
       <NewTxnSheet open={adding} onClose={() => setAdding(false)} />

@@ -10,8 +10,9 @@ import CategoryBreakdown from "./CategoryBreakdown";
 import YearChart from "./YearChart";
 import CategoryManager from "./CategoryManager";
 import CsvTools from "./CsvTools";
+import PaymentsCalendar from "./PaymentsCalendar";
 
-type View = "mese" | "anno" | "categorie";
+type View = "mese" | "anno" | "calendario" | "categorie";
 
 function shiftMonth(ym: string, delta: number) {
   const [y, m] = ym.split("-").map(Number);
@@ -44,9 +45,9 @@ export default function BudgetPage() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="page-title">Budget familiare</h1>
         <div className="flex gap-2" role="tablist" aria-label="Vista">
-          {(["mese", "anno", "categorie"] as const).map((v) => (
-            <button key={v} role="tab" aria-selected={view === v} className={`chip ${view === v ? "chip-active" : ""}`} onClick={() => setView(v)}>
-              {v === "mese" ? "Mese" : v === "anno" ? "Anno" : "Categorie e limiti"}
+          {(["mese", "anno", "calendario", "categorie"] as const).map((v) => (
+            <button key={v} role="tab" data-tour={v === "calendario" ? "budget-calendario" : undefined} aria-selected={view === v} className={`chip ${view === v ? "chip-active" : ""}`} onClick={() => setView(v)}>
+              {v === "mese" ? "Mese" : v === "anno" ? "Anno" : v === "calendario" ? "Abbonamenti e pagamenti" : "Categorie e limiti"}
             </button>
           ))}
         </div>
@@ -63,6 +64,8 @@ export default function BudgetPage() {
             <button className="btn py-1" onClick={() => setYm(todayIso().slice(0, 7))}>Oggi</button>
           </div>
 
+          {view === "calendario" ? <PaymentsCalendar ym={ym} /> : (
+          <>
           <StatTiles
             t={totals(txns)}
             compare={
@@ -101,6 +104,8 @@ export default function BudgetPage() {
             <h2 className="mb-3 text-[1.15em] font-semibold">Excel e CSV</h2>
             <CsvTools periodTxns={txns} periodLabel={periodLabel.replace(" ", "-").toLowerCase()} />
           </section>
+          </>
+          )}
         </>
       )}
     </div>

@@ -54,6 +54,8 @@ export default function DeadlineForm({ edit, onDone, template }: { edit?: Deadli
       ...(people.length ? { people } : {}),
       category: edit?.category ?? template?.category,
       ...(edit?.preset ? { preset: edit.preset } : {}),
+      ...(edit?.plan ? { plan: edit.plan } : {}),
+      ...(edit?.until ? { until: edit.until } : {}),
       ...(edit?.opens ? { opens: shiftOpens(edit, date) } : {}),
     };
     update((s) => ({
